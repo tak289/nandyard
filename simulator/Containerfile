@@ -3,7 +3,8 @@
 # Run:    podman run -d --name nandyard -p 127.0.0.1:8080:8080 nandyard
 
 # Stage 1: build the catalog API, fetch Pyodide (Python as WebAssembly) in a fixed version, compile the frontend
-FROM docker.io/library/node:22-alpine AS build
+# The digests pin the images; Dependabot keeps them up to date.
+FROM docker.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 ARG PYODIDE_VERSION=314.0.8
 # SHA-512 of pyodide-<version>.tgz as published in the npm registry (npm view pyodide@<version> dist.integrity, as hex).
 # A damaged or altered download stops the build here.
@@ -29,10 +30,10 @@ RUN python3 tools/build_data.py content/catalog public \
  && npm run build
 
 # Stage 2: serve with nginx without root privileges on port 8080
-FROM docker.io/nginxinc/nginx-unprivileged:stable-alpine
+FROM docker.io/nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 LABEL org.opencontainers.image.title="Nandyard" \
       org.opencontainers.image.description="Plug digital logic boards and modules together in the browser and simulate them" \
-      org.opencontainers.image.version="1.0.0" \
+      org.opencontainers.image.version="1.0.1" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later AND CC-BY-SA-4.0"
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/ /usr/share/nginx/html/

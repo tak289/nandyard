@@ -18,7 +18,7 @@ import type { ExampleInfo, Savepoint } from "./types";
 import * as vector from "./vector";
 
 const log = logger("dialogs");
-export const VERSION = "1.0.0";
+export const VERSION = "1.0.1";
 const dialog = (id: string) => $<HTMLDialogElement>(id);
 
 // ---------------------------------------------------------------- lists

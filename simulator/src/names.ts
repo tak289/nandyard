@@ -57,3 +57,52 @@ export function setupProblem(setup: Setup): string | null {
   }
   return null;
 }
+
+/** True for a plain object: neither null nor a list. */
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+/** True for a list whose entries all pass the test. */
+const isListOf = (value: unknown, test: (entry: unknown) => boolean): boolean => Array.isArray(value) && value.every(test);
+/** True if the value is missing or passes the test. */
+const isOptional = (value: unknown, test: (value: unknown) => boolean): boolean => value === undefined || value === null || test(value);
+const isText = (value: unknown): boolean => typeof value === "string";
+const isNumber = (value: unknown): boolean => Number.isFinite(value);
+/** True for a point given as [x, y]. */
+const isPoint = (value: unknown): boolean => Array.isArray(value) && value.length === 2 && value.every(isNumber);
+/** True for a list of wires, each given by its two pins. */
+const isPairList = (value: unknown): boolean => isListOf(value, (pair) => Array.isArray(pair) && pair.length === 2 && pair.every(isPinName));
+/** True for a test step: what it sets and expects are given by pin. */
+const isStep = (value: unknown): boolean => isRecord(value) && isOptional(value.set, isRecord) && isOptional(value.expect, isRecord);
+const isStepList = (value: unknown): boolean => isListOf(value, isStep);
+
+/** The form that each optional part of a setup must have for the rest of the program to work with it. */
+const PARTS: Record<string, (value: unknown) => boolean> = {
+  name: isText, title: isText, folder: isText, code: isText,
+  params: (value) => isRecord(value) && Object.values(value).every(isRecord),
+  steps: isStepList,
+  programs: (value) => isListOf(value, (p) => isRecord(p) && isText(p.name) && isOptional(p.params, isRecord) && isOptional(p.steps, isStepList)),
+  checkpoints: (value) => isListOf(value, isNumber),
+  sources: (value) => isListOf(value, (s) => isRecord(s) && isText(s.text) && isOptional(s.url, isText)),
+  layout: (value) => isListOf(value, Array.isArray),
+  target: (value) => isRecord(value) && isListOf(value.inputs, isText) && isListOf(value.outputs, isText)
+    && isListOf(value.rows, (row) => isListOf(row, isNumber) && (row as number[]).length === (value.outputs as string[]).length),
+  savepoints: (value) => isListOf(value, (s) => isRecord(s) && isText(s.name) && isText(s.data) && isNumber(s.step) && isOptional(s.off, isPairList)
+    && isOptional(s.actions, (actions) => isListOf(actions, (a) => isStep(a) && isOptional((a as Record<string, unknown>).off, isPairList)))),
+  breadboard: (value) => isRecord(value) && isOptional(value.across, isNumber) && isOptional(value.order, (order) => isListOf(order, isNumber))
+    && isOptional(value.via, (via) => isRecord(via) && Object.values(via).every((points) => isListOf(points, isPoint))),
+  editor: (value) => isRecord(value) && isOptional(value.positions, (p) => isRecord(p) && Object.values(p).every(isPoint))
+    && isOptional(value.wires, (wires) => isListOf(wires, isRecord)) && isOptional(value.disabledWires, (wires) => isListOf(wires, isRecord))
+    && isOptional(value.inputs, isRecord) && isOptional(value.view, isRecord),
+};
+
+/**
+ * Leaves out the optional parts of a setup that do not have the right form, so that a damaged file or link still
+ * opens with the circuit it holds and no later code stumbles over the rest.
+ * @returns the setup, as a copy without those parts if there are any, and their names
+ */
+export function withoutMalformed(setup: Setup): { setup: Setup; dropped: string[] } {
+  if (!isRecord(setup)) return { setup, dropped: [] };
+  const parts = setup as unknown as Record<string, unknown>;
+  const dropped = Object.keys(PARTS).filter((part) => !isOptional(parts[part], PARTS[part]));
+  if (!dropped.length) return { setup, dropped };
+  return { setup: Object.fromEntries(Object.entries(parts).filter(([part]) => !dropped.includes(part))) as unknown as Setup, dropped };
+}

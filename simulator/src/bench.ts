@@ -14,7 +14,7 @@ import { roundedPath, simplify } from "./route";
 import { BUS_LINES, GROUP_PAD, GROUP_W, HEADER, PITCH, UNIT_HEAD, UNIT_W, computeLayout, pinLabel, wirePairs } from "./layout";
 import { upgradeSetup } from "./legacy";
 import { deflate, fromBase64Url, inflate, toBase64Url } from "./packing";
-import { isPinName, setupProblem } from "./names";
+import { isPinName, setupProblem, withoutMalformed } from "./names";
 import { levelOf, logger, onLevelChange } from "./log";
 import type {
   Bench, Board, BusRole, EditorData, EngineCommand, EngineMessage, EngineState, Layout, ModuleDef, Panel, Pin, Point, Savepoint, Setup, Unit, UnitState, View, Wire, WireEnd,
@@ -40,7 +40,8 @@ export interface LoadOptions { keep?: boolean }
 
 // ---------------------------------------------------------------- state
 
-const moduleDefs: Record<string, ModuleDef> = {};
+// Without a prototype, so that a module called "constructor" in a link is not taken for a loaded one.
+const moduleDefs: Record<string, ModuleDef> = Object.create(null);
 let layouts: Record<string, Layout> = {};
 /** The circuit being edited. */
 export let current: Bench = { boards: [], wires: [], params: {}, meta: {} };
@@ -1231,7 +1232,8 @@ export function exportBench(): Setup {
  * @throws with a translated message if the setup cannot be used; the bench is then unchanged
  */
 export async function importBench(data: Setup, options: LoadOptions = {}): Promise<void> {
-  const d = upgradeSetup(data);
+  const { setup: d, dropped } = withoutMalformed(upgradeSetup(data));
+  if (dropped.length) log.warn("left out, not in the right form:", dropped.join(", "));
   if (!d || !Array.isArray(d.boards)) throw new Error(tr("import.noSetup"));
   const editor: EditorData = d.editor || {};
   const refs = new Set<string>();

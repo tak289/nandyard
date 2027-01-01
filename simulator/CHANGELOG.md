@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Links and files with damaged parts open with the circuit they hold; parts in a wrong form are left out
+
 ## 1.0.0
 
 First public version.

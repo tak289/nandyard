@@ -6,7 +6,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
-const { MAX_RANGE, expand, isPinName, setupProblem } = await import("../src/names.ts");
+const { MAX_RANGE, expand, isPinName, setupProblem, withoutMalformed } = await import("../src/names.ts");
 const { deflate, fromBase64Url, inflate, sha256, toBase64Url } = await import("../src/packing.ts");
 
 assert.deepEqual(expand("H.Q[2:0]"), ["H.Q2", "H.Q1", "H.Q0"]);
@@ -26,9 +26,34 @@ assert.equal(setupProblem({ boards, wires: 7 }), "");
 assert.equal(setupProblem({ boards, wires: Array(200).fill(["H.A[0:63]", "H.B[0:63]"]) }), "");
 assert.equal(setupProblem({ boards: Array(1000).fill(boards[0]) }), "");
 
-// Every setup of the catalog stays within the limits.
+// Optional parts in a wrong form are left out, the circuit stays.
+for (const [part, value] of Object.entries({
+  name: 5, params: { "H.S0": 1 }, steps: [null], programs: [{}], checkpoints: ["1"], sources: [{ text: 1 }], layout: [null], editor: "x",
+  target: { inputs: [], outputs: [], rows: [null] }, savepoints: [{ name: "a", data: "", step: 1, off: 3 }], breadboard: { via: { "A>B": [["1", 2]] } },
+})) {
+  const { setup, dropped } = withoutMalformed({ boards, [part]: value });
+  assert.deepEqual([setup, dropped], [{ boards }, [part]], part);
+}
+const whole = { boards, name: "a", steps: [{ clock: 1, expect: { "H.L0": 1 } }], target: { inputs: ["H.S0"], outputs: ["H.L0.A"], rows: [[0], [1]] },
+  savepoints: [{ name: "a", data: "{}", step: 0, off: [["H.S0.Y", "H.L0.A"]], actions: [{ half: 1 }] }], breadboard: { across: 2, order: [1, 0], via: { "A>B": [[1, 2]] } },
+  editor: { positions: { H: [0, 0] }, wires: [], view: { x: 0, y: 0, k: 1 } } };
+assert.equal(withoutMalformed(whole).setup, whole);
+for (const nothing of [null, 5, "x", []]) assert.equal(withoutMalformed(nothing).setup, nothing);
+
+// Every setup of the catalog stays within the limits and is complete.
 const setups = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "content", "catalog", "setups");
-for (const file of fs.readdirSync(setups)) assert.equal(setupProblem(JSON.parse(fs.readFileSync(path.join(setups, file), "utf8"))), null, file);
+for (const file of fs.readdirSync(setups)) {
+  const setup = JSON.parse(fs.readFileSync(path.join(setups, file), "utf8"));
+  assert.equal(setupProblem(setup), null, file);
+  assert.deepEqual(withoutMalformed(setup).dropped, [], file);
+}
+
+// Text from outside stays text in the drawings.
+const { drawBench } = await import("../src/print/bench.ts");
+const def = JSON.parse(fs.readFileSync(path.join(setups, "..", "definitions", "mainboard.json"), "utf8"));
+const evil = `"><img src=x onerror=alert(1)>&`;
+const drawing = drawBench({ boards, wires: [] }, { mainboard: { ...def, name: evil } });
+assert.ok(!drawing.includes("<img") && drawing.includes("&quot;&gt;&lt;img src=x onerror=alert(1)&gt;&amp;"));
 
 const pack = (size) => new Uint8Array(zlib.deflateRawSync(Buffer.alloc(size)));
 assert.equal((await inflate(pack(1000))).length, 1000);
