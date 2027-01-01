@@ -1,0 +1,26 @@
+{
+  "name": "43-majority",
+  "title": "Mehrheitsschaltung: Der Ausgang folgt zwei von drei Eingängen",
+  "folder": "Klassiker/Schaltnetze",
+  "boards": [{"ref": "H", "module": "mainboard"}],
+  "wires": [
+    ["H.S0.Y", "H.AA1.A", "H.AA2.A"],
+    ["H.S1.Y", "H.AA1.B", "H.AA3.A"],
+    ["H.S2.Y", "H.AA2.B", "H.AA3.B"],
+    ["H.AA1.Y", "H.OR1.A"],
+    ["H.AA2.Y", "H.OR1.B"],
+    ["H.OR1.Y", "H.OR2.A"],
+    ["H.AA3.Y", "H.OR2.B"],
+    ["H.OR2.Y", "H.L0.A"]
+  ],
+  "steps": [
+    {"set": {"H.S0": 0, "H.S1": 0, "H.S2": 0}, "expect": {"H.L0": 0}},
+    {"set": {"H.S0": 1, "H.S1": 0, "H.S2": 0}, "expect": {"H.L0": 0}},
+    {"set": {"H.S0": 0, "H.S1": 1, "H.S2": 0}, "expect": {"H.L0": 0}},
+    {"set": {"H.S0": 1, "H.S1": 1, "H.S2": 0}, "expect": {"H.L0": 1}},
+    {"set": {"H.S0": 0, "H.S1": 0, "H.S2": 1}, "expect": {"H.L0": 0}},
+    {"set": {"H.S0": 1, "H.S1": 0, "H.S2": 1}, "expect": {"H.L0": 1}},
+    {"set": {"H.S0": 0, "H.S1": 1, "H.S2": 1}, "expect": {"H.L0": 1}},
+    {"set": {"H.S0": 1, "H.S1": 1, "H.S2": 1}, "expect": {"H.L0": 1}}
+  ]
+}

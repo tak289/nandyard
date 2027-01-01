@@ -1,0 +1,26 @@
+{
+  "name": "49-stopwatch",
+  "title": "Zähler 00 bis 99 mit zwei Ziffern: Die Zehner zählen nur weiter, wenn die Einer bei 9 stehen",
+  "folder": "Klassiker/Zähler und Steuerungen",
+  "boards": [{"ref": "H", "module": "mainboard"}, {"ref": "Z", "module": "M06"}, {"ref": "E", "module": "M05"}],
+  "wires": [
+    ["BUS.CLK", "Z.Z1.CLK", "Z.Z2.CLK"],
+    ["BUS.RESET", "Z.Z1.nCLR", "Z.Z2.nCLR"],
+    ["Z.Z1.Q0", "H.NA1.A"],
+    ["Z.Z1.Q3", "H.NA1.B"],
+    ["H.NA1.Y", "Z.Z1.nLOAD"],
+    ["H.NA1.nY", "Z.Z2.ENP", "H.A31.C"],
+    ["Z.Z2.Q0", "H.A31.A"],
+    ["Z.Z2.Q3", "H.A31.B"],
+    ["H.A31.nY", "Z.Z2.nLOAD"],
+    ["Z.Z1.Q[0:3]", "E.ZR.D[0:3]"],
+    ["Z.Z2.Q[0:3]", "E.ZL.D[0:3]"]
+  ],
+  "steps": [
+    {"press": "H.RST", "expect": {"E.ZL": 0, "E.ZR": 0}},
+    {"clock": 10, "text": "10", "expect": {"E.ZL": 1, "E.ZR": 0}},
+    {"clock": 27, "text": "37", "expect": {"E.ZL": 3, "E.ZR": 7}},
+    {"clock": 62, "text": "99", "expect": {"E.ZL": 9, "E.ZR": 9}},
+    {"clock": 1, "text": "Überlauf auf 00", "expect": {"E.ZL": 0, "E.ZR": 0}}
+  ]
+}

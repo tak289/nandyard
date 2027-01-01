@@ -1,0 +1,14 @@
+{
+  "id": "M02",
+  "name": "Grundgatter",
+  "level": "simple",
+  "purpose": "Nachschub an UND, ODER, XOR und NICHT, dazu XNOR, das auf der Hauptplatine fehlt.",
+  "columns": 2,
+  "groups": [
+    {"title": "4 × AND", "chip": "7408", "units": [{"ref": "AN", "model": "AND", "inputs": {"A": 0, "B": 0}, "outputs": ["Y"], "count": 4}]},
+    {"title": "4 × OR", "chip": "7432", "units": [{"ref": "OR", "model": "OR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y"], "count": 4}]},
+    {"title": "4 × XOR", "chip": "7486", "units": [{"ref": "XO", "model": "XOR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y"], "count": 4}]},
+    {"title": "4 × XNOR", "chip": "747266", "units": [{"ref": "XN", "model": "XNOR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y"], "count": 4}]},
+    {"title": "6 × NOT", "chip": "7404", "units": [{"ref": "NT", "model": "NOT", "inputs": {"A": 0}, "outputs": ["Y"], "count": 6}]}
+  ]
+}

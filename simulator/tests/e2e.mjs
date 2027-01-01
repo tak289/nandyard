@@ -1,0 +1,517 @@
+// Browser test of Nandyard with Chrome (puppeteer-core).
+//   node tests/e2e.mjs [URL]        default: http://127.0.0.1:8080/
+//   CHROME=/path/to/chrome selects the browser, SCREENSHOT=/path.png the place of the final screenshot.
+import puppeteer from "puppeteer-core";
+
+const url = process.argv[2] || "http://127.0.0.1:8080/";
+const chrome = process.env.CHROME || "/usr/bin/google-chrome";
+const browser = await puppeteer.launch({ executablePath: chrome, args: ["--no-sandbox"], headless: "new" });
+const page = await browser.newPage();
+await page.setViewport({ width: 1180, height: 820, hasTouch: true, isMobile: true });
+const problems = [], consoleLines = [];
+page.on("console", (m) => { consoleLines.push(m.type() + " " + m.text()); if (m.type() === "error") problems.push("console: " + m.text()); });
+page.on("pageerror", (e) => problems.push("pageerror: " + e.message));
+page.on("response", (r) => { if (r.status() >= 400) problems.push("http " + r.status() + ": " + r.url()); });
+
+let failures = 0;
+/** Compares a value with its expectation and prints one line. */
+function check(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  console.log((ok ? "ok      " : "FAILED  ") + name + (ok ? "" : "   got " + JSON.stringify(actual) + ", expected " + JSON.stringify(expected)));
+  if (!ok) failures++;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Waits until the engine has answered every command. */
+const idle = async () => { await sleep(60); await page.waitForFunction("window.bitbench.pending === 0"); };
+const center = (selector) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, selector);
+const tap = async (selector) => { const [x, y] = await center(selector); await page.touchscreen.tap(x, y); };
+const pin = (key) => `[data-key="${key}"]`;
+const click = async (id) => { await page.evaluate((i) => document.getElementById(i).click(), id); await idle(); };
+// The code runs with window.bitbench as its scope: current, state, bench, tests, timing, api, panes
+const js = (code) => page.evaluate(`with (window.bitbench) { ${code} }`);
+/** Loads a circuit of this test. */
+const load = async (setup) => { await js(`bench.loadFresh(${JSON.stringify(setup)})`); await idle(); };
+const MAIN = { ref: "H", module: "mainboard" };
+const HALF_ADDER = { boards: [MAIN], wires: [["H.S0.Y", "H.XA1.A", "H.AA1.A"], ["H.S1.Y", "H.XA1.B", "H.AA1.B"], ["H.XA1.Y", "H.L0.A"], ["H.AA1.Y", "H.L1.A"]] };
+const COUNTER = { boards: [MAIN, { ref: "Z", module: "M06" }], wires: [["BUS.CLK", "Z.Z1.CLK"], ["Z.Z1.Q0", "H.L0.A"], ["Z.Z1.Q1", "H.L1.A"], ["Z.Z1.Q2", "H.L2.A"]] };
+// 37 test steps, one clock pulse each, of which the setup names nine as checkpoints
+const LONG = { ...COUNTER, steps: Array.from({ length: 37 }, (_, i) => ({ clock: 1, expect: { "H.L0": (i + 1) & 1 } })), checkpoints: [1, 4, 8, 12, 16, 20, 24, 28, 31] };
+// Nine boards on both sides of a straight bus
+const WIDE = { boards: [MAIN, ...["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08"].map((module, i) => ({ ref: "ABCDEFGI"[i], module }))],
+  wires: [["H.S0.Y", "A.NA1.A"]], layout: [["H", null, "A"], ["B", null, "C"], ["D", null, "E"], ["F", null, "G"], ["I", null, null]] };
+const READY = "window.bitbench && bitbench.ready && bitbench.state";
+
+await page.goto(url);
+await js("localStorage.clear()");
+await page.reload();
+const t0 = Date.now();
+await page.waitForFunction(READY + " && Object.keys(bitbench.state.levels).length > 10", { timeout: 90000 });
+console.log("        engine ready after " + (Date.now() - t0) + " ms");
+
+// Plug a half adder: by tapping and by dragging
+for (const [a, b] of [["H|H.S0.Y", "H|H.XA1.A"], ["H|H.S1.Y", "H|H.XA1.B"], ["H|H.S0.Y", "H|H.AA1.A"], ["H|H.S1.Y", "H|H.AA1.B"], ["H|H.XA1.Y", "H|H.L0.A"]]) { await tap(pin(a)); await tap(pin(b)); }
+{ // the last wire is dragged
+  const [x1, y1] = await center(pin("H|H.AA1.Y")), [x2, y2] = await center(pin("H|H.L1.A"));
+  await page.touchscreen.touchStart(x1, y1);
+  for (let i = 1; i <= 8; i++) await page.touchscreen.touchMove(x1 + (x2 - x1) * i / 8, y1 + (y2 - y1) * i / 8);
+  await page.touchscreen.touchEnd();
+}
+await idle();
+check("six wires plugged (tapping and dragging)", await js("current.wires.length"), 6);
+const leds = () => js("[state.units['H.L0'].display, state.units['H.L1'].display]");
+const flip = async (ref) => { await tap(`[data-act="switch"][data-ref="${ref}"]`); await idle(); };
+await flip("H.S0"); check("half adder 1+0", await leds(), [1, 0]);
+await flip("H.S1"); check("half adder 1+1", await leds(), [0, 1]);
+
+// Arrangement: inputs on the left, logic in the middle, displays on the right
+check("inputs left, displays right", await js("(() => { const L = bench.layout('mainboard').pins; return L['S0.Y'].x < L['NA1.A'].x && L['T1.Y'].x < L['NA1.A'].x && L['FF1.D'].x < L['L0.A'].x && L['FF1.D'].x < L['Z.D0'].x; })()"), true);
+
+// Timing diagram: add the wired inputs and outputs with one button each
+await click("b-timing"); await js("timing.signals = []; timing.data = []");
+await click("timing-inputs"); await click("timing-outputs");
+check("timing diagram takes inputs and outputs", await js("timing.signals"), ["H.S0.Y", "H.S1.Y", "H.L0.A", "H.L1.A"]);
+await tap(pin("H|H.XA1.Y"));
+check("button names the selected pin", await js("document.getElementById('timing-add').textContent"), "+ H.XA1.Y");
+await tap(pin("H|H.XA1.Y"));
+await js("timing.signals = []; timing.data = []"); await js("timing.show(false)"); await idle();
+
+// Timing diagram: examples come configured; order, hiding and saving
+const beforeTiming = await js("JSON.stringify(bench.exportBench())");
+await load({ ...COUNTER, editor: { timing: ["BUS.CLK", "H.L0.A", "H.L1.A", "H.L2.A"] } }); await sleep(500);
+check("setup brings signals for the timing diagram", await js("timing.signals"), ["BUS.CLK", "H.L0.A", "H.L1.A", "H.L2.A"]);
+await click("b-timing");
+await js("document.querySelector('.timing-button[data-kind=down][data-index=\"1\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))");
+check("signal moved down", await js("timing.signals"), ["BUS.CLK", "H.L1.A", "H.L0.A", "H.L2.A"]);
+await js("document.querySelector('.timing-button[data-kind=hide][data-index=\"2\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))");
+await click("b-step"); await click("b-step"); await sleep(400);
+check("hidden signal is not drawn but recorded", await js("[document.querySelectorAll('.timing-name').length, timing.data.length >= 2 && timing.data.at(-1)[2] === state.levels['H.L0.A'], document.querySelectorAll('#timing-hidden button').length]"), [3, true, 1]);
+const withTiming = await js("JSON.stringify(bench.exportBench())");
+check("export contains the timing diagram", await js(`(() => { const e = ${withTiming}.editor; return [e.timing, e.timingHidden, e.timingOpen]; })()`), [["BUS.CLK", "H.L1.A", "H.L0.A", "H.L2.A"], ["H.L0.A"], true]);
+await js("bench.loadFresh(bench.EMPTY_BENCH)"); await sleep(300);
+await js(`bench.importBench(${withTiming})`); await sleep(400);
+check("import restores the timing diagram", await js("[timing.signals, [...timing.hidden], timing.isOpen()]"), [["BUS.CLK", "H.L1.A", "H.L0.A", "H.L2.A"], ["H.L0.A"], true]);
+await js("document.querySelector('#timing-hidden button').click()");
+check("tapping shows the signal again", await js("[timing.hidden.size, document.querySelectorAll('.timing-name').length]"), [0, 4]);
+await js("timing.moveTo(3, 0)");
+check("dragging puts a signal at another place", await js("timing.signals"), ["H.L2.A", "BUS.CLK", "H.L1.A", "H.L0.A"]);
+await js("timing.show(false)"); await idle();
+await js(`bench.importBench(${beforeTiming})`); await sleep(500);
+await js("timing.signals = []; timing.data = []; timing.show(false)");
+
+// Highlight a net
+await tap(pin("H|H.S0.Y"));
+check("net highlighted", await js("document.querySelectorAll('.pin.same-net').length"), 2);
+await tap(pin("H|H.S0.Y"));
+
+// Hold a push button
+{ const [x, y] = await center('[data-act="button"][data-ref="H.T1"]');
+  await page.touchscreen.touchStart(x, y); await idle();
+  check("button pressed", await js("state.levels['H.T1.Y']"), 1);
+  await page.touchscreen.touchEnd(); await idle();
+  check("button released", await js("state.levels['H.T1.Y']"), 0); }
+
+// Conflict and undo
+await tap(pin("H|H.K0.Y")); await tap(pin("H|H.K1.Y")); await idle();
+check("conflict reported", await js("state.conflicts"), ["H.K0.Y vs H.K1.Y"]);
+check("conflict pins marked", await js("document.querySelectorAll('.pin.conflict').length"), 2);
+await click("b-undo");
+check("undo removes the wire", await js("[current.wires.length, state.conflicts.length]"), [6, 0]);
+check("switches stay on undo", await leds(), [0, 1]);
+await click("b-redo");
+check("redo plugs it again", await js("current.wires.length"), 7);
+await click("b-undo");
+
+// Module, export, import, link
+await js("bench.addBoard('M06')"); await idle();
+await tap(pin("M06|BUS.CLK")); await tap(pin("M06|M06.Z1.CLK")); await idle();
+const exported = await js("JSON.stringify(bench.exportBench())");
+check("export uses the English format, version 2", await js(`(() => { const e = ${exported}; return [e.format, e.version, Array.isArray(e.boards), Array.isArray(e.wires), "platinen" in e]; })()`), ["bitbench", 2, true, true, false]);
+const link = await js("bench.createLink()");
+await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+check("bench cleared", await js("[current.boards.length, current.wires.length]"), [1, 0]);
+await js(`bench.loadFresh(${exported})`); await idle();
+check("import restores boards, wires and switches", await js("[current.boards.length, current.wires.length, state.units['H.S1'].Y]"), [2, 7, 1]);
+check("import of a broken file is rejected", await js("bench.importBench({boards: [{ref: 'H', module: 'doesnotexist'}]}).then(() => 'loaded', () => 'rejected')"), "rejected");
+const restored = READY + " && bitbench.current.boards.length === 2 && bitbench.pending === 0";
+await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+await page.goto(link);                                    // address typed into the running page
+await page.waitForFunction(restored + " && location.hash === ''", { timeout: 90000 }); await idle();
+check("link in the running page restores the bench", await js("[current.wires.length, state.units['H.S1'].Y, location.hash]"), [7, 1, ""]);
+await page.goto("about:blank"); await page.goto(link);       // address opened afresh
+await page.waitForFunction(restored, { timeout: 90000 });
+check("link restores the bench", await js("[current.wires.length, state.units['H.S1'].Y, location.hash]"), [7, 1, ""]);
+
+// Files of earlier versions (German field names, TAKT, hauptplatine) still load
+{
+  const old = { format: "bitbench", version: 1, platinen: [{ ref: "H", modul: "hauptplatine" }, { ref: "Z", modul: "M06" }],
+    kabel: [["BUS.TAKT", "Z.Z1.CLK"], ["Z.Z1.Q0", "H.L0.A"]], schritte: [{ takt: 1, erwarte: { "H.L0": 1 } }],
+    editor: { kabelAus: [{ nr: 2, an: ["H", "H"], pins: ["H.S0.Y", "H.L1.A"], farbe: "#e05252" }], quellen: { "H.S0": 1 }, messen: ["BUS.TAKT", "H.L0.A"], messenAus: ["H.L0.A"] } };
+  await js(`bench.importBench(${JSON.stringify(old)})`); await idle(); await sleep(300);
+  check("old export: boards, wires, disabled wire and inputs", await js("[current.boards.map((b) => b.module), current.wires.length, current.wires.filter((w) => w.disabled).length, state.units['H.S0'].Y]"), [["mainboard", "M06"], 3, 1, 1]);
+  check("old export: timing rows and test steps", await js("[timing.signals, [...timing.hidden], tests.steps()]"), [["BUS.CLK", "H.L0.A"], ["H.L0.A"], [{ clock: 1, expect: { "H.L0": 1 } }]]);
+  await js("tests.show(true); tests.runAll()"); await idle();
+  check("old export: its test steps pass", await js("tests.results.length === 1 && tests.results[0].checks.every((c) => c.ok)"), true);
+  await js("tests.show(false); timing.signals = []; timing.data = []; timing.hidden.clear(); timing.show(false)");
+  await js(`bench.importBench(${exported})`); await idle();
+}
+
+// Code of an example, task, breadboard
+const codes = await js("api.codes()");
+const [code] = Object.entries(codes).find(([, id]) => id === "43-majority");
+check("every example has a code of 8 unmistakable characters", Object.keys(codes).length > 0 && Object.keys(codes).every((c) => /^[2-9A-HJKMNP-Z]{8}$/.test(c)), true);
+await page.goto("about:blank"); await page.goto(url + "#" + code.slice(0, 4).toLowerCase() + "-" + code.slice(4));
+await page.waitForFunction("window.bitbench && bitbench.ready && bitbench.current.meta.name === '43-majority' && bitbench.pending === 0", { timeout: 90000 });
+check("address with a code opens the example", [await js("current.wires.length") > 0, await js("location.hash")], [true, ""]);
+check("breadboard pane docks on the right by default", await js("(() => { panes.show('breadboard', true); const r = !!document.querySelector('#dock-right #p-breadboard'); panes.show('breadboard', false); return r; })()"), true);
+await js("breadboard.buildPrintPage()");
+check("breadboard: plan with parts, jumpers and parts list", await js("(() => { const p = breadboard.plan(); return [p.boards, p.parts.length > 3, p.jumpers.length > 10, p.partsList.length > 3, document.querySelectorAll('#print svg').length, document.querySelectorAll('#print table').length]; })()"), [1, true, true, true, 1, 3]);
+check("breadboard: drawing without filters and without raw keys", await js("(() => { const h = document.getElementById('print').innerHTML; return [/<filter|foreignObject/.test(h), /bb\\.[a-z]/.test(document.getElementById('print').textContent)]; })()"), [false, false]);
+check("print drawing of the bench: whole and cropped, with wires, without filters", await js("(() => { const a = vector.benchPrint(false), b = vector.benchPrint(true); return [a.includes('<svg'), b.length < a.length, (b.match(/stroke-linecap/g) || []).length === 2 * current.wires.length, /<filter|foreignObject|NaN|undefined/.test(a + b)]; })()"), [true, true, true, false]);
+await js("panes.show('breadboard', true)"); await sleep(300);
+check("breadboard pane shows drawing and lists", await js("[document.querySelectorAll('#bb-content svg').length, document.querySelectorAll('#bb-content table').length]"), [1, 3]);
+check("breadboard pane: labels keep the colour and type size of the drawing", await js("(() => { const t = document.querySelector('#bb-content .bb-label text'), c = getComputedStyle(t); return [c.fill, c.fontSize]; })()"), ["rgb(27, 27, 31)", "5.6px"]);
+const jumpersBefore = await js("JSON.stringify(breadboard.plan().jumpers)");
+await js("bench.toggleWire(0, false)"); await sleep(300);
+check("a disabled wire changes the breadboard build", await js("JSON.stringify(breadboard.plan().jumpers)") !== jumpersBefore, true);
+await js("panes.show('breadboard', false)");
+await page.goto("about:blank"); await page.goto(url + "#" + code + "/task");
+await page.waitForFunction("window.bitbench && bitbench.ready && bitbench.current.meta.task === true && bitbench.pending === 0", { timeout: 90000 });
+check("task: same boards, no wires, test steps present", await js("[current.meta.name, current.wires.length, tests.steps().length > 0]"), ["43-majority", 0, true]);
+await js("tests.show(false)");
+await page.goto("about:blank"); await page.goto(link);
+await page.waitForFunction(restored, { timeout: 90000 });
+
+// Clock and timing diagram
+await click("b-timing");
+await tap(pin("M06|M06.Z1.Q0")); await click("timing-add");
+await js("for (let i = 0; i < 6; i++) bench.send({ t: 'clock' })"); await idle();
+check("counter shows 3 after 3 clocks", await js("['Q0','Q1','Q2','Q3'].map((q) => state.levels['M06.Z1.' + q]).join('')"), "1100");
+check("timing diagram draws two signals", await js("[timing.signals.length, document.querySelectorAll('.timing-trace').length, timing.data.length >= 6]"), [2, 2, true]);
+check("recorded diagram as data in the timing format", await js("(() => { const d = timing.exportData(); return [d.format, d.version, d.recorded, d.signals.map((s) => [s.name, s.source, s.role]), d.signals.every((s) => /^[01Z]+$/.test(s.values) && s.values.length === timing.data.length), d.sections[0].to === timing.data.length, d.connections.some((c) => c.from.pin === 'BUS.CLK' && c.to.unit === 'Z1')]; })()"), ["bitbench-timing", 2, true, [["CLK", "BUS.CLK", "clock"], ["Z1 Q0", "M06.Z1.Q0", "internal"]], true, true, true]);
+await js("timing.show(false)"); await idle();
+
+// Load and verify every example
+const examples = await js("api.examples()");
+const total = examples.length;
+let passed = 0;
+for (let i = 0; i < total; i++) {
+  await js(`api.example("${examples[i].id}").then(bench.loadFresh)`); await idle();
+  const loose = await js("bench.looseWires() + (state.error ? 1 : 0)");
+  await js("tests.show(true); tests.runAll()"); await idle();
+  const good = await js("tests.results.length === tests.steps().length && tests.results.every((r) => !r.error && r.checks.every((c) => c.ok))");
+  if (good && !loose) passed++; else console.log("        example " + examples[i].id + " fails");
+}
+check("all examples load and pass their test steps", passed, total);
+
+// Show step by step
+await js("api.example('49-stopwatch').then(bench.loadFresh)"); await idle();
+await click("tests-next");
+check("first step shown: display reads 0", await js("[tests.next, state.units['E.ZR'].display, document.querySelectorAll('#tests-list li.pass').length]"), [1, 0, 1]);
+await js("tests.show(false)"); await idle();
+
+// Savepoints: jump to the state after a step, save a state and return to it
+{
+  await js("api.example('50-dice').then(bench.loadFresh)"); await idle();
+  await js("tests.show(true)");
+  check("every step of a short example is a checkpoint", await js("[tests.checkpoints().length, document.querySelectorAll('#tests-head .savepoint:not(.add):not(.own)').length]"), [9, 9]);
+  await js("document.querySelectorAll('#tests-head .savepoint')[3].click()"); await idle();
+  const jumped = await js("JSON.stringify(state.levels)");
+  check("a checkpoint runs the steps up to it", await js("[tests.next, tests.results.length, tests.results.every((r) => !r.error && r.checks.every((c) => c.ok)), document.querySelectorAll('#tests-head .savepoint.active').length]"), [4, 4, true, 1]);
+  await js("tests.startOver()"); await idle();
+  for (let i = 0; i < 4; i++) { await click("tests-next"); }
+  check("the jump gives the same state as stepping", await js("JSON.stringify(state.levels)") === jumped, true);
+  await click("tests-save");
+  check("the present state is saved", await js("[tests.savepoints().length, tests.savepoints()[0].name, tests.savepoints()[0].step, document.querySelectorAll('#tests-head .savepoint.own').length]"), [1, "State 1", 4, 3]);
+  await js("for (let i = 0; i < 6; i++) bench.send({ t: 'clock' })"); await idle();
+  check("the circuit has moved on", await js("JSON.stringify(state.levels)") !== jumped, true);
+  await js("document.querySelector('#tests-head .savepoint.own').click()"); await idle();
+  check("the saved state comes back", [await js("JSON.stringify(state.levels)") === jumped, await js("tests.next")], [true, 4]);
+  await click("tests-next");
+  check("the steps carry on from the saved state", await js("[tests.next, tests.results[4].checks.every((c) => c.ok)]"), [5, true]);
+  const saved = await js("JSON.stringify(bench.exportBench())");
+  check("export keeps saved states, a link leaves them out", [await js(`(${saved}).savepoints.length`), (await js("bench.createLink()")).length < 3000], [1, true]);
+  await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+  await js(`bench.importBench(${saved})`); await idle();
+  await js("tests.show(true); tests.restoreState(0)"); await idle();
+  check("an imported saved state can be restored", await js("JSON.stringify(state.levels)") === jumped, true);
+  await js("document.querySelector('#tests-head .savepoint.middle').click()");
+  await js("(() => { const f = document.querySelector('#tests-head .savepoint-name'); f.value = 'Half way'; f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); })()");
+  check("a saved state can be renamed", await js("[tests.savepoints()[0].name, document.querySelector('#tests-head .savepoint.own').textContent]"), ["Half way", "★ Half way"]);
+  await js("document.querySelector('#tests-head .savepoint.remove').click()");
+  check("a saved state can be deleted", await js("tests.savepoints().length"), 0);
+  await load(LONG); await js("tests.show(true)"); await idle();
+  check("a setup can name its checkpoints", await js("[tests.steps().length, tests.checkpoints().length, tests.checkpoints().at(-1)]"), [37, 9, 30]);
+  await js("current.meta.checkpoints = undefined");
+  check("without them a long list is thinned out", await js("[tests.checkpoints().length, tests.checkpoints().at(-1)]"), [12, 36]);
+  await js("tests.goTo(36)"); await idle();
+  check("jumping to the end of a long list passes all steps", await js("[tests.next, tests.results.every((r) => !r.error && r.checks.every((c) => c.ok))]"), [37, true]);
+  await js("tests.show(false)"); await idle();
+}
+
+await js("bench.loadFresh({ boards: [{ ref: 'H', module: 'mainboard' }, { ref: 'M', module: 'M06' }], wires: [['M.Z1.Q0', 'H.L0.A']] })"); await idle();
+// The stored bench survives a reload
+await page.reload();
+await page.waitForFunction(READY + " && bitbench.current.boards.length === 2");
+check("bench survives a reload", await js("current.boards.map((b) => b.module)"), ["mainboard", "M06"]);
+
+// Examples in folders
+await click("b-examples"); await sleep(300);
+check("every example is listed in a folder", await js("[document.querySelectorAll('#d-list-content details.folder').length > 1, document.querySelectorAll('#d-list-content .entry').length]"), [true, total]);
+await js("document.getElementById('d-list').close()");
+
+// Languages: switching loads the language file; interface and catalog texts change
+await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+await click("b-language");
+check("language selection with flags", await js("[document.querySelectorAll('#d-list-content .entry .flag').length >= 4]"), [true]);
+await js("[...document.querySelectorAll('#d-list-content .entry')].find((b) => b.textContent === 'Deutsch').click()"); await sleep(600);
+check("German", await js("[document.documentElement.lang, document.getElementById('b-examples').textContent, document.querySelector('.board .title').textContent.startsWith('Hauptplatine')]"), ["de", "Beispiele", true]);
+await click("b-language");
+await js("[...document.querySelectorAll('#d-list-content .entry')].find((b) => b.textContent === 'English').click()"); await sleep(600);
+check("English", await js("[document.documentElement.lang, document.getElementById('b-examples').textContent, document.querySelector('.board .title').textContent.startsWith('Main board')]"), ["en", "Examples", true]);
+await page.reload();
+await page.waitForFunction(READY);
+check("selected language stays after a reload", await js("document.documentElement.lang"), "en");
+
+// Panes, wires that can be disabled, wire list
+{
+  await js("localStorage.removeItem('bitbench-layout')");
+  await js("bench.importBench({ boards: [{ ref: 'H', module: 'mainboard' }], wires: [['H.S0.Y', 'H.L0.A'], ['H.S1.Y', 'H.L1.A']] })"); await idle();
+  await js("bench.send({ t: 'set', ref: 'H.S0', value: 1 })"); await idle();
+  check("wire conducts", await js("state.levels['H.L0.A']"), 1);
+  await js("bench.toggleWire(0)"); await idle();
+  check("disabled wire does not conduct", await js("[state.levels['H.L0.A'], current.wires.length, current.wires[0].disabled, document.querySelectorAll('.wire.disabled').length]"), [0, 2, true, 1]);
+  const withDisabled = await js("JSON.stringify(bench.exportBench())");
+  check("export separates disabled wires", await js(`(() => { const e = ${withDisabled}; return [e.wires.length, e.editor.disabledWires.length, e.editor.disabledWires[0].index, e.editor.disabledWires[0].pins]; })()`), [1, 1, 0, ["H.S0.Y", "H.L0.A"]]);
+  await js(`bench.importBench(${withDisabled})`); await idle();
+  check("import keeps order and state of the wires", await js("current.wires.map((w) => [w.a.pin, !!w.disabled])"), [["H.S0.Y", true], ["H.S1.Y", false]]);
+  await click("b-wirelist");
+  check("wire list shows all wires", await js("[panes.isOpen('wires'), document.querySelectorAll('#wires-list tr').length, document.querySelectorAll('#wires-list tr.disabled').length, document.getElementById('wires-summary').textContent]"), [true, 2, 1, "2 connections, 1 disabled"]);
+  await js("document.querySelector('#wires-list tr.disabled input').click()"); await idle();
+  await js("bench.send({ t: 'set', ref: 'H.S0', value: 1 })"); await idle();
+  check("enabling in the wire list connects again", await js("[state.levels['H.L0.A'], document.querySelectorAll('#wires-list tr.disabled').length, document.querySelector('#wires-list .wire-level').textContent]"), [1, 0, "1"]);
+  await click("b-undo");
+  check("undo disables the wire again", await js("[!!current.wires[0].disabled, state.levels['H.L0.A']]"), [true, 0]);
+  await js("document.querySelector('#wires-list tr').click()"); await idle();
+  check("a row selects its wire", await js("[bench.selectedWireIndex(), document.getElementById('b-wire-disable').textContent, document.querySelectorAll('.wire.selected').length]"), [0, "Enable wire", 1]);
+  await click("wires-all-on");
+  check("all on", await js("current.wires.some((w) => w.disabled)"), false);
+  // Panes: tabs, moving, size
+  await click("b-tests");
+  check("two tabs in the right dock", await js("[document.querySelectorAll('#dock-right .tab-button').length, panes.isOpen('tests'), panes.isOpen('wires')]"), [2, true, false]);
+  await js("document.querySelectorAll('#dock-right .tab-button')[1].click()");
+  check("switching tabs", await js("[panes.isOpen('tests'), panes.isOpen('wires')]"), [false, true]);
+  await js("document.querySelector('#dock-right .dock-button').click()");
+  check("pane moved to the bottom dock", await js("[document.querySelectorAll('#dock-bottom .tab-button').length, panes.isOpen('wires'), panes.isOpen('tests')]"), [1, true, true]);
+  const widthBefore = await js("document.getElementById('dock-right').offsetWidth");
+  const [gx, gy] = await center("#dock-right .handle");
+  await page.mouse.move(gx, gy); await page.mouse.down(); await page.mouse.move(gx - 120, gy, { steps: 4 }); await page.mouse.up();
+  check("dragging the divider changes the width", await js("document.getElementById('dock-right').offsetWidth") - widthBefore, 120);
+  await page.reload();
+  await page.waitForFunction(READY);
+  check("layout stays after a reload", await js("[panes.isOpen('wires'), panes.isOpen('tests'), document.getElementById('dock-right').offsetWidth]"), [true, true, widthBefore + 120]);
+  await js("panes.show('wires', false); panes.show('tests', false); panes.reset()");
+  check("all panes closed", await js("[document.getElementById('dock-right').hidden, document.getElementById('dock-bottom').hidden]"), [true, true]);
+}
+
+// Logging: quiet by default, detailed on request, from the interface and from the engine
+{
+  const debugBefore = consoleLines.filter((l) => l.startsWith("debug ")).length;
+  check("no debug output by default", debugBefore, 0);
+  check("info output names its logger", consoleLines.some((l) => /^(info|log) \[[a-z.]+\]/.test(l)), true);
+  await page.goto("about:blank"); await page.goto(url + "?log=debug");
+  await page.waitForFunction(READY, { timeout: 90000 });
+  await js("bench.send({ t: 'set', ref: 'H.S0', value: 1 })"); await idle();
+  const debug = consoleLines.filter((l) => l.startsWith("debug "));
+  check("?log=debug shows debug output of interface and engine", [debug.some((l) => l.includes("[bench]") || l.includes("[engine]")), debug.some((l) => l.includes("[bitbench.session]") || l.includes("[modsim]"))], [true, true]);
+  await js("log.setLevel('info')");
+}
+
+// Arrangement of the boards: prescribed layout, automatic arrangement, bus cable, netlist
+await load(WIDE);
+const at = (ref) => `current.boards.find((b) => b.ref === "${ref}")`;
+check("boards stand as the layout says", await js(`(() => { const H = ${at("H")}, A = ${at("A")}, B = ${at("B")}, I = ${at("I")}; return [H.x === 0 && H.y === 0, A.x > H.x && A.y === 0, B.x === 0 && B.y > H.y, I.x === 0 && I.y > B.y]; })()`), [true, true, true, true]);
+const overlaps = `(() => { const r = current.boards.map((b) => ({ x: b.x, y: b.y, ...bench.layout(b.module) })); let n = 0; for (const p of r) for (const q of r) if (p !== q && p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h) n++; return n; })()`;
+check("no boards overlap in the prescribed layout", await js(overlaps), 0);
+check("straight bus in the middle with one short cable per board", await js("document.querySelectorAll('#l-bus .ribbon').length"), 1 + 9);
+check("the bus still shows its value once", await js("document.querySelectorAll('#l-bus .ribbon-label').length"), 1);
+check("export and import keep the straight bus", await js("(async () => { await bench.loadFresh(JSON.parse(JSON.stringify(bench.exportBench()))); return document.querySelectorAll('#l-bus .ribbon').length; })()"), 1 + 9);
+await js("document.getElementById('b-arrange').click()"); await idle();
+check("after the automatic arrangement the bus cable runs from board to board", await js("document.querySelectorAll('#l-bus .ribbon').length"), 8);
+check("automatic arrangement: several rows, no overlaps, first board stays top left", await js(`[new Set(current.boards.map((b) => b.y)).size > 1, ${overlaps}, current.boards[0].x, current.boards[0].y]`), [true, 0, 0, 0]);
+await js("bench.undo()"); await idle();
+check("undo restores the layout", await js(`${at("A")}.y`), 0);
+check("stored positions win over the layout", await js(`(async () => { const e = JSON.parse(JSON.stringify(bench.exportBench())); e.editor.positions.B = [1234, 567]; await bench.loadFresh(e); const K = ${at("B")}; return [K.x, K.y]; })()`), [1234, 567]);
+check("netlist lists parts and nets", await js("(async () => { panes.show('breadboard', true); await breadboard.draw(); return [document.getElementById('bb-netlist').disabled, document.getElementById('bb-netlist').textContent.length > 3]; })()"), [false, true]);
+
+// Ribbon: one group of buttons at a time
+check("ribbon shows one group", await js("(() => { showTab('run'); return [...document.querySelectorAll('#toolbar .group')].filter((g) => !g.hidden).map((g) => g.dataset.group); })()"), ["run"]);
+check("the chosen tab is remembered", await js("localStorage.getItem('bitbench.tab')"), "run");
+check("every button of the ribbon has a text or a label", await js("[...document.querySelectorAll('#toolbar button')].filter((b) => !(b.textContent.trim() || b.getAttribute('aria-label') || b.querySelector('svg,img'))).map((b) => b.id)"), []);
+
+// Truth table of the half adder
+await load(HALF_ADDER);
+await js("document.getElementById('b-truth').click()"); await js("truth.run()"); await idle();
+check("truth table of the half adder", await js("(() => { const t = truth.table(); return [t.inputs.length, t.outputs.length, t.memory, t.rows.map((r) => r.reduce((a, b) => a + b, 0))]; })()"), [2, 2, false, [0, 1, 1, 1]]);
+check("truth table is shown with formulas", await js("[document.querySelectorAll('.truth-table tbody tr').length, document.querySelectorAll('.truth-formulas li').length, [...document.querySelectorAll('.truth-formulas li')].some((li) => li.textContent.includes('¬')), truth.csv().split('\\n').length]"), [4, 2, true, 6]);
+check("switches are back where they were", await js("Object.entries(state.units).filter(([k, u]) => /\\.S\\d/.test(k) && u.Y).length"), 0);
+check("Karnaugh maps for two inputs", await js("[document.querySelectorAll('.truth-map').length, document.querySelectorAll('.truth-map td').length]"), [2, 8]);
+// Exercise with a target table: set it, share without wires, solve wrongly and rightly
+await js("truth.setTarget(true)"); await idle();
+check("target table is stored in the setup", await js("[truth.target().rows.length, bench.exportBench().target.inputs.length, !document.getElementById('truth-task').hidden]"), [4, 2, true]);
+const taskLink = await js("bench.createLink(true)");
+const solution = await js("JSON.stringify(bench.exportBench())");
+await js(`(async () => { location.hash = ${JSON.stringify(taskLink)}.split('#')[1]; })()`); await sleep(800); await idle();
+check("exercise link opens the bench without wires but with the target", await js("[current.wires.length, !!truth.target(), current.meta.task]"), [0, true, true]);
+check("the target is shown as the task", await js("(() => { truth.draw(); return [document.querySelectorAll('.truth-table tbody tr').length, !!document.querySelector('.truth-note')]; })()"), [4, true]);
+// A wrong solution: the wires of the solution with the two LEDs exchanged
+await js(`(async () => { const e = ${solution}; const swap = (p) => p.replace(/\\.L0\\./, '.Lx.').replace(/\\.L1\\./, '.L0.').replace(/\\.Lx\\./, '.L1.'); e.wires = e.wires.map((w) => w.map(swap)); delete e.editor; await bench.loadFresh(e); })()`); await idle();
+await js("truth.run()"); await idle();
+check("a wrong solution is recognized and marked", await js("[truth.compare().correctRows < 4, document.querySelectorAll('.truth-table td.wrong').length > 0, document.getElementById('truth-result').className]"), [true, true, "truth-wrong"]);
+await js(`bench.loadFresh(${solution})`); await idle();
+await js("truth.run()"); await idle();
+check("the right solution is confirmed", await js("[truth.compare().correctRows, document.querySelectorAll('.truth-table td.wrong').length, document.getElementById('truth-result').className]"), [4, 0, "truth-right"]);
+await load({ boards: [MAIN], wires: [["H.S0.Y", "H.NA1.A"], ["H.S1.Y", "H.NA2.B"], ["H.NA1.Y", "H.NA2.A", "H.L0.A"], ["H.NA2.Y", "H.NA1.B"]] });
+await js("truth.run()"); await idle();
+check("a circuit with memory is recognized", await js("truth.table() && truth.table().memory"), true);
+// From formula to circuit, checked with the truth table
+await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+check("formula is built from free gates", await js("formula.build('L0 = S0·¬S1 + ¬S0·S1; L1 = !(S0 & S1)')"), { gates: 6, wires: 12 });
+await js("truth.run()"); await idle();
+check("the built circuit has the truth table of its formulas", await js("truth.table().rows"), [[0, 1], [1, 1], [1, 1], [0, 0]]);
+check("a second formula takes other gates", await js("(() => { formula.build('L2 = S0 & S1'); return current.wires.length; })()"), 15);
+check("an unknown name is reported in words", await js("(() => { try { formula.build('L3 = S0 + Q9'); return ''; } catch (e) { return e.message.includes('Q9') && !e.message.includes('formula.'); } })()"), true);
+check("building can be undone in one step", await js("bench.undo().then(() => current.wires.length)"), 12);
+// Fault hunt: a wire stops conducting without showing it
+await idle();
+const healthy = await js("JSON.stringify(bench.exportBench().wires)");
+await js("formula.startHunt()"); await sleep(600); await idle();
+check("a fault is hidden: nothing is marked, the file stays the same", await js(`[formula.hunting(), current.wires.filter((w) => w.disabled).length, JSON.stringify(bench.exportBench().wires) === ${JSON.stringify(healthy)}, document.getElementById('b-fault').classList.contains('on')]`), [true, 0, true, true]);
+await js("truth.run()"); await idle();
+check("the faulty circuit behaves differently", await js("JSON.stringify(truth.table().rows) !== '[[0,1],[1,1],[1,1],[0,0]]'"), true);
+check("a healthy wire is not accepted", await js("(() => { const broken = bench.brokenWireNow(); bench.selectWire(current.wires.findIndex((w) => w !== broken)); formula.checkWire(); return formula.hunting(); })()"), true);
+check("the broken wire is found and repaired", await js("(() => { bench.selectWire(-1); bench.selectWire(current.wires.indexOf(bench.brokenWireNow())); formula.checkWire(); return formula.hunting(); })()"), false);
+await idle(); await js("truth.run()"); await idle();
+check("after the repair the circuit works again", await js("truth.table().rows"), [[0, 1], [1, 1], [1, 1], [0, 0]]);
+await js("showTab('circuit')");
+
+// Reference IDs: every known point of an example has one, in the address, in the field and at the savepoints
+const field = "document.getElementById('id-field').value";
+await page.goto("about:blank"); await page.goto(url + "?lang=en#3ZQY-WXQY-UQ9W");
+await page.waitForFunction("window.bitbench && bitbench.tests.next === 3", { timeout: 90000 }); await idle();
+check("address with a state ID runs up to that state", await js("[tests.next, tests.results.length, location.hash]"), [3, 3, ""]);
+check("the ID of the present point is shown", await js(field), "3ZQY-WXQY-UQ9W");
+await js("tests.goTo(4)"); await idle();
+check("the ID follows the run", await js(field), "3ZQY-WXQY-DGJ2");
+await js("bench.send({ t: 'clock' })"); await idle();
+check("beyond the known points there is no ID", await js(`[${field}, document.getElementById('id-copy').disabled]`), ["", true]);
+const values = "JSON.stringify(Object.entries(state.units).map(([k, u]) => [k, u]))";
+await js("(() => { tests.goTo(1); })()"); await idle();
+await js("(() => { bench.selectWire(0); bench.toggleWire(); bench.send({ t: 'clock' }); bench.send({ t: 'clock' }); })()"); await idle();
+await js("tests.saveState()"); await idle();
+const own = await js("(() => { const s = tests.savepoints()[0]; return { id: s.id, step: s.step, actions: s.actions, off: s.off.length }; })()");
+check("a saved state records configuration and run", [own.step, own.off, own.actions.length, own.actions[1], own.id.slice(0, 8)], [2, 1, 2, { half: 2 }, "3ZQYWXQY"]);
+const before = await js(values), stateLink = await js("bench.createLink(false, tests.savepoints()[0])");
+const typeId = async (text) => { await js(`(() => { const f = document.getElementById('id-field'); f.focus(); f.value = ${JSON.stringify(text)}; f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); })()`); await sleep(900); await idle(); };
+await typeId("3zqywxqy");
+check("an ID typed into the field loads the example", await js(`[tests.next, current.wires.filter((w) => w.disabled).length, ${field}]`), [0, 0, "3ZQY-WXQY"]);
+await typeId(own.id);
+check("an own state is found by its ID in this browser", [await js("current.wires.filter((w) => w.disabled).length"), (await js(field)).replaceAll("-", ""), await js(values) === before], [1, own.id, true]);
+await js("localStorage.removeItem('bitbench.states')");
+await page.goto("about:blank"); await page.goto(stateLink);
+await page.waitForFunction("window.bitbench && bitbench.state && bitbench.current.wires.some((w) => w.disabled)", { timeout: 90000 }); await idle();
+check("the full link opens the state in any browser", [await js("current.wires.filter((w) => w.disabled).length"), await js(values) === before], [1, true]);
+await js("(() => { bench.setDisabledWires([]); })()"); await idle();
+await js(`tests.play(${own.step}, ${JSON.stringify(own.actions)})`); await idle(); await sleep(300);
+check("repeating the recorded run gives the same state", await js(values) === before, true);
+check("files carry date and time", await js("dom.fileName('x', '.json')").then((name) => /^x_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.json$/.test(name)), true);
+
+// Cables: right angles, support points moved with the pointer, and breadboards side by side
+await js("bench.importBench({ boards: [{ ref: 'H', module: 'mainboard' }], wires: [['H.S0.Y', 'H.NA1.A'], ['H.NA1.Y', 'H.L0.A']] })"); await idle();
+const paths = "[...document.querySelectorAll('#l-wires .wire')].map((w) => w.getAttribute('d'))";
+check("cables run along right angles without support points of their own", await js(`[bench.angled, current.wires.some((w) => w.via), ${paths}.every((d) => !d.includes('C'))]`), [true, false, true]);
+await js("bench.selectWire(1)");
+const pieceAt = "(() => { const b = document.querySelector('#l-wires .piece .handle-dot').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()";
+const dragBy = async (from, dx, dy) => { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(from[0] + dx / 2, from[1] + dy / 2); await page.mouse.move(from[0] + dx, from[1] + dy); await page.mouse.up(); await sleep(60); };
+const straight = "(() => { const c = bench.courseOf(1); return c.every((p, k) => !k || p.x === c[k - 1].x || p.y === c[k - 1].y); })()";
+await dragBy(await js(pieceAt), 25, 25);
+check("a piece moved by hand gives support points at right angles", await js(`[current.wires[1].via.length > 0, ${straight}, document.getElementById('b-wire-reset').disabled]`), [true, true, false]);
+const via = await js("JSON.stringify(current.wires[1].via)");
+await js("(async () => { const data = JSON.parse(JSON.stringify(bench.exportBench())); await bench.importBench(data); })()"); await idle();
+check("support points are part of the exported file", await js("JSON.stringify(current.wires[1].via)"), via);
+const moves = await js("(() => { const b = document.querySelector('[data-act=head]').getBoundingClientRect(); return [b.x + 60, b.y + b.height / 2]; })()");
+const relative = "(() => { const b = current.boards[0]; return JSON.stringify(current.wires[1].via.map((p) => [p.x - b.x, p.y - b.y])); })()", placed = await js(relative);
+await dragBy(moves, 40, 30);
+check("support points move along with their board", await js(relative), placed);
+await js("(() => { bench.selectWire(1); bench.resetCourse(); })()");
+check("a cable can be given back", await js("current.wires[1].via === undefined"), true);
+await js("bench.setAngled(false)");
+check("cables may hang in curves as well", await js(`${paths}.every((d) => d.includes('C'))`), true);
+await js("bench.setAngled(true)");
+await js("(async () => { await bench.loadFresh(await api.example('49-stopwatch')); panes.show('breadboard', true); })()"); await idle(); await sleep(900);
+const box = "document.querySelector('.bb-picture svg').getAttribute('viewBox').split(' ').map(Number)";
+const tall = await js(box);
+await js("(() => { const s = document.getElementById('bb-across'); s.value = '2'; s.dispatchEvent(new Event('change')); })()");
+const wide = await js(box);
+check("breadboards lie side by side", [tall[2] < 800, wide[2] > 1300, wide[3] < tall[3]], [true, true, true]);
+const grip = await js("(() => { const g = document.querySelector('.bb-grip'); g.scrollIntoView({ block: 'center', inline: 'center' }); const b = g.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, b.width / 18]; })()");
+await page.mouse.move(grip[0], grip[1]); await page.mouse.down(); await page.mouse.move(grip[0] + 60, grip[1]); await page.mouse.move(grip[0] + 700 * grip[2], grip[1]); await page.mouse.up(); await sleep(400);
+check("a breadboard dropped on another one changes places with it", await js("(current.meta.breadboard.order || []).join()"), "1,0");
+await js("(() => { const h = [...document.querySelectorAll('.bb-hit')].reduce((p, q) => (p.getTotalLength() > q.getTotalLength() ? p : q)); h.dispatchEvent(new MouseEvent('click', { bubbles: true })); })()"); await sleep(300);
+check("a wire on the breadboard shows its handles", await js("document.querySelectorAll('.bb-handle.piece').length > 0"), true);
+const bead = await js("(() => { const h = document.querySelector('.bb-handle.piece'); h.scrollIntoView({ block: 'center', inline: 'center' }); const b = h.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()");
+await dragBy(bead, 18, 18); await sleep(300);
+check("its support points can be moved and are stored", await js("[Object.keys(current.meta.breadboard.via).length, document.getElementById('bb-reset').disabled]"), [1, false]);
+await js("bench.undo()"); await idle(); await sleep(300);
+check("arranging can be undone", await js("Object.keys(current.meta.breadboard.via || {}).length"), 0);
+await js("panes.show('breadboard', false)");
+
+// What is done before the engine is ready is not lost
+{
+  await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+  await js(`bench.importBench({ boards: [{ ref: "H", module: "mainboard" }], wires: [["H.S0.Y", "H.L0.A"]], steps: [{ set: { "H.S0": 1 }, expect: { "H.L0.A": 1 } }], editor: { inputs: { "H.S5": 1 } } })`); await idle();
+  await page.reload();
+  await page.waitForFunction("window.nandyard && nandyard.current.wires.length === 1 && document.querySelector('[data-act=\"switch\"]')", { polling: 5 });
+  const early = await js(`(() => { const stored = bench.exportBench().editor.inputs; const was = ready; tests.runAll(); return [was, tests.running, stored]; })()`);
+  check("before the engine is ready the switch positions are kept and a check can be started", early, [false, true, { "H.S5": 1 }]);
+  await tap('[data-act="switch"][data-ref="H.S3"]');
+  await page.waitForFunction(READY, { timeout: 90000 }); await idle();
+  check("early commands run once the engine is ready", await js("[tests.running, tests.results.length, state.units['H.S3'].Y, state.units['H.S5'].Y]"), [false, 1, 1, 1]);
+}
+
+// Links are not trusted: a hostile or damaged one must neither freeze the page nor cost the user's bench
+{
+  const linkTo = (data) => "#j=" + Buffer.from(typeof data === "string" ? data : JSON.stringify(data)).toString("base64url");
+  const mainboard = [{ ref: "H", module: "mainboard" }], mine = { boards: mainboard, wires: [["H.S0.Y", "H.L0.A"], ["H.S1.Y", "H.L1.A"]] };
+  const open = async (hash) => { await page.goto("about:blank"); await page.goto(url + hash); await page.waitForFunction(READY, { timeout: 90000 }); await idle(); };
+  const wires = () => js("current.wires.map((w) => w.a.pin).join()"), ownWires = "H.S0.Y,H.S1.Y";
+  await js(`bench.importBench(${JSON.stringify(mine)})`); await idle();
+  const deep = { boards: mainboard, wires: [["H.S0.Y", "H.L0.A"]] };
+  for (const [name, data] of [
+    ["a huge range", { boards: mainboard, wires: [["H.A[0:99999999999]", "H.L0.A"]] }],
+    ["a huge range in a test step", { ...deep, steps: [{ set: { "H.S[0:99999999999]": 1 } }] }],
+    ["a name from the prototype", { boards: [{ ref: "__proto__", module: "mainboard" }], wires: [] }],
+    ["wrong types", { boards: mainboard, wires: 7 }],
+    ["broken data", "{"],
+  ]) { await open(linkTo(data)); check(`link with ${name} leaves the bench alone`, await wires(), ownWires); }
+  await open(linkTo(deep));
+  check("link replaces the bench and keeps the own one", [await wires(), await js("bench.keptBench().wires.length")], ["H.S0.Y", 2]);
+  await open(linkTo({ boards: mainboard, wires: [["H.S3.Y", "H.L0.A"]] }));
+  check("a second link does not push the own bench out", [await wires(), await js("bench.keptBench().wires.length")], ["H.S3.Y", 2]);
+  await click("b-recover"); await page.waitForFunction("bitbench.current.wires.length === 2");
+  check("the own bench can be brought back", await wires(), ownWires);
+  await open("#new");
+  check("#new starts with the main board and keeps the own bench", [await wires(), await js("bench.keptBench().wires.length")], ["", 2]);
+  await js("bench.recoverBench()"); await idle();
+  await page.evaluate(`(() => { const bad = ${JSON.stringify(JSON.stringify({ boards: mainboard, wires: [["H.A[0:99999999999]", "H.L0.A"]] }))}; window.addEventListener("pagehide", () => localStorage.setItem("bitbench-bench", bad)); })()`);
+  await open("");
+  check("a stored bench that cannot be used does not block the start", await wires(), "");
+  await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+}
+
+// Importing an unknown module asks on purpose for a file that does not exist
+const expected404 = problems.some((m) => m.includes("modules/doesnotexist.json"));
+check("no errors in the browser console", problems.filter((m) => !m.includes("doesnotexist") && !(expected404 && m.includes("status of 404"))), []);
+await page.screenshot({ path: process.env.SCREENSHOT || "/tmp/e2e.png" });
+await browser.close();
+console.log(failures ? failures + " checks failed" : "all checks passed");
+process.exit(failures ? 1 : 0);

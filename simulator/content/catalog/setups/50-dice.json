@@ -1,0 +1,26 @@
+{
+  "name": "50-dice",
+  "title": "Elektronischer Würfel: Solange T1 gedrückt ist, läuft ein Zähler schnell von 1 bis 6",
+  "folder": "Klassiker/Zähler und Steuerungen",
+  "boards": [{"ref": "H", "module": "mainboard"}, {"ref": "Z", "module": "M06"}],
+  "wires": [
+    ["BUS.CLK", "Z.Z1.CLK"],
+    ["H.T1.Y", "Z.Z1.ENP"],
+    ["H.K1.Y", "Z.Z1.D0"],
+    ["Z.Z1.Q1", "H.NA1.A"],
+    ["Z.Z1.Q2", "H.NA1.B"],
+    ["H.NA1.Y", "Z.Z1.nLOAD"],
+    ["Z.Z1.Q[0:3]", "H.Z.D[0:3]"]
+  ],
+  "steps": [
+    {"set": {"H.T1": 1}, "clock": 1, "expect": {"H.Z": 1}},
+    {"clock": 1, "expect": {"H.Z": 2}},
+    {"clock": 1, "expect": {"H.Z": 3}},
+    {"clock": 1, "expect": {"H.Z": 4}},
+    {"clock": 1, "expect": {"H.Z": 5}},
+    {"clock": 1, "expect": {"H.Z": 6}},
+    {"clock": 1, "expect": {"H.Z": 1}},
+    {"clock": 1, "expect": {"H.Z": 2}},
+    {"set": {"H.T1": 0}, "clock": 5, "text": "Taster losgelassen: Die gewürfelte Zahl bleibt stehen", "expect": {"H.Z": 2}}
+  ]
+}

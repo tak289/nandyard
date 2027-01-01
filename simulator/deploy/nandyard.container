@@ -1,0 +1,24 @@
+# Autostart with Podman Quadlet (rootless). Build the image first: make build
+#   mkdir -p ~/.config/containers/systemd
+#   cp deploy/nandyard.container ~/.config/containers/systemd/
+#   systemctl --user daemon-reload && systemctl --user start nandyard
+#   loginctl enable-linger $USER        (so that the service also runs without a login)
+# Remove a container started by hand before: podman rm -f nandyard
+# The port is open on this machine only; put a reverse proxy with TLS in front of it.
+[Unit]
+Description=Nandyard
+
+[Container]
+Image=localhost/nandyard:latest
+ContainerName=nandyard
+PublishPort=127.0.0.1:8080:8080
+ReadOnly=true
+Tmpfs=/tmp
+DropCapability=ALL
+NoNewPrivileges=true
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

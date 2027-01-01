@@ -1,0 +1,39 @@
+{
+  "id": "M03",
+  "name": "Gatter mit vielen Eingängen",
+  "level": "simple",
+  "purpose": "Decoder und Carry-Look-Ahead brauchen Gatter mit 3, 4 und 8 Eingängen. Offene UND-Eingänge liegen hier auf 1, offene ODER-Eingänge auf 0, damit unbenutzte Eingänge nicht stören.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "3 × NAND, 3 Eingänge",
+      "chip": "7410",
+      "units": [{"ref": "N3", "model": "NAND", "inputs": {"A": 1, "B": 1, "C": 1}, "outputs": ["Y"], "count": 3}]
+    },
+    {
+      "title": "3 × OR, 3 Eingänge",
+      "chip": "744075",
+      "units": [{"ref": "O3", "model": "OR", "inputs": {"A": 0, "B": 0, "C": 0}, "outputs": ["Y"], "count": 3}]
+    },
+    {
+      "title": "2 × AND, 4 Eingänge",
+      "chip": "7421",
+      "units": [{"ref": "A4", "model": "AND", "inputs": {"A": 1, "B": 1, "C": 1, "D": 1}, "outputs": ["Y"], "count": 2}]
+    },
+    {
+      "title": "2 × NAND, 4 Eingänge",
+      "chip": "7420",
+      "units": [{"ref": "N4", "model": "NAND", "inputs": {"A": 1, "B": 1, "C": 1, "D": 1}, "outputs": ["Y"], "count": 2}]
+    },
+    {
+      "title": "2 × NOR, 4 Eingänge",
+      "chip": "744002",
+      "units": [{"ref": "R4", "model": "NOR", "inputs": {"A": 0, "B": 0, "C": 0, "D": 0}, "outputs": ["Y"], "count": 2}]
+    },
+    {
+      "title": "1 × NAND, 8 Eingänge",
+      "chip": "7430",
+      "units": [{"ref": "N8", "model": "NAND", "inputs": {"A": 1, "B": 1, "C": 1, "D": 1, "E": 1, "F": 1, "G": 1, "H": 1}, "outputs": ["Y"]}]
+    }
+  ]
+}

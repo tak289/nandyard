@@ -1,0 +1,22 @@
+{
+  "name": "02-basic-gates",
+  "title": "M02: XNOR als Gleichheitsprüfer für 2 Bit",
+  "folder": "Grundlagen/Gatter",
+  "boards": [{"ref": "H", "module": "mainboard"}, {"ref": "G", "module": "M02"}],
+  "wires": [
+    ["H.S0.Y", "G.XN1.A"],
+    ["H.S1.Y", "G.XN1.B"],
+    ["H.S2.Y", "G.XN2.A"],
+    ["H.S3.Y", "G.XN2.B"],
+    ["G.XN1.Y", "G.AN1.A"],
+    ["G.XN2.Y", "G.AN1.B"],
+    ["G.AN1.Y", "H.L0.A"]
+  ],
+  "steps": [
+    {"expect": {"H.L0": 1}},
+    {"set": {"H.S0": 1}, "expect": {"H.L0": 0}},
+    {"set": {"H.S1": 1}, "expect": {"H.L0": 1}},
+    {"set": {"H.S2": 1}, "expect": {"H.L0": 0}},
+    {"set": {"H.S3": 1}, "expect": {"H.L0": 1}}
+  ]
+}

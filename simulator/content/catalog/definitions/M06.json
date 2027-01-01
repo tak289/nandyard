@@ -1,0 +1,37 @@
+{
+  "id": "M06",
+  "name": "Zähler",
+  "level": "intermediate",
+  "purpose": "Fertige Zähler: zwei kaskadierbare 4-Bit-Zähler, ein Vor-/Rückwärtszähler und ein Dezimalzähler mit 10 Einzelausgängen (Lauflicht).",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "4-Bit-Zähler, ladbar",
+      "chip": "74161",
+      "units": [{"ref": "Z1", "model": "74161", "inputs": {"CLK": 0, "nCLR": 1, "nLOAD": 1, "ENP": 1, "ENT": 1, "D[0:3]": 0}, "outputs": ["Q[0:3]", "RCO"]}]
+    },
+    {
+      "title": "4-Bit-Zähler, ladbar",
+      "chip": "74161",
+      "units": [{"ref": "Z2", "model": "74161", "inputs": {"CLK": 0, "nCLR": 1, "nLOAD": 1, "ENP": 1, "ENT": 1, "D[0:3]": 0}, "outputs": ["Q[0:3]", "RCO"]}]
+    },
+    {
+      "title": "Vor-/Rückwärtszähler",
+      "chip": "74191",
+      "units": [
+        {
+          "ref": "VR",
+          "model": "74191",
+          "inputs": {"CLK": 0, "nCTEN": 0, "DU": 0, "nLOAD": 1, "D[0:3]": 0},
+          "outputs": ["Q[0:3]", "MAXMIN", "nRCO"],
+          "labels": {"DU": "AB/¬AUF"}
+        }
+      ]
+    },
+    {
+      "title": "Dezimalzähler 1 aus 10",
+      "chip": "4017",
+      "units": [{"ref": "DZ", "model": "4017", "inputs": {"CLK": 0, "CKEN": 0, "RST": 0}, "outputs": ["Q[0:9]", "CO"]}]
+    }
+  ]
+}

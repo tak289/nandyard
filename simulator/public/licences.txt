@@ -1,0 +1,20 @@
+Nandyard
+Copyright (C) 2026 the Nandyard authors
+
+Program: GNU Affero General Public License, version 3 or (at your option) any later version.
+This program comes with ABSOLUTELY NO WARRANTY. Text: https://www.gnu.org/licenses/agpl-3.0.html
+
+Module definitions, examples, explanations and translations: Creative Commons Attribution-ShareAlike 4.0
+International. Text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Circuits that you build yourself, and the files you export from them, belong to you.
+
+This application contains:
+
+Pyodide, https://github.com/pyodide/pyodide
+  Mozilla Public License 2.0. Unmodified. Source code at the address above.
+  Text: https://www.mozilla.org/MPL/2.0/
+
+CPython and its standard library, as part of Pyodide, https://github.com/python/cpython
+  Python Software Foundation License Version 2. Copyright (C) Python Software Foundation; All Rights Reserved.
+  Text: https://docs.python.org/3/license.html (also covers the libraries included in CPython)

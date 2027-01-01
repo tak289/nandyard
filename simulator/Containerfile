@@ -1,0 +1,40 @@
+# Nandyard: static web app, the simulation runs in the browser.
+# Build:  podman build -t nandyard .        (Docker: docker build -f Containerfile -t nandyard .)
+# Run:    podman run -d --name nandyard -p 127.0.0.1:8080:8080 nandyard
+
+# Stage 1: build the catalog API, fetch Pyodide (Python as WebAssembly) in a fixed version, compile the frontend
+FROM docker.io/library/node:22-alpine AS build
+ARG PYODIDE_VERSION=314.0.8
+# SHA-512 of pyodide-<version>.tgz as published in the npm registry (npm view pyodide@<version> dist.integrity, as hex).
+# A damaged or altered download stops the build here.
+ARG PYODIDE_SHA512=ef85aad645ce0be08213301fc6e4403bbd359c070230b8dff0daf0bd6a6ef12e35755317c1798b434e5d601f85e1ee3a01d9c6a34a2aed81d2554a47b286ab2d
+RUN apk add --no-cache python3
+WORKDIR /app
+# Links in the help dialog, see "Build settings" in README.md
+ARG VITE_SOURCE_URL=
+ARG VITE_LEGAL_URL=
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+RUN npm pack pyodide@${PYODIDE_VERSION} \
+ && echo "${PYODIDE_SHA512}  pyodide-${PYODIDE_VERSION}.tgz" | sha512sum -c - \
+ && tar xzf pyodide-${PYODIDE_VERSION}.tgz && mkdir -p public/pyodide \
+ && cp package/pyodide.mjs package/pyodide.asm.mjs package/pyodide.asm.wasm package/python_stdlib.zip package/pyodide-lock.json public/pyodide/ \
+ && rm -rf package pyodide-${PYODIDE_VERSION}.tgz
+COPY . .
+RUN python3 tools/build_data.py content/catalog public \
+ && python3 tools/check_locales.py --strict \
+ && python3 tests/test_sim_live.py \
+ && node --experimental-strip-types --no-warnings tests/breadboard.test.mjs \
+ && node --experimental-strip-types --no-warnings tests/untrusted.test.mjs \
+ && npm run build
+
+# Stage 2: serve with nginx without root privileges on port 8080
+FROM docker.io/nginxinc/nginx-unprivileged:stable-alpine
+LABEL org.opencontainers.image.title="Nandyard" \
+      org.opencontainers.image.description="Plug digital logic boards and modules together in the browser and simulate them" \
+      org.opencontainers.image.version="1.0.0" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later AND CC-BY-SA-4.0"
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist/ /usr/share/nginx/html/
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

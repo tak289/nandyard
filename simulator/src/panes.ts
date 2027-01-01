@@ -1,0 +1,212 @@
+/**
+ * Pane management: the panes (timing diagram, test steps, wire list, breadboard) sit as tabs in two docks
+ * beside and below the bench. The dividers can be dragged, and every pane can be closed, moved to the other
+ * dock and enlarged to the whole area. The arrangement is remembered in the browser.
+ */
+import { html } from "./dom";
+import { onLanguageChange, tr } from "./i18n";
+import { logger } from "./log";
+
+const log = logger("panes");
+
+export type Dock = "right" | "bottom";
+export interface Pane {
+  id: string;
+  /** Message key of the tab text. */
+  title: string;
+  element: HTMLElement;
+  /** Toolbar button that switches the pane on and off. */
+  button?: HTMLElement;
+  /** Dock in which the pane opens the first time. */
+  dock: Dock;
+  /** Called when the pane becomes visible or invisible. */
+  onToggle?: (visible: boolean) => void;
+}
+interface Placement { dock: Dock; open: boolean }
+interface State {
+  placement: Record<string, Placement>;
+  /** The selected tab of each dock. */
+  active: Record<Dock, string | null>;
+  /** Width of the right dock and height of the bottom dock in pixels. */
+  size: Record<Dock, number>;
+  maximized: Dock | null;
+}
+
+const STORE = "bitbench-layout";
+const DOCKS: Dock[] = ["right", "bottom"];
+const DEFAULT_SIZE: Record<Dock, number> = { right: 360, bottom: 240 };
+const panes: Pane[] = [];
+const state: State = { placement: {}, active: { right: null, bottom: null }, size: { ...DEFAULT_SIZE }, maximized: null };
+const visible = new Set<string>();
+/** Called after every change of the arrangement, because the free area of the bench has changed. */
+export const onResize: (() => void)[] = [];
+
+// Restore the remembered arrangement. Anything unreadable is ignored and the defaults apply.
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) || "null") as Partial<State> | null;
+  if (saved && typeof saved === "object") {
+    if (saved.placement) state.placement = Object.fromEntries(Object.entries(saved.placement).filter(([, place]) => DOCKS.includes(place?.dock)));
+    if (saved.active) state.active = { right: saved.active.right ?? null, bottom: saved.active.bottom ?? null };
+    for (const d of DOCKS) if (saved.size && Number.isFinite(saved.size[d])) state.size[d] = saved.size[d];
+  }
+} catch { /* no remembered arrangement */ }
+
+// Build the two docks: a drag handle, a head with tabs and two buttons, and the content area.
+const parts = {} as Record<Dock, { dock: HTMLElement; tabs: HTMLElement; content: HTMLElement; move: HTMLButtonElement; maximize: HTMLButtonElement }>;
+for (const d of DOCKS) {
+  const dock = html("div", { id: "dock-" + d, class: "dock", hidden: "" });
+  const handle = html("div", { class: "handle" });
+  const head = html("div", { class: "dock-head" });
+  const tabs = html("div", { class: "tabs", role: "tablist" });
+  const move = html("button", { class: "dock-button" });
+  const maximize = html("button", { class: "dock-button" });
+  move.textContent = d === "right" ? "⬓" : "◨";
+  const content = html("div", { class: "dock-content" });
+  head.append(tabs, move, maximize);
+  dock.append(handle, head, content);
+  document.body.append(dock);
+  parts[d] = { dock, tabs, content, move, maximize };
+  move.onclick = () => { const id = state.active[d]; if (id) moveTo(id, d === "right" ? "bottom" : "right"); };
+  maximize.onclick = () => { state.maximized = state.maximized === d ? null : d; arrange(); };
+
+  // Dragging the divider: remember pointer position and size at the start, then follow the pointer.
+  let start: { pointer: number; size: number } | null = null;
+  handle.addEventListener("pointerdown", (e) => {
+    handle.setPointerCapture(e.pointerId);
+    start = { pointer: d === "right" ? e.clientX : e.clientY, size: dock[d === "right" ? "offsetWidth" : "offsetHeight"] };
+    state.maximized = null;
+    e.preventDefault();
+  });
+  handle.addEventListener("pointermove", (e) => {
+    if (!start) return;
+    state.size[d] = start.size + start.pointer - (d === "right" ? e.clientX : e.clientY);
+    arrange(false);
+  });
+  const end = (): void => { if (start) { start = null; arrange(); } };
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+}
+
+/** Placement of a pane; a pane that was never placed starts closed in its default dock. */
+function placement(pane: Pane): Placement { return (state.placement[pane.id] ||= { dock: pane.dock, open: false }); }
+/** The open panes of one dock in the order of their registration. */
+const openIn = (d: Dock): Pane[] => panes.filter((p) => placement(p).open && placement(p).dock === d);
+
+/**
+ * Brings the page in line with the state: tabs, the visible pane of each dock, and the sizes.
+ * @param done false while a divider is being dragged; the arrangement is then not stored yet
+ */
+function arrange(done = true): void {
+  const root = document.documentElement.style;
+  const footer = document.getElementById("status")?.offsetHeight || 34, top = document.getElementById("toolbar")?.offsetHeight || 48;
+  const height = window.innerHeight - top - footer;
+  const shown = new Set<string>();
+  for (const d of DOCKS) {
+    const part = parts[d], open = openIn(d);
+    // The active tab must be one of the open panes; otherwise take the last one.
+    if (!open.some((p) => p.id === state.active[d])) state.active[d] = open.length ? open[open.length - 1].id : null;
+    part.dock.hidden = !open.length;
+    if (state.maximized === d && !open.length) state.maximized = null;
+
+    // Tabs: one button to select the pane and one to close it.
+    part.tabs.replaceChildren();
+    for (const pane of open) {
+      const active = pane.id === state.active[d];
+      const tab = html("button", { class: "tab-button" + (active ? " on" : ""), role: "tab", "aria-selected": String(active) });
+      tab.textContent = tr(pane.title);
+      tab.onclick = () => { state.active[d] = pane.id; arrange(); };
+      const close = html("button", { class: "tab-close", "aria-label": tr("dialog.close"), title: tr("dialog.close") });
+      close.textContent = "✕";
+      close.onclick = () => show(pane.id, false);
+      html("span", { class: "tab-pair" }, part.tabs).append(tab, close);
+    }
+
+    // Content: every pane of this dock lives in its content area, only the active one is shown.
+    for (const pane of panes) if (placement(pane).dock === d) {
+      const active = placement(pane).open && pane.id === state.active[d];
+      if (pane.element.parentElement !== part.content) part.content.append(pane.element);
+      pane.element.hidden = !active;
+      if (active) shown.add(pane.id);
+    }
+    part.move.title = tr(d === "right" ? "pane.moveBottom" : "pane.moveSide"); part.move.setAttribute("aria-label", part.move.title);
+    part.maximize.textContent = state.maximized === d ? "⤡" : "⤢";
+    part.maximize.title = tr(state.maximized === d ? "pane.restore" : "pane.maximize"); part.maximize.setAttribute("aria-label", part.maximize.title);
+    part.dock.classList.toggle("maximized", state.maximized === d);
+  }
+
+  // Keep the sizes inside the window and hand them to the stylesheet as custom properties.
+  state.size.right = Math.round(Math.max(220, Math.min(state.size.right, window.innerWidth - 120)));
+  state.size.bottom = Math.round(Math.max(110, Math.min(state.size.bottom, height - 100)));
+  const right = parts.right.dock.hidden ? 0 : state.maximized === "right" ? window.innerWidth : Math.min(state.size.right, window.innerWidth);
+  const bottom = parts.bottom.dock.hidden ? 0 : state.maximized === "bottom" ? height : state.size.bottom;
+  root.setProperty("--right", (state.maximized === "bottom" ? 0 : right) + "px");
+  root.setProperty("--bottom", bottom + "px");
+  root.setProperty("--dock-right", right + "px");
+  root.setProperty("--footer", footer + "px");
+  root.setProperty("--top", top + "px");
+  parts.right.dock.classList.toggle("covered", state.maximized === "bottom");
+
+  // Tell the panes whose visibility changed, then everyone who depends on the free area.
+  for (const pane of panes) {
+    pane.button?.classList.toggle("on", placement(pane).open);
+    const now = shown.has(pane.id);
+    if (now !== visible.has(pane.id)) {
+      if (now) visible.add(pane.id); else visible.delete(pane.id);
+      log.debug(pane.id, now ? "shown" : "hidden");
+      pane.onToggle?.(now);
+    }
+  }
+  for (const listener of onResize) listener();
+  if (done) try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+}
+
+/**
+ * Adds a pane. Its toolbar button opens it, and closes it again if it is already in front.
+ */
+export function register(pane: Pane): void {
+  panes.push(pane);
+  pane.element.classList.add("pane");
+  if (pane.button) pane.button.onclick = () => {
+    const place = placement(pane);
+    show(pane.id, !(place.open && state.active[place.dock] === pane.id));
+  };
+  arrange(false);
+}
+
+/** True if the pane is open and its tab is selected. */
+export function isOpen(id: string): boolean { return visible.has(id); }
+
+/** Opens a pane and brings it to the front, or closes it. */
+export function show(id: string, open: boolean): void {
+  const pane = panes.find((p) => p.id === id);
+  if (!pane) return;
+  const place = placement(pane);
+  place.open = open;
+  if (open) state.active[place.dock] = id;
+  arrange();
+}
+
+/** Moves a pane to the other dock and opens it there. */
+export function moveTo(id: string, dock: Dock): void {
+  const pane = panes.find((p) => p.id === id);
+  if (!pane) return;
+  const place = placement(pane);
+  if (state.maximized === place.dock) state.maximized = null;
+  place.dock = dock; place.open = true; state.active[dock] = id;
+  arrange();
+}
+
+/** The area that the docks take away from the window, in pixels. */
+export function margins(): { right: number; bottom: number } {
+  const right = parts.right.dock, bottom = parts.bottom.dock;
+  return { right: right.hidden || right.classList.contains("covered") ? 0 : right.offsetWidth, bottom: bottom.hidden ? 0 : bottom.offsetHeight };
+}
+
+/** Closes all panes and restores the default docks and sizes. */
+export function reset(): void {
+  state.placement = {}; state.maximized = null; state.size = { ...DEFAULT_SIZE };
+  arrange();
+}
+
+window.addEventListener("resize", () => arrange(false));
+onLanguageChange(() => arrange(false));

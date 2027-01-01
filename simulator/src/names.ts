@@ -1,0 +1,59 @@
+/**
+ * Pin names of setups, and the limits that data from links and files has to keep. Such data is not trusted:
+ * a name like "A[0:99999999999]" must not freeze the page. Uses no browser API.
+ */
+import type { Setup, Step } from "./types.ts";
+
+/** Widest range a name may cover; the widest in the catalog has 12 members. */
+export const MAX_RANGE = 64;
+/** Most boards, wires, test steps and programs of a setup. */
+const MAX_BOARDS = 200, MAX_WIRES = 10_000, MAX_STEPS = 5_000, MAX_PROGRAMS = 200;
+/** Longest pin name and its form: references separated by dots, where each may end with a range. */
+const MAX_NAME = 100, NAME = /^[\p{L}\p{N}_+\-¬/.]+(?:\[\d{1,4}:\d{1,4}\][\p{L}\p{N}_+\-¬/.]*)?$/u;
+
+/**
+ * Expands a vector name into single names.
+ * @param name a pin name, possibly with a range: "Q[0:3]" or "nI[7:0]"
+ * @returns the single names in the order of the range: Q0, Q1, Q2, Q3
+ * @throws if the range is wider than MAX_RANGE
+ */
+export function expand(name: string): string[] {
+  const m = /^(.*)\[(\d+):(\d+)\](.*)$/.exec(name);
+  if (!m) return [name];
+  const from = +m[2], to = +m[3], names: string[] = [];
+  if (!(Math.abs(to - from) < MAX_RANGE)) throw new RangeError("range too wide: " + name.slice(0, MAX_NAME));
+  for (let i = from; from <= to ? i <= to : i >= to; i += from <= to ? 1 : -1) names.push(m[1] + i + m[4]);
+  return names;
+}
+
+/** True if the text can be a pin name with a range of bearable width. */
+export function isPinName(name: unknown): boolean {
+  if (typeof name !== "string" || name.length > MAX_NAME || !NAME.test(name)) return false;
+  try { expand(name); return true; } catch { return false; }
+}
+
+/**
+ * Checks size and names of a setup before anything works with it.
+ * @returns null if it can be used, otherwise what is wrong: a name that cannot be one, or "" if it is too large
+ */
+export function setupProblem(setup: Setup): string | null {
+  const { boards, wires = [], programs = [] } = setup;
+  if (!Array.isArray(boards) || !Array.isArray(wires) || !Array.isArray(programs)) return "";
+  if (boards.length > MAX_BOARDS || programs.length > MAX_PROGRAMS) return "";
+  let count = 0;
+  for (const row of wires) {
+    // A row that is no list of names is reported with its number by the import.
+    if (!Array.isArray(row)) continue;
+    for (const pin of row) if (typeof pin === "string" && !isPinName(pin)) return pin.slice(0, MAX_NAME);
+    count += Math.max(1, ...row.slice(0, 100).map((pin) => (typeof pin === "string" ? expand(pin).length : 1))) * Math.max(1, row.length - 1);
+    if (count > MAX_WIRES) return "";
+  }
+  for (const steps of [setup.steps, ...programs.map((program) => program?.steps)]) {
+    if (steps === undefined || steps === null) continue;
+    if (!Array.isArray(steps) || steps.length > MAX_STEPS) return "";
+    for (const step of steps as Step[]) {
+      for (const pin of Object.keys({ ...step?.set, ...step?.expect })) if (!isPinName(pin)) return pin.slice(0, MAX_NAME);
+    }
+  }
+  return null;
+}

@@ -1,0 +1,45 @@
+{
+  "id": "M09",
+  "name": "Rechnen und Vergleichen",
+  "level": "intermediate",
+  "purpose": "8-Bit-Addierer und 8-Bit-Vergleicher aus je zwei kaskadierbaren Bausteinen.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "4-Bit-Addierer",
+      "chip": "74283",
+      "units": [{"ref": "AD1", "model": "74283", "inputs": {"A[0:3]": 0, "B[0:3]": 0, "C0": 0}, "outputs": ["S[0:3]", "C4"]}]
+    },
+    {
+      "title": "4-Bit-Addierer",
+      "chip": "74283",
+      "units": [{"ref": "AD2", "model": "74283", "inputs": {"A[0:3]": 0, "B[0:3]": 0, "C0": 0}, "outputs": ["S[0:3]", "C4"]}]
+    },
+    {
+      "title": "4-Bit-Vergleicher",
+      "chip": "7485",
+      "units": [
+        {
+          "ref": "VG1",
+          "model": "7485",
+          "inputs": {"A[0:3]": 0, "B[0:3]": 0, "IGT": 0, "IEQ": 1, "ILT": 0},
+          "outputs": ["OGT", "OEQ", "OLT"],
+          "labels": {"IGT": "A>B ein", "IEQ": "A=B ein", "ILT": "A<B ein", "OGT": "A>B", "OEQ": "A=B", "OLT": "A<B"}
+        }
+      ]
+    },
+    {
+      "title": "4-Bit-Vergleicher",
+      "chip": "7485",
+      "units": [
+        {
+          "ref": "VG2",
+          "model": "7485",
+          "inputs": {"A[0:3]": 0, "B[0:3]": 0, "IGT": 0, "IEQ": 1, "ILT": 0},
+          "outputs": ["OGT", "OEQ", "OLT"],
+          "labels": {"IGT": "A>B ein", "IEQ": "A=B ein", "ILT": "A<B ein", "OGT": "A>B", "OEQ": "A=B", "OLT": "A<B"}
+        }
+      ]
+    }
+  ]
+}

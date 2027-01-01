@@ -1,0 +1,25 @@
+{
+  "name": "03-wide-gates",
+  "title": "M03: NAND mit 8 Eingängen erkennt 1111 1111, offene Eingänge stören nicht",
+  "folder": "Grundlagen/Gatter",
+  "boards": [{"ref": "H", "module": "mainboard"}, {"ref": "G", "module": "M03"}],
+  "wires": [
+    ["H.S0.Y", "G.N8.A"],
+    ["H.S1.Y", "G.N8.B"],
+    ["H.S2.Y", "G.N8.C"],
+    ["H.S3.Y", "G.N8.D"],
+    ["H.S4.Y", "G.N8.E"],
+    ["H.S5.Y", "G.N8.F"],
+    ["H.S6.Y", "G.N8.G"],
+    ["H.S7.Y", "G.N8.H"],
+    ["G.N8.Y", "H.L0.A"],
+    ["H.S0.Y", "G.A41.A"],
+    ["H.S1.Y", "G.A41.B"],
+    ["G.A41.Y", "H.L1.A"]
+  ],
+  "steps": [
+    {"expect": {"H.L0": 1, "H.L1": 0}},
+    {"set": {"H.S0": 1, "H.S1": 1}, "text": "UND mit 4 Eingängen, zwei davon offen", "expect": {"H.L1": 1}},
+    {"set": {"H.S0": 1, "H.S1": 1, "H.S2": 1, "H.S3": 1, "H.S4": 1, "H.S5": 1, "H.S6": 1, "H.S7": 1}, "expect": {"H.L0": 0}}
+  ]
+}

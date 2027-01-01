@@ -1,0 +1,3 @@
+{
+ "49-stopwatch": {"signals": [{"name": "CLK", "source": "BUS.CLK", "role": "clock"}, {"name": "Einer", "source": "E.ZR", "role": "output", "kind": "number"}, {"name": "¬LOAD", "source": "Z.Z1.nLOAD", "role": "internal"}, {"name": "ENP", "source": "Z.Z2.ENP", "role": "internal"}, {"name": "Zehner", "source": "E.ZL", "role": "output", "kind": "number"}], "steps": [{"press": "H.RST", "text": "Reset"}, {"clock": 1}, {"clock": 1}, {"clock": 1}, {"clock": 1}, {"clock": 1}, {"clock": 1}, {"clock": 1}, {"clock": 1}, {"clock": 1, "text": "Bei 9 gibt ENP die Zehner frei"}, {"clock": 1, "text": "Übertrag: Einer 0, Zehner 1"}, {"clock": 1}, {"clock": 1}]}
+}

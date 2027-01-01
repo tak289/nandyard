@@ -1,0 +1,195 @@
+# Nandyard user guide
+
+Nandyard is a workbench for digital logic in the browser. This guide walks through everything the interface
+offers. The same explanations, in short, are behind the **?** button in the application, in 20 languages.
+
+## The bench
+
+The bench shows the main board and any modules you add, side by side, joined by the bus cable.
+
+- **Move a board** by its header. **Pan** by dragging the background, **zoom** with two fingers or the mouse
+  wheel. *Show all* fits everything into the window.
+- **+ Module** adds a module. The **i** in a board header explains the module, **✕** removes it.
+- **Examples** opens the catalog of ready-made circuits. Every example has a fixed 8-character code; the address `/K7M2-Q9XD` opens it directly,
+  `/K7M2-Q9XD/task` opens it as an exercise without its wires, `/K7M2-Q9XD-HJKL` opens it in a certain
+  state (see *Reference IDs*).
+
+### The toolbar
+
+The toolbar has four tabs. *Circuit* holds modules, examples, wires and the arrangement, *Run* the clock,
+single steps, tests, timing diagram and truth table, *View* the levels, the breadboard view and pictures,
+*File* export, import and sharing. Undo, redo, language and help are always at the top right.
+
+### Arranging boards
+
+A board is moved by dragging its header. **Arrange** places all boards automatically: in rows that
+suit the window, with boards that share many wires close together. The bus cable follows the boards row by
+row. The step can be undone.
+
+## Wiring
+
+- Tap two pins one after the other, or drag from pin to pin, to plug in a jumper wire. Inputs are yellow,
+  outputs red, bus pins purple. A pin lights up green at level 1.
+- Tap a wire to select it. *Remove wire* (or the Delete key) takes it out. *Disable wire* leaves it in place
+  but stops it conducting, which is handy for trying a circuit with and without a connection.
+- Tap a pin to highlight everything connected to it.
+- *Levels* colours all wires by their level.
+- **Wire list** shows every connection with its level and a switch to disable it.
+- Undo and redo cover every change to the bench.
+
+### Tidy cables
+
+Nandyard lays all cables along right angles: out of the pin, through the free lanes between the parts and
+boards, and into the other pin. If boards are moved, the cables are laid again.
+
+Select a cable to change its course yourself. It then shows its support points as white dots and a blue square
+in the middle of every piece:
+
+- Drag a square to shift this piece sideways. The pieces beside it follow, so the right angles stay.
+- Drag a white dot to move a corner. A tap on it flips the corner to the other side.
+- **Reset cable** gives the cable back to Nandyard.
+
+**Right angles** (tab *View*) switches between right-angled cables and cables that hang in curves. With curves,
+a square inserts a new support point wherever you drag it, and a tap on a dot removes it. Support points are
+kept in the export file and in links, and follow their board when it is moved.
+
+## Operating a circuit
+
+- Tap switches and hold buttons on the boards.
+- **▶ Clock** runs the clock at the chosen rate (0.25 Hz to 50 Hz), **Step** gives one pulse, **Reset** clears
+  flip-flops, counters and memory while switches keep their position.
+- The gear on a part opens its settings, if it has any.
+- The status line reports problems: two outputs driving against each other (the pins blink) and circuits
+  that oscillate.
+
+## The bus
+
+All boards share one bus cable with the lines CLK, NCLK, RESET, B0 to B7 and X0 to X2. Every
+board has pins for them.
+
+- The cable between two boards shows one line per bus line, green at level 1 and dashed while nobody drives
+  the line.
+- A small arrow below a bus pin marks the board that drives that line.
+- CLK, NCLK and RESET come from the main board. B0 to B7 and X0 to X2 are free for signals of your own: plug a
+  wire to the bus pin on one board and take the signal off on another.
+
+## Test steps and savepoints
+
+**Test** opens the test steps of a setup: a list of actions (set a switch, press a button, give clock pulses,
+wait) with the values expected afterwards.
+
+- *Check all* runs every step on a fresh copy of the circuit and marks each as passed or failed.
+- *Next step* runs one step on the bench, so that you can watch its effect.
+- *Edit* opens the steps as JSON.
+
+**Savepoints** put the circuit into a known state with one tap:
+
+- The row of numbered buttons above the list holds the checkpoints of the setup: the states after its
+  important steps. A tap starts the circuit over and runs the steps up to that point. The number in front of
+  every step in the list does the same for that step.
+- From a savepoint you carry on as you like: by hand, with the clock, or with *Next step*.
+- **+ Save state** keeps the present state of the circuit, including the contents of registers and counters, as a
+  savepoint of your own (marked ★). The pencil renames it, ✕ deletes it. Saved states are kept with the bench
+  in the browser and in its export file. They fit the circuit they were taken from: after rewiring, restore
+  may no longer give a meaningful state.
+
+## Reference IDs
+
+An ID such as `K7M2-Q9XD-HJKL` names an exact point: the circuit, its configuration including disabled wires,
+and the run that led there, for example five clock pulses with a switch turned on
+before the third.
+
+- The field at the top right shows the ID whenever the bench is at a known point; the button beside it copies
+  it. As soon as you operate the circuit, the field is empty.
+- To go to a point, type its ID into the field and press Enter. A pasted address works as well.
+- Every savepoint and every test step shows the last four characters of its ID. A tap copies the whole ID.
+- A state you save yourself gets an ID too. Your browser remembers the last 40 of them. A tap on the
+  characters opens *Share* with the full link, which works in every other browser as well.
+
+## Truth table
+
+**Truth table** (tab *Run*) opens a pane. **Determine** tries every combination of the switches and buttons
+that are wired, up to eight of them, and notes the wired LEDs. Below the table stands a shortest formula for
+every output, written with `·` for AND, `+` for OR and `¬` for NOT (up to six inputs). **CSV** saves the
+table. Afterwards the switches are back where they were. The combinations are tried in several orders; if the
+same inputs give different outputs, the circuit remembers something, and the table says that it shows only
+one pass. For two to four inputs a Karnaugh map of every output follows.
+
+### Exercises with a target table
+
+A teacher builds the solution, determines its truth table and chooses **Set as target**. **Share exercise**
+then creates a link that opens the same bench without wires; the pane shows the target table as the task.
+Whoever solves it wires a circuit and chooses **Determine**: Nandyard says whether the circuit has the target
+table, or how many rows match, and marks the levels that differ. The same switches and LEDs as in the target
+have to be used.
+
+## From formula to circuit
+
+**From formula** (tab *Circuit*) takes one formula per line, for example `L0 = S0·¬S1 + S2`, and wires it
+out of the gates that are still free. Inputs are switches and buttons, outputs are LEDs; with several boards
+the full name such as `H.S0` tells them apart. AND is written `·`, `*` or `&`, OR `+` or `|`, exclusive or
+`^`, NOT `¬` or `!` in front or `'` behind, and brackets are allowed. If a truth table has been determined,
+the dialog starts with its formulas. All wires of one build are undone in one step.
+
+## Fault hunt
+
+**Fault hunt** (tab *Run*) hides a fault in a circuit that works: one wire stops conducting, although it
+looks as before. Find it with the levels, the test steps, the truth table or the wire list, select the wire
+and choose **Check wire**. Nandyard says whether it is the broken one and counts the attempts. Without a
+selected wire the button offers to show the fault. Finding or showing it repairs the wire.
+
+## Timing diagram
+
+**Timing diagram** records levels over time.
+
+- *+ Inputs* and *+ Outputs* add all wired switches, buttons, the clock and the displays. For any other pin,
+  tap it on the board and use *+ Pin*.
+- Rows can be moved up and down, dragged to another place, hidden and shown again, and removed.
+- Examples come with a sensible selection of signals.
+- *View* saves the diagram as a vector graphic for print, *File* saves it as data (JSON) for typesetting it elsewhere.
+
+## Breadboard view
+
+**Breadboard** shows the circuit on the bench as a build of individual chips on breadboards, with a parts
+list, the placement and a wiring list. Only what is actually wired is built. The view can be printed (or
+saved as PDF through the print dialog) and saved as SVG. Pin assignments that have not been checked against
+a second source are named in the view.
+
+With several breadboards, **Side by side** sets how many lie next to each other. Drag a breadboard by the blue
+field around its letter onto another one, and the two change places. The jumper wires run along right angles
+between the holes. Tap one to select it; its course is changed with the same handles as on the bench.
+
+**Netlist** saves all parts and connections of the build as a netlist in the KiCad format. With it the
+circuit can be continued in an electronics program, for example to design a circuit board.
+
+## Panes
+
+Test steps, wire list, timing diagram and breadboard view are panes in two docks, beside and below the
+bench. Panes in one dock are tabs. A button in the dock header moves a pane to the other dock, another one
+maximizes it, and the divider can be dragged. The layout is remembered in the browser.
+
+## Files and sharing
+
+A bench from a link, a file or an example takes the place of the bench that was there. If that one was your own
+work, *File: Bring back my last bench* returns it, even after the browser was closed; undo does so at once. A link
+that is damaged changes nothing. If the stored bench itself keeps the page from starting, add `#new` to the address:
+the page then starts with the main board alone.
+
+- **File → Export** saves the bench as a JSON file with boards, positions, wires, switch positions, part
+  settings, test steps, timing diagram and saved states. **Import** loads such a file. Files written by
+  earlier versions are still read.
+- **Share** makes a link that carries the whole bench in the address. Nothing is uploaded: the part after `#`
+  never leaves the browser. Saved states are left out of links to keep them short.
+- The bench is also kept in the browser, so a reload brings it back.
+
+## Languages
+
+The interface comes in 20 languages and follows the browser language; the flag button switches it. Catalog
+texts (module descriptions, example titles, test steps) are available in German, English, French and
+Spanish; other languages show them in English.
+
+## Looking under the hood
+
+Nandyard logs to the browser console. Add `?log=debug` to the address for detailed output, or
+`?log=info,engine=debug` for one logger only. In the console, `nandyard.log.setLevel("debug")` changes the
+level at once and remembers it.

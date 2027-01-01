@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15171b">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Nandyard</title>
+</head>
+<body>
+<header id="toolbar">
+  <div id="tabs" role="tablist">
+    <strong class="brand">Nandyard</strong>
+    <button class="tab" role="tab" data-tab="circuit" data-i18n="tab.circuit"></button>
+    <button class="tab" role="tab" data-tab="run" data-i18n="tab.run"></button>
+    <button class="tab" role="tab" data-tab="view" data-i18n="tab.view"></button>
+    <button class="tab" role="tab" data-tab="file" data-i18n="file.title"></button>
+    <span class="spacer"></span>
+    <span id="id-box"><input id="id-field" type="text" size="15" maxlength="80" spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="ABCD-WXYZ-HJKL" data-i18n-title="id.hint" data-i18n-aria-label="id.hint">
+    <button id="id-copy" data-i18n-title="id.copy" data-i18n-aria-label="id.copy" disabled>⧉</button></span>
+    <button id="b-undo" data-i18n-title="toolbar.undoHint" data-i18n-aria-label="toolbar.undo" disabled>↶</button>
+    <button id="b-redo" data-i18n-title="toolbar.redoHint" data-i18n-aria-label="toolbar.redo" disabled>↷</button>
+    <button id="b-language" class="flag-only" data-i18n-aria-label="language.title"></button>
+    <button id="b-help" data-i18n-aria-label="toolbar.help">?</button>
+  </div>
+  <div class="group" data-group="circuit" role="tabpanel">
+    <button id="b-module" data-i18n="toolbar.addModule"></button>
+    <button id="b-examples" data-i18n="toolbar.examples"></button>
+    <span class="separator"></span>
+    <button id="b-wire-remove" disabled data-i18n="toolbar.removeWire"></button>
+    <button id="b-wire-disable" disabled data-i18n-title="toolbar.disableWireHint"></button>
+    <button id="b-wire-reset" disabled data-i18n-title="toolbar.resetCableHint" data-i18n="toolbar.resetCable"></button>
+    <button id="b-wirelist" data-i18n-title="toolbar.wireListHint" data-i18n="toolbar.wireList"></button>
+    <span class="separator"></span>
+    <button id="b-formula" data-i18n-title="toolbar.formulaHint" data-i18n="toolbar.formula"></button>
+    <span class="separator"></span>
+    <button id="b-arrange" data-i18n-title="toolbar.arrangeHint" data-i18n="toolbar.arrange"></button>
+    <button id="b-showall" data-i18n-title="toolbar.showAllHint" data-i18n="toolbar.showAll"></button>
+  </div>
+  <div class="group" data-group="run" role="tabpanel" hidden>
+    <button id="b-clock" data-i18n-title="toolbar.clockHint"></button>
+    <select id="s-speed" data-i18n-title="toolbar.speedHint" data-i18n-aria-label="toolbar.speedHint">
+      <option value="0.25"></option><option value="0.5"></option><option value="1" selected></option><option value="2"></option>
+      <option value="5"></option><option value="10"></option><option value="20"></option><option value="50"></option>
+    </select>
+    <button id="b-step" data-i18n-title="toolbar.stepHint" data-i18n="toolbar.step"></button>
+    <button id="b-restart" data-i18n-title="toolbar.resetHint" data-i18n="toolbar.reset"></button>
+    <span class="separator"></span>
+    <button id="b-tests" data-i18n-title="toolbar.testHint" data-i18n="toolbar.test"></button>
+    <button id="b-timing" data-i18n-title="toolbar.timingHint" data-i18n="toolbar.timing"></button>
+    <button id="b-truth" data-i18n-title="toolbar.truthHint" data-i18n="toolbar.truth"></button>
+    <span class="separator"></span>
+    <button id="b-fault" data-i18n-title="toolbar.faultHint"></button>
+  </div>
+  <div class="group" data-group="view" role="tabpanel" hidden>
+    <button id="b-angled" data-i18n-title="toolbar.angledHint" data-i18n="toolbar.angled"></button>
+    <button id="b-levels" data-i18n-title="toolbar.levelsHint" data-i18n="toolbar.levels"></button>
+    <button id="b-breadboard" data-i18n-title="toolbar.breadboardHint" data-i18n="toolbar.breadboard"></button>
+    <span class="separator"></span>
+    <button id="b-svg" data-i18n-title="file.svgHint" data-i18n="file.svg"></button>
+    <button id="b-svg-print" data-i18n-title="file.svgPrintHint" data-i18n="file.svgPrint"></button>
+    <button id="b-svg-timing" data-i18n-title="file.svgPrintHint" data-i18n="file.svgTiming"></button>
+  </div>
+  <div class="group" data-group="file" role="tabpanel" hidden>
+    <button id="b-export" data-i18n-title="file.exportHint" data-i18n="file.export"></button>
+    <button id="b-import" data-i18n-title="file.importHint" data-i18n="file.import"></button>
+    <button id="b-share" data-i18n="toolbar.share" data-i18n-title="file.shareHint"></button>
+    <span class="separator"></span>
+    <button id="b-timing-data" data-i18n-title="file.timingDataHint" data-i18n="file.timingData"></button>
+    <span class="separator"></span>
+    <button id="b-recover" data-i18n-title="file.recoverHint" data-i18n="file.recover"></button>
+    <button id="b-clear" data-i18n-title="file.clearHint" data-i18n="file.clear"></button>
+  </div>
+  <input type="file" id="f-import" accept=".json,application/json" hidden>
+</header>
+
+<svg id="bench" xmlns="http://www.w3.org/2000/svg">
+  <g id="world"><g id="l-bus"></g><g id="l-boards"></g><g id="l-wires"></g><g id="l-pins"></g></g>
+</svg>
+
+<aside id="p-tests" hidden>
+  <div class="pane-head"><strong id="tests-title"></strong></div>
+  <div class="buttons">
+    <button id="tests-all" data-i18n-title="test.runAllHint" data-i18n="test.runAll"></button>
+    <button id="tests-next" data-i18n-title="test.nextHint" data-i18n="test.next"></button>
+    <button id="tests-restart" data-i18n-title="test.restartHint" data-i18n="test.restart"></button>
+    <button id="tests-edit" data-i18n="test.editButton"></button>
+  </div>
+  <div id="tests-head"></div>
+  <p id="tests-summary" class="small"></p>
+  <ol id="tests-list"></ol>
+</aside>
+
+<section id="p-wires" hidden>
+  <div class="pane-head"><span id="wires-summary" class="small"></span>
+    <button id="wires-all-on" data-i18n="wires.enableAll"></button>
+    <button id="wires-all-off" data-i18n="wires.disableAll"></button></div>
+  <table id="wires-table"><thead><tr><th></th><th data-i18n="wires.active"></th><th data-i18n="wires.from"></th><th data-i18n="wires.to"></th><th data-i18n="wires.level"></th><th></th></tr></thead><tbody id="wires-list"></tbody></table>
+  <p id="wires-empty" class="small" data-i18n="wires.empty"></p>
+</section>
+
+<section id="p-breadboard" hidden>
+  <div class="pane-head"><span id="bb-summary" class="small"></span>
+    <label class="small"><span data-i18n="bb.across"></span>
+      <select id="bb-across"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    <button id="bb-reset" disabled data-i18n-title="toolbar.resetCableHint" data-i18n="toolbar.resetCable"></button>
+    <button id="bb-smaller" data-i18n-title="bb.zoomOut" data-i18n-aria-label="bb.zoomOut">−</button>
+    <button id="bb-larger" data-i18n-title="bb.zoomIn" data-i18n-aria-label="bb.zoomIn">+</button>
+    <button id="bb-svg" data-i18n-title="bb.svgHint">SVG</button>
+    <button id="bb-netlist" data-i18n-title="bb.netlistHint" data-i18n="bb.netlist"></button>
+    <button id="bb-print" data-i18n-title="bb.printHint" data-i18n="bb.print"></button></div>
+  <div id="bb-content"></div>
+</section>
+
+<section id="p-truth" hidden>
+  <div class="pane-head">
+    <button id="truth-run" data-i18n-title="truth.runHint" data-i18n="truth.run"></button>
+    <button id="truth-csv" data-i18n-title="truth.csvHint" disabled>CSV</button>
+    <button id="truth-target" data-i18n-title="truth.targetHint" disabled></button>
+    <button id="truth-task" data-i18n-title="truth.shareTaskHint" data-i18n="truth.shareTask" hidden></button></div>
+  <div id="truth-content"></div>
+</section>
+
+<section id="p-timing" hidden>
+  <div class="pane-head">
+    <button id="timing-inputs" data-i18n-title="timing.addInputsHint" data-i18n="timing.addInputs"></button>
+    <button id="timing-outputs" data-i18n-title="timing.addOutputsHint" data-i18n="timing.addOutputs"></button>
+    <button id="timing-add" data-i18n-title="timing.addPinHint"></button>
+    <button id="timing-clear" data-i18n-title="timing.clearHint" data-i18n="timing.clear"></button></div>
+  <div id="timing-frame"><svg id="timing-chart" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div id="timing-hidden" hidden></div>
+</section>
+
+<footer id="status"><span id="status-text"></span></footer>
+
+<dialog id="d-list"><h2 id="d-list-title"></h2><div id="d-list-content"></div><form method="dialog"><button data-i18n="dialog.close"></button></form></dialog>
+<dialog id="d-info"><h2 id="d-info-title"></h2><div id="d-info-content"></div><form method="dialog"><button data-i18n="dialog.close"></button></form></dialog>
+<dialog id="d-param">
+  <h2 id="d-param-title"></h2>
+  <p id="d-param-help" class="small"></p>
+  <textarea id="d-param-text" spellcheck="false"></textarea>
+  <p id="d-param-error" class="error"></p>
+  <div class="buttons"><button id="d-param-ok" data-i18n="dialog.apply"></button><button id="d-param-cancel" data-i18n="dialog.cancel"></button></div>
+</dialog>
+<dialog id="d-link">
+  <h2 data-i18n="share.title"></h2>
+  <p id="d-link-info" class="small"></p>
+  <textarea id="d-link-text" class="short" readonly></textarea>
+  <div class="buttons"><button id="d-link-copy" data-i18n="share.copy"></button><button id="d-link-close" data-i18n="dialog.close"></button></div>
+</dialog>
+<dialog id="d-help">
+  <h2>Nandyard</h2>
+  <div id="d-help-content">
+    <p data-i18n="help.intro"></p>
+    <ul>
+      <li data-i18n-html="help.wires"></li>
+      <li data-i18n-html="help.removeWire"></li>
+      <li data-i18n-html="help.trace"></li>
+      <li data-i18n-html="help.bus"></li>
+      <li data-i18n-html="help.operate"></li>
+      <li data-i18n-html="help.bench"></li>
+      <li data-i18n-html="help.levels"></li>
+      <li data-i18n-html="help.timing"></li>
+      <li data-i18n-html="help.test"></li>
+      <li data-i18n-html="help.save"></li>
+      <li data-i18n-html="help.file"></li>
+      <li data-i18n-html="help.errors"></li>
+    </ul>
+    <p class="small"><span data-i18n="help.privacy"></span> <span id="d-help-version"></span></p>
+    <p class="small" id="d-help-links"></p>
+  </div>
+  <form method="dialog"><button data-i18n="dialog.close"></button></form>
+</dialog>
+<div id="print"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

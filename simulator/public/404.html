@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nandyard</title>
+<!-- GitHub Pages shows this file for unknown addresses. Short addresses such as /K7M2-Q9XD are sent on to
+     /#K7M2-Q9XD here; in the container nginx.conf does the same. -->
+<script>
+  const match = location.pathname.match(/^(.*?)\/([2-9A-Za-z]{4})-?([2-9A-Za-z]{4})(\/task|-?[2-9A-Za-z]{4})?\/?$/);
+  // The origin in front keeps addresses such as //example.org/K7M2-Q9XD on this site
+  if (match) location.replace(location.origin + match[1] + "/" + location.search + "#" + match[2] + match[3] + (match[4] || ""));
+</script>
+</head>
+<body>
+<h1>Page not found</h1>
+<p>There is nothing at this address. Codes of examples look like this: K7M2-Q9XD.</p>
+</body>
+</html>

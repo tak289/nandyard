@@ -1,0 +1,73 @@
+{
+  "id": "M05",
+  "name": "Schalter und Anzeige",
+  "level": "simple",
+  "purpose": "Mehr Ein- und Ausgabe: 8 Schalter, 4 Taster, 8 LEDs, zwei Ziffern und ein Summer.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "8 Schalter",
+      "units": [
+        {"ref": "S0", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S1", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S2", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S3", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S4", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S5", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S6", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S7", "model": "SWITCH", "outputs": ["Y"]}
+      ]
+    },
+    {
+      "title": "8 LEDs",
+      "chip": "74541",
+      "units": [
+        {"ref": "L0", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L1", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L2", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L3", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L4", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L5", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L6", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L7", "model": "LED", "inputs": {"A": 0}}
+      ]
+    },
+    {
+      "title": "4 Taster, entprellt",
+      "chip": "7414",
+      "units": [
+        {"ref": "T1", "model": "BUTTON", "outputs": ["Y"]},
+        {"ref": "T2", "model": "BUTTON", "outputs": ["Y"]},
+        {"ref": "T3", "model": "BUTTON", "outputs": ["Y"]},
+        {"ref": "T4", "model": "BUTTON", "outputs": ["Y"]}
+      ]
+    },
+    {
+      "title": "Ziffer links",
+      "chip": "744511",
+      "units": [
+        {
+          "ref": "ZL",
+          "model": "DIGIT",
+          "inputs": {"D[0:3]": 0},
+          "params": {"order": ["D0", "D1", "D2", "D3"]},
+          "labels": {"D0": "1", "D1": "2", "D2": "4", "D3": "8"}
+        }
+      ]
+    },
+    {
+      "title": "Ziffer rechts",
+      "chip": "744511",
+      "units": [
+        {
+          "ref": "ZR",
+          "model": "DIGIT",
+          "inputs": {"D[0:3]": 0},
+          "params": {"order": ["D0", "D1", "D2", "D3"]},
+          "labels": {"D0": "1", "D1": "2", "D2": "4", "D3": "8"}
+        }
+      ]
+    },
+    {"title": "Summer", "note": "Piezo mit Transistor", "units": [{"ref": "SU", "model": "BUZZER", "inputs": {"A": 0}}]}
+  ]
+}

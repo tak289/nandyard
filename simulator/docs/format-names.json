@@ -1,0 +1,208 @@
+{
+ "comment": "German to English names of the shared Nandyard formats. Applied by tools/convert_catalog.py.",
+ "definition": {
+  "gruppen": "groups",
+  "einheiten": "units",
+  "ein": "inputs",
+  "aus": "outputs",
+  "intern": "internal",
+  "io": "io",
+  "modell": "model",
+  "namen": "labels",
+  "param": "params",
+  "ref": "ref",
+  "anzahl": "count",
+  "hinweis": "note",
+  "titel": "title",
+  "baustein": "chip",
+  "bausteine": "chips",
+  "bausteine_extra": "extra_chips",
+  "bus": "bus",
+  "groesse": "size",
+  "netze": "nets",
+  "simulation": "simulation",
+  "spalten": "columns",
+  "stufe": "level",
+  "zweck": "purpose",
+  "id": "id",
+  "name": "name"
+ },
+ "levels": {
+  "basis": "basic",
+  "einfach": "simple",
+  "mittel": "intermediate",
+  "komplex": "advanced"
+ },
+ "setup": {
+  "platinen": "boards",
+  "modul": "module",
+  "ref": "ref",
+  "kabel": "wires",
+  "param": "params",
+  "schritte": "steps",
+  "programme": "programs",
+  "ordner": "folder",
+  "quelle": "sources",
+  "takt": "clock",
+  "titel": "title",
+  "name": "name",
+  "text": "text",
+  "url": "url",
+  "code": "code",
+  "aufgabe": "task",
+  "zeitdiagramm": "timing",
+  "signale": "signals",
+  "editor": "editor",
+  "format": "format",
+  "version": "version"
+ },
+ "step": {
+  "setze": "set",
+  "druecke": "press",
+  "takt": "clock",
+  "warte": "wait",
+  "erwarte": "expect",
+  "quelle": "source",
+  "text": "text"
+ },
+ "expectation": {
+  "konflikt": "conflict"
+ },
+ "params": {
+  "inhalt": "contents",
+  "wert": "value",
+  "start": "start",
+  "adressbits": "address_bits",
+  "dauer": "duration",
+  "reihenfolge": "order",
+  "aus": "outputs",
+  "reg": "registered"
+ },
+ "models": {
+  "SCHALTER": "SWITCH",
+  "TASTER": "BUTTON",
+  "TAKTGEBER": "CLOCK",
+  "KONSTANTE": "CONSTANT",
+  "ZIFFER": "DIGIT",
+  "HEXANZEIGE": "HEX_DISPLAY",
+  "DEZIMALANZEIGE": "DECIMAL_DISPLAY",
+  "SUMMER": "BUZZER",
+  "LEER": "EMPTY",
+  "LOGIK": "LOGIC",
+  "BRUECKE": "BRIDGE",
+  "DAC_KOMPARATOR": "DAC_COMPARATOR",
+  "DREHGEBER": "ROTARY_ENCODER",
+  "ANALOGSCHALTER": "ANALOG_SWITCH",
+  "MONOFLOP": "MONOSTABLE",
+  "OSZILLATOR": "OSCILLATOR"
+ },
+ "pin_segments": {
+  "TAKT": "CLK",
+  "NTAKT": "NCLK"
+ },
+ "module_ids": {
+  "hauptplatine": "mainboard"
+ },
+ "engine_state": {
+  "pegel": "levels",
+  "einh": "units",
+  "konflikte": "conflicts",
+  "schwingt": "oscillating",
+  "netz": "nets",
+  "fehler": "error",
+  "anzeige": "display",
+  "eingang": "input",
+  "rest": "remaining",
+  "gelesen": "read"
+ },
+ "engine_api": {
+  "Aufbau": "Setup",
+  "setze": "set",
+  "lies": "read",
+  "pegel": "level",
+  "beruhige": "settle",
+  "takt": "clock",
+  "warte": "wait",
+  "laufe": "run",
+  "konflikte": "conflicts",
+  "schwingt": "oscillating",
+  "einh": "units",
+  "dehne": "expand",
+  "lade_modul": "load_module"
+ },
+ "timing": {
+  "format": "bitbench-timing",
+  "version": 2,
+  "beispiel": "example",
+  "titel": "title",
+  "signale": "signals",
+  "quelle": "source",
+  "rolle": "role",
+  "art": "kind",
+  "werte": "values",
+  "abschnitte": "sections",
+  "schritt": "step",
+  "von": "from",
+  "bis": "to",
+  "bestanden": "passed",
+  "gekuerzt": "shortened",
+  "verbindungen": "connections",
+  "platine": "board",
+  "einheit": "unit",
+  "stift": "label",
+  "gruppe": "group",
+  "modell": "model",
+  "roles": {
+   "takt": "clock",
+   "eingang": "input",
+   "ausgang": "output",
+   "intern": "internal"
+  },
+  "kinds": {
+   "zahl": "number"
+  }
+ },
+ "export": {
+  "format": "bitbench",
+  "version": 2,
+  "editor": {
+   "pos": "positions",
+   "kabel": "wires",
+   "kabelAus": "disabledWires",
+   "an": "boards",
+   "farbe": "color",
+   "quellen": "inputs",
+   "ansicht": "view",
+   "messen": "timing",
+   "messenAus": "timingHidden",
+   "messenOffen": "timingOpen"
+  }
+ },
+ "catalog_api": {
+  "sprachen": "languages",
+  "module": "modules",
+  "beispiele": "examples",
+  "ordner": "folder",
+  "titel": "title",
+  "schritte": "steps",
+  "quelle": "sources"
+ },
+ "chip_library": {
+  "fuer": "implements",
+  "ungeprueft": "unverified",
+  "fest": "fixed",
+  "aus": "outputs",
+  "u": "units"
+ },
+ "engine_messages": {
+  "unbekannter Anschluss: ": "unknown pin: ",
+  "unbekanntes Modell ": "unknown model ",
+  "Kabel an einem Anschluss ohne Stiftleiste: ": "wire on a pin without header: ",
+  "nicht erlaubt in Gleichung: ": "not allowed in equation: ",
+  "Konflikt: ": "conflict: ",
+  "Unbekanntes Modul: ": "unknown module: ",
+  "Die Schaltung schwingt": "the circuit oscillates",
+  " gegen ": " against ",
+  "kein Aufbau": "no setup"
+ }
+}

@@ -1,0 +1,12 @@
+node_modules
+dist
+public/pyodide
+public/api
+public/py/modsim.py
+deploy
+README.md
+CHANGELOG.md
+Makefile
+.git
+**/__pycache__
+tests/_*.mjs

@@ -1,0 +1,18 @@
+version = 1
+
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 the Nandyard authors"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Teaching material: everything that explains, not everything that runs
+[[annotations]]
+path = ["simulator/content/**", "simulator/docs/**"]
+SPDX-FileCopyrightText = "2026 the Nandyard authors"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# Inside content/, but a program: the simulation engine
+[[annotations]]
+path = "simulator/content/catalog/modsim.py"
+SPDX-FileCopyrightText = "2026 the Nandyard authors"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

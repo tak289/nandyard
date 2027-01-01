@@ -1,0 +1,19 @@
+# podman compose up -d --build   or   docker compose up -d --build
+# The port is open on this machine only. For the whole network, change 127.0.0.1 to 0.0.0.0.
+services:
+  nandyard:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: nandyard
+    container_name: nandyard
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

@@ -1,0 +1,87 @@
+{
+  "id": "mainboard",
+  "name": "Hauptplatine",
+  "level": "basic",
+  "purpose": "Die Grundausstattung: Schalter, Taster, Taktgeber, Grundgatter, Flipflops und Anzeigen. Module werden über das Buskabel angeschlossen.",
+  "columns": 2,
+  "size": [224, 190],
+  "groups": [
+    {"title": "4 × NAND", "chip": "7400", "units": [{"ref": "NA", "model": "NAND", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 4}]},
+    {"title": "4 × NAND", "chip": "7400", "units": [{"ref": "NB", "model": "NAND", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 4}]},
+    {"title": "4 × NOR", "chip": "7402", "units": [{"ref": "NO", "model": "NOR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 4}]},
+    {"title": "4 × AND", "chip": "7408", "units": [{"ref": "AA", "model": "AND", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 4}]},
+    {"title": "4 × AND", "chip": "7408", "units": [{"ref": "AB", "model": "AND", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 4}]},
+    {"title": "4 × OR", "chip": "7432", "units": [{"ref": "OR", "model": "OR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 4}]},
+    {"title": "4 × OR", "chip": "7432", "units": [{"ref": "OB", "model": "OR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 4}]},
+    {"title": "4 × XOR", "chip": "7486", "units": [{"ref": "XA", "model": "XOR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 4}]},
+    {"title": "4 × XOR", "chip": "7486", "units": [{"ref": "XB", "model": "XOR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 4}]},
+    {"title": "4 × XOR", "chip": "7486", "units": [{"ref": "XC", "model": "XOR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 4}]},
+    {"title": "6 × NOT", "chip": "7404", "units": [{"ref": "NT", "model": "NOT", "inputs": {"A": 0}, "outputs": ["Y", "nY"], "count": 6}]},
+    {
+      "title": "3 × AND, 3 Eingänge",
+      "chip": "7411",
+      "units": [{"ref": "A3", "model": "AND", "inputs": {"A": 0, "B": 0, "C": 0}, "outputs": ["Y", "nY"], "count": 3}]
+    },
+    {
+      "title": "4 × D-Flipflop",
+      "chip": "7474",
+      "units": [{"ref": "FF", "model": "DFF", "inputs": {"D": 0, "CLK": 0, "nPRE": 1, "nCLR": 1}, "outputs": ["Q", "nQ"], "count": 4}]
+    },
+    {
+      "title": "Eingänge",
+      "units": [
+        {"ref": "S0", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S1", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S2", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S3", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S4", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S5", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S6", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S7", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "K0", "model": "CONSTANT", "outputs": ["Y"], "params": {"value": 0}},
+        {"ref": "K1", "model": "CONSTANT", "outputs": ["Y"], "params": {"value": 1}}
+      ]
+    },
+    {
+      "title": "Takt und Taster",
+      "units": [
+        {"ref": "CLK", "model": "CLOCK", "outputs": ["Y"]},
+        {"ref": "TINV", "model": "NOT", "internal": {"A": null}, "note": "erzeugt den invertierten Takt für das Buskabel"},
+        {"ref": "T1", "model": "BUTTON", "outputs": ["Y"]},
+        {"ref": "T2", "model": "BUTTON", "outputs": ["Y"]},
+        {"ref": "T3", "model": "BUTTON", "outputs": ["Y"]},
+        {"ref": "T4", "model": "BUTTON", "outputs": ["Y"]},
+        {"ref": "RST", "model": "BUTTON", "outputs": ["nY"], "note": "Reset-Taster ist angenommen, auf der Skizze der Hauptplatine fehlt er noch"}
+      ]
+    },
+    {
+      "title": "Ausgänge",
+      "chip": "74541",
+      "units": [
+        {"ref": "L0", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L1", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L2", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L3", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L4", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L5", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L6", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L7", "model": "LED", "inputs": {"A": 0}}
+      ]
+    },
+    {
+      "title": "Ziffernanzeige",
+      "chip": "744511",
+      "units": [
+        {
+          "ref": "Z",
+          "model": "DIGIT",
+          "inputs": {"D[0:3]": 0},
+          "params": {"order": ["D0", "D1", "D2", "D3"]},
+          "labels": {"D0": "1", "D1": "2", "D2": "4", "D3": "8"}
+        }
+      ]
+    }
+  ],
+  "nets": [["CLK.Y", "TINV.A"]],
+  "bus": {"CLK.Y": "CLK", "TINV.Y": "NCLK", "RST.nY": "RESET"}
+}

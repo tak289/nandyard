@@ -1,0 +1,29 @@
+{
+  "id": "M07",
+  "name": "Decoder und Multiplexer",
+  "level": "intermediate",
+  "purpose": "Bausteine zum Auswählen und Umsetzen: Decoder, Multiplexer und Prioritätsencoder.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "3-zu-8-Decoder",
+      "chip": "74138",
+      "units": [{"ref": "DE", "model": "74138", "inputs": {"A[0:2]": 0, "E3": 1, "nE1": 0, "nE2": 0}, "outputs": ["nY[0:7]"]}]
+    },
+    {
+      "title": "8-zu-1-Multiplexer",
+      "chip": "74151",
+      "units": [{"ref": "MX", "model": "74151", "inputs": {"D[0:7]": 0, "S[0:2]": 0, "nE": 0}, "outputs": ["Y", "nY"]}]
+    },
+    {
+      "title": "2 × 4-zu-1-Multiplexer",
+      "chip": "74153",
+      "units": [{"ref": "DM", "model": "74153", "inputs": {"S[0:1]": 0, "1nG": 0, "1C[0:3]": 0, "2nG": 0, "2C[0:3]": 0}, "outputs": ["1Y", "2Y"]}]
+    },
+    {
+      "title": "Prioritätsencoder 8 zu 3",
+      "chip": "74148",
+      "units": [{"ref": "PE", "model": "74148", "inputs": {"nI[0:7]": 1, "nEI": 0}, "outputs": ["nA[0:2]", "nGS", "nEO"]}]
+    }
+  ]
+}

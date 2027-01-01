@@ -1,3 +1,4 @@
+# Publishes the website at the root of the domain and the application under /app/, after all tests have passed.
 name: Publish on GitHub Pages
 
 on:
@@ -7,34 +8,57 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: website/package-lock.json
-      - run: npm ci
+          cache-dependency-path: "*/package-lock.json"
+      - name: Website
         working-directory: website
-      - run: npm run build
-        working-directory: website
+        run: |
+          npm ci
+          npm run build
+      - name: Application
+        working-directory: simulator
+        run: |
+          npm ci
+          make pyodide
+          make build-web
+        env:
+          VITE_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}/tree/${{ github.sha }}
+          VITE_LEGAL_URL: ${{ vars.LEGAL_URL }}
+      - name: Put the application under /app/
+        run: cp -r simulator/dist website/_site/app
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: website/_site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5

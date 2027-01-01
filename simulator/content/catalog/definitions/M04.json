@@ -1,0 +1,31 @@
+{
+  "id": "M04",
+  "name": "Flipflops",
+  "level": "simple",
+  "purpose": "JK-Flipflops als Baustein und mehr D-Flipflops, weil vier auf der Hauptplatine oft nicht reichen.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "2 × JK-Flipflop",
+      "chip": "74112",
+      "note": "schaltet mit der fallenden Flanke",
+      "units": [{"ref": "JK", "model": "JKFF", "inputs": {"J": 0, "K": 0, "CLK": 0, "nPRE": 1, "nCLR": 1}, "outputs": ["Q", "nQ"], "count": 2}]
+    },
+    {
+      "title": "2 × JK-Flipflop",
+      "chip": "74112",
+      "note": "schaltet mit der fallenden Flanke",
+      "units": [{"ref": "JL", "model": "JKFF", "inputs": {"J": 0, "K": 0, "CLK": 0, "nPRE": 1, "nCLR": 1}, "outputs": ["Q", "nQ"], "count": 2}]
+    },
+    {
+      "title": "4 × D-Flipflop, gemeinsamer Takt",
+      "chip": "74175",
+      "units": [{"ref": "R", "model": "74175", "inputs": {"D[0:3]": 0, "CLK": 0, "nCLR": 1}, "outputs": ["Q[0:3]", "nQ[0:3]"]}]
+    },
+    {
+      "title": "2 × D-Flipflop",
+      "chip": "7474",
+      "units": [{"ref": "FF", "model": "DFF", "inputs": {"D": 0, "CLK": 0, "nPRE": 1, "nCLR": 1}, "outputs": ["Q", "nQ"], "count": 2}]
+    }
+  ]
+}

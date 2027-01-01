@@ -1,0 +1,13 @@
+{
+  "name": "05-register-175",
+  "title": "M04 und M05: 4 Bit von den Modulschaltern ins Register übernehmen, Anzeige auf der Ziffer",
+  "folder": "Grundlagen/Flipflops",
+  "boards": [{"ref": "H", "module": "mainboard"}, {"ref": "F", "module": "M04"}, {"ref": "E", "module": "M05"}],
+  "wires": [["E.S[0:3].Y", "F.R.D[0:3]"], ["E.T1.Y", "F.R.CLK"], ["F.R.Q[0:3]", "E.ZL.D[0:3]", "E.L[0:3].A"]],
+  "steps": [
+    {"set": {"E.S0": 1, "E.S1": 1, "E.S2": 1}, "expect": {"E.ZL": 0}},
+    {"press": "E.T1", "expect": {"E.ZL": 7}},
+    {"set": {"E.S0": 0}, "expect": {"E.ZL": 7}},
+    {"press": "E.T1", "expect": {"E.ZL": 6, "E.L1": 1, "E.L0": 0}}
+  ]
+}

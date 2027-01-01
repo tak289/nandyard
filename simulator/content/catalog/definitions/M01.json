@@ -1,0 +1,13 @@
+{
+  "id": "M01",
+  "name": "NAND und NOR",
+  "level": "simple",
+  "purpose": "Mehr vom Wichtigsten: Schaltungen ganz in NAND- oder NOR-Technik, Flipflops aus Gattern.",
+  "columns": 2,
+  "groups": [
+    {"title": "4 × NAND", "chip": "7400", "units": [{"ref": "NA", "model": "NAND", "inputs": {"A": 0, "B": 0}, "outputs": ["Y"], "count": 4}]},
+    {"title": "4 × NAND", "chip": "7400", "units": [{"ref": "NB", "model": "NAND", "inputs": {"A": 0, "B": 0}, "outputs": ["Y"], "count": 4}]},
+    {"title": "4 × NOR", "chip": "7402", "units": [{"ref": "NO", "model": "NOR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y"], "count": 4}]},
+    {"title": "4 × NOR", "chip": "7402", "units": [{"ref": "NP", "model": "NOR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y"], "count": 4}]}
+  ]
+}

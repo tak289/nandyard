@@ -1,0 +1,6 @@
+node_modules/
+dist/
+public/pyodide/
+public/api/
+public/py/modsim.py
+__pycache__/
