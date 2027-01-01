@@ -33,6 +33,7 @@ and cached.
 | `timing.ts` | timing diagram |
 | `wires.ts` | wire list |
 | `breadboard.ts`, `bb/plan.ts`, `bb/svg.ts`, `bb/netlist.ts` | breadboard view: planner, drawing and netlist export |
+| `bb/wokwi.ts`, `bb/wokwi-chips.ts`, `zip.ts` | export for the Wokwi simulator: build, chips as C programs, archive |
 | `arrange.ts` | automatic arrangement of the boards |
 | `ribbon.ts` | tabs of the toolbar |
 | `formula.ts`, `synth.ts` | circuit from formulas (parser and choice of gates) and the fault hunt |
@@ -50,7 +51,7 @@ The bench is drawn as one SVG with layers for bus cables, boards, wires and pins
 redraws it; a new state from the engine only toggles classes and updates the few elements that show values,
 so that a running clock stays cheap.
 
-`bb/plan.ts`, `bb/svg.ts`, `bb/netlist.ts`, `bb/courses.ts`, `route.ts`, `lanes.ts`, `cables.ts`, `layout.ts`, `arrange.ts`, `names.ts`, `packing.ts`, `logic.ts`, `synth.ts`, `print/bench.ts` and `legacy.ts` use no browser API. The tools in `tools/` run them
+`bb/plan.ts`, `bb/svg.ts`, `bb/netlist.ts`, `bb/wokwi.ts`, `bb/wokwi-chips.ts`, `zip.ts`, `bb/courses.ts`, `route.ts`, `lanes.ts`, `cables.ts`, `layout.ts`, `arrange.ts`, `names.ts`, `packing.ts`, `logic.ts`, `synth.ts`, `print/bench.ts` and `legacy.ts` use no browser API. The tools in `tools/` run them
 with Node to produce drawings without a browser.
 
 ## Engine protocol

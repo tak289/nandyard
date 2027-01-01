@@ -342,6 +342,7 @@ await js("bench.undo()"); await idle();
 check("undo restores the layout", await js(`${at("A")}.y`), 0);
 check("stored positions win over the layout", await js(`(async () => { const e = JSON.parse(JSON.stringify(bench.exportBench())); e.editor.positions.B = [1234, 567]; await bench.loadFresh(e); const K = ${at("B")}; return [K.x, K.y]; })()`), [1234, 567]);
 check("netlist lists parts and nets", await js("(async () => { panes.show('breadboard', true); await breadboard.draw(); return [document.getElementById('bb-netlist').disabled, document.getElementById('bb-netlist').textContent.length > 3]; })()"), [false, true]);
+check("Wokwi project: button, instructions, diagram and chips", await js("(async () => { const { files, missing } = await breadboard.wokwiFiles(), d = JSON.parse(files['diagram.json']), b = document.getElementById('bb-wokwi'); return [b.disabled, b.title.length > 20, files['README.txt'].includes('https://wokwi.com'), d.parts.filter((p) => p.type.startsWith('chip-')).every((p) => files[p.type.slice(5) + '.chip.c']), missing.length > 0 === files['README.txt'].includes(missing[0])]; })()"), [false, true, true, true, true]);
 
 // Ribbon: one group of buttons at a time
 check("ribbon shows one group", await js("(() => { showTab('run'); return [...document.querySelectorAll('#toolbar .group')].filter((g) => !g.hidden).map((g) => g.dataset.group); })()"), ["run"]);

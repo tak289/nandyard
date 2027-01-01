@@ -43,9 +43,11 @@ test-python:
 	python3 content/catalog/modsim.py
 	python3 tests/test_engine.py
 	python3 tests/test_sim_live.py
+	python3 tests/test_wokwi_chips.py
 
 test-node:
 	$(NODE_TEST) tests/breadboard.test.mjs
+	$(NODE_TEST) tests/wokwi.test.mjs
 	$(NODE_TEST) tests/untrusted.test.mjs
 	$(NODE_TEST) tests/legacy.test.mjs
 

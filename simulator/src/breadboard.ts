@@ -3,17 +3,19 @@
  * and a wiring list, for printing (PDF) and as SVG.
  */
 import { kicadNetlist } from "./bb/netlist";
+import { wokwiProject } from "./bb/wokwi.ts";
+import { zip } from "./zip.ts";
 import * as api from "./api";
 import * as bench from "./bench";
 import { $, el, errorText, fileName, html } from "./dom";
 import { language, onLanguageChange, tr } from "./i18n";
 import { logger } from "./log";
 import * as panes from "./panes";
-import { planBreadboard, type Chips, type Jumper, type Plan } from "./bb/plan.ts";
+import { planBreadboard, type Chips, type Jumper, type Plan, type PlanInput } from "./bb/plan.ts";
 import { HEIGHT, WIDTH, boardOrder, boardPlaces, jumperCourses, jumperKey, usualAcross, type Arrangement } from "./bb/courses.ts";
 import { dropCorner, moveCorner, movePiece } from "./cables";
 import { roundedPath, simplify } from "./route";
-import type { Point } from "./types";
+import type { ModuleDef, Point } from "./types";
 import { boardName, drawBreadboard, holeName, jumperColor } from "./bb/svg.ts";
 
 const log = logger("breadboard");
@@ -104,13 +106,17 @@ function summary(p: Plan): string {
   return tr("bb.summary", p.parts.length, p.jumpers.filter((j) => j.kind === "wire").length, p.boards);
 }
 
+/** What the planner needs to know about the circuit that is on the bench right now. */
+async function circuit(): Promise<{ input: PlanInput; defs: Record<string, ModuleDef>; chips: Chips }> {
+  if (!chips) chips = await api.parts<Chips>();
+  const setup = bench.setup(), defs: Record<string, ModuleDef> = {};
+  for (const b of setup.boards) defs[b.module] = bench.moduleDef(b.module);
+  return { input: { boards: setup.boards, wires: setup.wires || [], params: setup.params }, defs, chips };
+}
 /** Plans the breadboard build for the circuit that is on the bench right now. */
 async function compute(): Promise<Plan> {
-  if (!chips) chips = await api.parts<Chips>();
-  const setup = bench.setup(), defs: Record<string, ReturnType<typeof bench.moduleDef>> = {};
-  for (const b of setup.boards) defs[b.module] = bench.moduleDef(b.module);
+  const { input, defs, chips } = await circuit(), key = JSON.stringify(input);
   // The same circuit gives the same plan; keeping it saves laying all wires again.
-  const input = { boards: setup.boards, wires: setup.wires || [], params: setup.params }, key = JSON.stringify(input);
   if (plan && plannedFor === key) return plan;
   const result = planBreadboard(input, defs, chips);
   plannedFor = key;
@@ -131,7 +137,7 @@ export const breadboard = {
     catch (e) { log.warn("planning failed", e); content.replaceChildren(html("p", { class: "error" }, null, errorText(e))); return; }
     const p = plan;
     $("bb-summary").textContent = p.boards ? summary(p) : "";
-    for (const id of ["bb-print", "bb-svg", "bb-netlist", "bb-smaller", "bb-larger"]) $<HTMLButtonElement>(id).disabled = !p.boards;
+    for (const id of ["bb-print", "bb-svg", "bb-netlist", "bb-wokwi", "bb-smaller", "bb-larger"]) $<HTMLButtonElement>(id).disabled = !p.boards;
     if (!p.boards) { content.replaceChildren(html("p", { class: "small" }, null, tr("bb.empty"))); return; }
     const picture = html("div", { class: "bb-picture" });
     content.replaceChildren(picture, notes(p),
@@ -186,6 +192,26 @@ export const breadboard = {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     log.info("netlist exported");
+  },
+
+  /** The files of the build for the Wokwi simulator, with a text that tells how to open them there. */
+  async wokwiFiles(): Promise<{ files: Record<string, string>; missing: string[] }> {
+    const { input, defs, chips } = await circuit(), levels: Record<string, number> = {};
+    for (const [unit, pins] of Object.entries(bench.state?.units || {})) if (pins.Y) levels[unit] = 1;
+    const { files, missing } = wokwiProject(input, defs, chips, levels);
+    const readme = [title(), "", tr("bb.wokwiReadme"), ...(missing.length ? ["", tr("bb.wokwiMissing", missing.join(", "))] : []), ""].join("\n");
+    return { files: { "README.txt": readme, ...files }, missing };
+  },
+  /** Offers the build as a project for the Wokwi simulator, packed in a ZIP archive. */
+  async saveWokwi(): Promise<void> {
+    try {
+      const { files, missing } = await this.wokwiFiles(), a = html("a", { download: fileName(bench.current.meta.name, ".zip", "-wokwi") });
+      a.href = URL.createObjectURL(new Blob([zip(files, new Date())], { type: "application/zip" }));
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      if (missing.length) bench.notify(tr("bb.wokwiMissing", missing.join(", ")));
+      log.info("Wokwi project exported:", Object.keys(files).length, "files");
+    } catch (e) { log.warn("Wokwi export failed", e); bench.notify(errorText(e)); }
   },
 };
 
@@ -293,6 +319,7 @@ $("bb-across").onchange = () => { arrange((a) => { a.across = Number($<HTMLSelec
 $("bb-print").onclick = () => { void breadboard.print(); };
 $("bb-svg").onclick = () => { void breadboard.saveSvg(); };
 $("bb-netlist").onclick = () => { void breadboard.saveNetlist(); };
+$("bb-wokwi").onclick = () => { void breadboard.saveWokwi(); };
 $("bb-smaller").onclick = () => { zoom = Math.max(0.5, zoom / 1.3); void breadboard.draw(); };
 $("bb-larger").onclick = () => { zoom = Math.min(5, zoom * 1.3); void breadboard.draw(); };
 bench.onWires.push(() => breadboard.drawSoon());

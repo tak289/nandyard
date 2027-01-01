@@ -19,7 +19,8 @@ host it without asking; see [Licence](#licence).
 - Six examples to start with, each with test steps that verify the circuit: equality checker, NAND with eight
   inputs, 4-bit register, majority circuit, counter from 00 to 99, electronic dice
 - Breadboard view: the same circuit as a build of individual chips on breadboards, with parts list and
-  wiring list, as PDF through the print dialog, as SVG, and as a netlist in the KiCad format
+  wiring list, as PDF through the print dialog, as SVG, as a netlist in the KiCad format, and as a project
+  for the Wokwi simulator
 - Truth table of any circuit of switches and LEDs, with a shortest formula and a Karnaugh map for every
   output and CSV export; a truth table can be set as the target of an exercise and shared as a link
 - Circuits wired automatically from Boolean formulas, and a fault hunt with a hidden broken wire
@@ -152,9 +153,11 @@ Requirements: Node.js 22 or newer and Python 3.
     content/states.json fixed IDs of their states
     content/timing.json own rows and sequence of the timing diagram for examples that need them
     tools/            build_data.py (catalog API), check_locales.py, make_codes.py, make_states.py, make_chips.py,
-                      export-svg.mjs, bench-svg.mjs, breadboard-svg.mjs, timing.py, convert_catalog.py
+                      export-svg.mjs, bench-svg.mjs, breadboard-svg.mjs, wokwi-project.mjs, timing.py,
+                      convert_catalog.py
     docs/             user guide, data formats, architecture; format-names.json lists all field names
     tests/            test_engine.py (engine), test_sim_live.py (engine session), breadboard.test.mjs (planner),
+                      wokwi.test.mjs and test_wokwi_chips.py (export for Wokwi),
                       untrusted.test.mjs (limits for links), legacy.test.mjs (files of early versions), e2e.mjs (browser),
                       pages.mjs (browser, as on GitHub Pages)
     deploy/           Quadlet unit
@@ -190,6 +193,13 @@ language and script.
 a footprint of the KiCad standard library where one clearly fits, and every net with its pins. Supply nets
 are called `VCC` and `GND`. KiCad reads the file in the board editor (File, Import, Netlist); other
 electronics programs read the format as well.
+
+**Wokwi** saves the build as a project for the simulator [Wokwi](https://wokwi.com), as a ZIP file with the
+breadboards (`diagram.json`), a description and a C program for every type of chip, and a `README.txt` that tells
+how to open it. Wokwi has no 74HC chips of its own, so each comes as a custom chip and is drawn there as a small
+green board. The clock generator runs at a speed that is set on its chip; its resistors and capacitors have no effect.
+`tools/wokwi-project.mjs` makes the same files on the command line. `tests/test_wokwi_chips.py` compiles the C
+programs and compares them with the engine; it needs a C compiler and skips itself without one.
 
 ## Vector graphics
 

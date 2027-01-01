@@ -38,6 +38,8 @@ export interface Part {
   /** The units of the bench that this part implements. */
   implements: string[];
   board: number; column: number; bottom: boolean; unverified?: boolean;
+  /** Parameters of the unit, for example the contents of a memory. */
+  params?: Record<string, unknown>;
 }
 /**
  * A hole of a breadboard. Rows 0 to 4 are a to e (top half), 5 to 9 are f to j (bottom half);
@@ -60,6 +62,16 @@ export interface Plan {
   unverified: string[];
 }
 export interface PlanInput { boards: { ref: string; module: string }[]; wires: string[][]; params?: Record<string, Record<string, unknown>> }
+
+/** Shape of the parts where it differs from the drawing of Nandyard, for exports to other programs. */
+export interface PlanShape {
+  /** Columns of the pins of a small part, counted from its first pin. */
+  offsets?: Partial<Record<PartKind, number[]>>;
+  /** Small parts that always go to the bottom half. */
+  bottom?: PartKind[];
+  /** Tells whether a part may start at a column. */
+  fits?: (part: Part, column: number) => boolean;
+}
 
 /** Columns of a full-size breadboard. */
 export const COLUMNS = 63;
@@ -97,9 +109,10 @@ interface PlanUnit {
  * @param input boards, wires and parameters of the setup
  * @param defs definitions of all modules that the setup uses
  * @param chips the parts library
+ * @param shape other shapes of parts than those of the drawing
  * @returns parts with their places, all connections, the parts list and notes
  */
-export function planBreadboard(input: PlanInput, defs: Record<string, ModuleDef>, chips: Chips): Plan {
+export function planBreadboard(input: PlanInput, defs: Record<string, ModuleDef>, chips: Chips, shape: PlanShape = {}): Plan {
   // ------------------------------------------------------------ netlist
   // Union-find over pin names: connected pins end up with the same root.
   const parent = new Map<string, string>();
@@ -220,9 +233,10 @@ export function planBreadboard(input: PlanInput, defs: Record<string, ModuleDef>
   const newId = (prefix: string): string => prefix + (idCounters[prefix] = (idCounters[prefix] || 0) + 1);
   /** Adds a small part whose pins sit side by side. */
   const addPart = (kind: PartKind, prefix: string, type: string, text: string, pins: [string, Net][], from: string, extras: Extra[] = []): Part => {
+    const offsets = pins.map((_, i) => shape.offsets?.[kind]?.[i] ?? i);
     const part: Part = {
-      id: newId(prefix), kind, type, text, width: pins.length, extras, implements: [from], board: 0, column: 0, bottom: false,
-      pins: pins.map(([name, net], i) => ({ number: i + 1, name, net, offset: i, bottom: false })),
+      id: newId(prefix), kind, type, text, width: offsets[offsets.length - 1] + 1, extras, implements: [from], board: 0, column: 0, bottom: false,
+      pins: pins.map(([name, net], i) => ({ number: i + 1, name, net, offset: offsets[i], bottom: false })),
     };
     parts.push(part);
     return part;
@@ -349,6 +363,7 @@ export function planBreadboard(input: PlanInput, defs: Record<string, ModuleDef>
     } else if (model !== "CONSTANT" && model !== "EMPTY") {
       // Everything else is a chip of the same name. Without one in the library the unit becomes an assembly.
       const part = assign(model, unit.ref, (name) => { const n = net(name); return n === undefined ? (unit.inputs.has(name) ? "GND" : undefined) : n; });
+      if (part && ["RAM", "ROM", "LOGIC"].includes(model)) part.params = unit.params;
       if (!part) { const pins = signalPins(); if (pins.length) addPart("block", "M", model, "bb.assembly", [["+5V", "VCC"], ...pins, ["GND", "GND"]], unit.ref); notes.add("bb.noPart:" + model); }
     }
   }
@@ -372,21 +387,25 @@ export function planBreadboard(input: PlanInput, defs: Record<string, ModuleDef>
   // Chips straddle the centre gap; small parts sit alternately in the top and bottom half.
   // topColumn and bottomColumn are the next free columns of the two halves.
   let boardIndex = 0, topColumn = 2, bottomColumn = 2;
+  /** The first column from the given one on that suits the part. */
+  const suitable = (part: Part, column: number): number => {
+    while (shape.fits && column + part.width - 1 < COLUMNS && !shape.fits(part, column)) column++;
+    return column;
+  };
   for (const part of parts) {
     if (part.kind === "dip") {
-      let column = Math.max(topColumn, bottomColumn);
-      if (column + part.width - 1 > COLUMNS - 1) { boardIndex++; column = 2; }
+      let column = suitable(part, Math.max(topColumn, bottomColumn));
+      if (column + part.width - 1 > COLUMNS - 1) { boardIndex++; column = suitable(part, 2); }
       part.board = boardIndex; part.column = column; topColumn = bottomColumn = column + part.width + 1;
     } else {
       // Take the half with more room; if the part fits in neither, start a new board.
-      let bottom = bottomColumn < topColumn;
-      if ((bottom ? bottomColumn : topColumn) + part.width - 1 > COLUMNS - 1) {
-        bottom = !bottom;
-        if ((bottom ? bottomColumn : topColumn) + part.width - 1 > COLUMNS - 1) { boardIndex++; topColumn = bottomColumn = 2; bottom = false; }
-      }
-      part.board = boardIndex; part.bottom = bottom; part.column = bottom ? bottomColumn : topColumn;
+      const fixed = (shape.bottom || []).includes(part.kind), full = (column: number): boolean => column + part.width - 1 > COLUMNS - 1;
+      let bottom = fixed || bottomColumn < topColumn, column = suitable(part, bottom ? bottomColumn : topColumn);
+      if (full(column) && !fixed) { bottom = !bottom; column = suitable(part, bottom ? bottomColumn : topColumn); }
+      if (full(column)) { boardIndex++; topColumn = bottomColumn = 2; bottom = fixed; column = suitable(part, 2); }
+      part.board = boardIndex; part.bottom = bottom; part.column = column;
       for (const pin of part.pins) pin.bottom = bottom;
-      if (bottom) bottomColumn += part.width + 1; else topColumn += part.width + 1;
+      if (bottom) bottomColumn = column + part.width + 1; else topColumn = column + part.width + 1;
     }
   }
 

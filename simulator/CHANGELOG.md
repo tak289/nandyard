@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Breadboard view: **Wokwi** saves the build as a project for the Wokwi simulator, with breadboards, wires and a
+  custom chip for every type of chip, and with the switches as they stand on the bench
+- `tools/wokwi-project.mjs` makes the same project on the command line
+
 ## 1.1.0
 
 - The engine is faster: after a change it asks only the components again that see a changed net, and an equation

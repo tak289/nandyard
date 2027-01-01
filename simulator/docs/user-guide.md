@@ -162,6 +162,11 @@ between the holes. Tap one to select it; its course is changed with the same han
 **Netlist** saves all parts and connections of the build as a netlist in the KiCad format. With it the
 circuit can be continued in an electronics program, for example to design a circuit board.
 
+**Wokwi** saves the build as a ZIP file for the simulator Wokwi (wokwi.com), where it can be operated on drawn
+breadboards. The file `README.txt` in it lists the steps: start a new project, paste `diagram.json`, upload the chip
+files, start. The switches stand as on the bench. The parts have other places than in the breadboard view, because those
+of Wokwi have other sizes.
+
 ## Panes
 
 Test steps, wire list, timing diagram and breadboard view are panes in two docks, beside and below the
