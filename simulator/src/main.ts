@@ -19,6 +19,7 @@ import * as vector from "./vector";
 import { breadboard } from "./breadboard";
 import { VERSION, openCode } from "./dialogs";
 import { hint } from "./hint";
+import "./keys";
 import { benchShortcuts } from "./bench-keys";
 import { installShortcuts } from "./shortcuts";
 import { installTips } from "./tips";
@@ -86,12 +87,14 @@ const shortcuts = benchShortcuts({
     updateClock();
     bench.notify(select.options[select.selectedIndex].text);
   },
-  flip: (digit) => bench.flipSwitch("S" + digit),
-  hold(digit, code) { const letGo = held.has(code) ? null : bench.pressButton("T" + digit); if (letGo) held.set(code, letGo); },
   zoom: bench.zoom, pan: bench.pan,
   clearSelection() { bench.clearSelection(); hint.clear(); },
 });
-installShortcuts(shortcuts);
+installShortcuts(shortcuts, (key, event) => {
+  const letGo = bench.pressInputKey(key, event.repeat);
+  if (letGo && !event.repeat) { release(event.code); held.set(event.code, letGo); }
+  return !!letGo;
+});
 installTips(shortcuts, describePart);
 
 // ---------------------------------------------------------------- language

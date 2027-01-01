@@ -51,6 +51,7 @@ test-node:
 	$(NODE_TEST) tests/untrusted.test.mjs
 	$(NODE_TEST) tests/legacy.test.mjs
 	$(NODE_TEST) tests/hint.test.mjs
+	$(NODE_TEST) tests/input-keys.test.mjs
 
 pyodide: data
 	rm -rf .pyodide && mkdir .pyodide && cd .pyodide && npm pack pyodide@$(PYODIDE_VERSION) >/dev/null \

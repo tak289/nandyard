@@ -139,6 +139,16 @@ text.title { font-size: 15px; font-weight: 600; }
 text.group-title { font-size: 12px; font-weight: 600; }
 text.group-sub { font-size: 10px; fill: #cfd8dc; }
 .unit { fill: rgba(0,0,0,.28); stroke: rgba(255,255,255,.25); }
+.key-badge { cursor: pointer; }
+.key-badge rect { fill: #33373f; stroke: #8b95a3; stroke-width: .8; } .key-badge:hover rect { stroke: #35e0ff; }
+.key-badge text { font: 12px/1 ui-monospace, monospace; fill: #fff; } .key-badge text.narrow { font-size: 9px; letter-spacing: -.8px; } .key-badge.none { opacity: .45; }
+/* A finger aims at the switch. Without this the browser would move the touch to the small key beside it. */
+@media (pointer: coarse) { .key-badge { pointer-events: none; } .key-badge.none { display: none; } }
+#d-keys-content { overflow: auto; max-height: 52vh; margin-bottom: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 18px; }
+#d-keys-content h3 { grid-column: 1 / -1; margin: 10px 0 2px; font-size: 15px; }
+.key-row { display: flex; align-items: center; gap: 6px; } .key-row > span { flex: 1; }
+.key-row button { padding: 4px 8px; min-height: 34px; } .key-row .key-choice { min-width: 72px; } .key-row .key-choice.active { border-color: #35e0ff; color: #35e0ff; }
+#d-keys-note { min-height: 1.4em; margin: 6px 0; color: #35e0ff; }
 text.unit-ref { font-size: 10px; fill: #cfd8dc; }
 .pin { stroke-width: 3; fill: #15171a; cursor: pointer; }
 .pin.in { stroke: #f5c518; } .pin.out { stroke: #ff5a4d; } .pin.bus { stroke: #b892ff; }

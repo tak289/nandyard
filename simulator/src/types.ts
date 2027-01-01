@@ -89,6 +89,8 @@ export interface EditorData {
   disabledWires?: { index: number; boards: [string, string]; pins: [string, string]; color: string; via?: [number, number][] }[];
   /** Positions of switches and other inputs. */
   inputs?: Record<string, number>;
+  /** Keys of the inputs; an empty text stands for an input without a key. */
+  keys?: Record<string, string>;
   view?: View;
   /** Boards that are on the bench but not shown. */
   hidden?: string[];
@@ -210,7 +212,7 @@ export interface Action extends Step { half?: number; restart?: number; off?: [s
  */
 export interface CatalogState { id: string; program?: number; step?: number; text?: string; after?: number; actions?: Action[] }
 /** The bench: the circuit being edited. */
-export interface Bench { boards: Board[]; wires: Wire[]; params: Params; meta: Meta }
+export interface Bench { boards: Board[]; wires: Wire[]; params: Params; meta: Meta; keys: Record<string, string> }
 /** Pan (x, y) and zoom factor (k) of the bench view. */
 export interface View { x: number; y: number; k: number }
 export interface Point { x: number; y: number }

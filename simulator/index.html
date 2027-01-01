@@ -53,6 +53,7 @@
     <button id="b-timing" data-i18n-title="toolbar.timingHint" data-i18n="toolbar.timing"></button>
     <button id="b-truth" data-i18n-title="toolbar.truthHint" data-i18n="toolbar.truth"></button>
     <span class="separator"></span>
+    <button id="b-keys" data-i18n-title="keys.hint" data-i18n="keys.button"></button>
     <button id="b-fault" data-i18n-title="toolbar.faultHint"></button>
   </div>
   <div class="group" data-group="view" role="tabpanel" hidden>
@@ -141,6 +142,13 @@
 
 <dialog id="d-list"><h2 id="d-list-title"></h2><div id="d-list-content"></div><form method="dialog"><button data-i18n="dialog.close"></button></form></dialog>
 <dialog id="d-info"><h2 id="d-info-title"></h2><div id="d-info-content"></div><form method="dialog"><button data-i18n="dialog.close"></button></form></dialog>
+<dialog id="d-keys">
+  <h2 data-i18n="keys.title"></h2>
+  <p class="small" data-i18n="keys.intro"></p>
+  <p id="d-keys-note" role="status"></p>
+  <div id="d-keys-content"></div>
+  <div class="buttons"><button id="d-keys-close" data-i18n="dialog.close"></button><button id="d-keys-reset" data-i18n="keys.reset"></button></div>
+</dialog>
 <dialog id="d-param">
   <h2 id="d-param-title"></h2>
   <p id="d-param-help" class="small"></p>

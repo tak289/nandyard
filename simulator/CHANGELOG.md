@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0
+
+- Every switch and push button has a key, shown beside it and in its tooltip
+- Every example opens with fitting keys: the inputs in use have 1 to 9, groups of eight a row of their own, reset has 0.
+  This replaces the fixed keys 0 to 7 and Shift+1 to 4
+- Click a key to change it, or use “Keys” in the tab “Run” (key K) for the list of all inputs
+- The keys are kept with the bench, in the export file and in links
+
 ## 1.6.0
 
 - “–” in the header of a board hides it, “Boards” in the toolbar lists all boards and brings them back. A hidden board stays

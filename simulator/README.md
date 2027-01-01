@@ -31,7 +31,8 @@ host it without asking; see [Licence](#licence).
   bench
 - A fixed 8-character code for every example, for short addresses, and an exercise mode that
   opens an example without its wires and gives hints for the next step
-- Play button in the top bar, keyboard operation, tooltips and a help page
+- Play button in the top bar, keyboard operation, tooltips and a help page; every switch and push button has a key, which
+  can be changed
 - Bench and timing diagram as vector graphics, also in a light version for print
 - Timing diagram for any inputs, outputs and pins, with reordering and hidden signals, as vector graphic
   and as data

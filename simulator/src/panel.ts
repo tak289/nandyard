@@ -9,6 +9,9 @@ const SHAPES = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "ab
 /** Rectangle (x, y, width, height) of each segment within a digit. */
 const SEGMENTS: Record<string, number[]> = { a: [14, 9, 24, 5], b: [36, 12, 5, 20], c: [36, 35, 5, 20], d: [14, 53, 24, 5], e: [11, 35, 5, 20], f: [11, 12, 5, 20], g: [14, 31, 24, 5] };
 
+/** Width of the key below a lever of a DIP switch; the levers are 12.7 apart. */
+const DIP_KEY_W = 12;
+
 /** What the bench does with the parts of a panel. */
 export interface PanelHooks {
   /** Name of a unit on the bench: "R.RAM". */
@@ -17,6 +20,8 @@ export interface PanelHooks {
   onState(ref: string, update: (unit: UnitState | undefined) => void): void;
   /** Adds the badge that shows whether a unit uses the bus. */
   badge(ref: string, x: number, y: number): void;
+  /** Adds the key of an input; x is the middle of the small sign, y its upper edge. */
+  key(ref: string, x: number, y: number, width?: number): void;
   /** Registers a track of the data bus whose level is shown. */
   track(line: string, element: SVGElement): void;
   /** True if the parameters of a unit can be edited. */
@@ -97,6 +102,7 @@ function drawPanelUnit(g: SVGElement, unit: Unit, at: PanelUnit, hooks: PanelHoo
     if (at.text) print(x, y - 31, at.text);
     if (at.on) print(x + 17, y - 12, at.on, "start");
     if (at.off) print(x + 17, y + 20, at.off, "start");
+    if (at.dip) hooks.key(unit.ref, x, y + 38, DIP_KEY_W); else hooks.key(unit.ref, x - 26, y - 8);
     const up = y - h / 2 + 4, down = y + h / 2 - 4 - (at.dip ? 12 : 16);
     hooks.onState(ref, (u) => { const on = !!(u && u.Y); control.classList.toggle("on", on); lever.setAttribute("y", String(on ? up : down)); });
   } else if (model === "BUTTON") {
@@ -104,6 +110,7 @@ function drawPanelUnit(g: SVGElement, unit: Unit, at: PanelUnit, hooks: PanelHoo
     el("rect", { class: "panel-button", x: x - 17, y: y - 17, width: 34, height: 34, rx: 3 }, control);
     el("circle", { class: "button-cap", cx: x, cy: y, r: 11 }, control);
     if (at.text) print(x, y - 23, at.text);
+    hooks.key(unit.ref, x, y + 20);
     hooks.onState(ref, (u) => control.classList.toggle("on", !!(u && u.Y)));
   } else {
     const box = { x, y, w: at.w || 28, h: at.h || 46 }, wide = box.w > box.h;

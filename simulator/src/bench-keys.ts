@@ -3,7 +3,7 @@ import type { Shortcut } from "./shortcuts";
 
 /** Actions of the keys that have no button. */
 export interface BenchActions {
-  speed(change: number): void; flip(digit: string): void; hold(digit: string, code: string): void;
+  speed(change: number): void;
   zoom(factor: number): void; pan(x: number, y: number): void; clearSelection(): void;
 }
 /** How far an arrow key moves the bench, in pixels. */
@@ -16,8 +16,8 @@ export function benchShortcuts(actions?: BenchActions): Shortcut[] {
     { keys: ["s"], text: "toolbar.stepHint", button: "b-step", repeat: true },
     { keys: ["r"], text: "toolbar.resetHint", button: "b-restart" },
     { keys: [",", "."], text: "key.speed", run: (key) => actions?.speed(key === "." ? 1 : -1) },
-    { keys: ["0", "1", "2", "3", "4", "5", "6", "7"], show: ["0", "…", "7"], text: "key.switches", run: (key) => actions?.flip(key) },
-    { keys: ["Shift+1", "Shift+2", "Shift+3", "Shift+4"], show: ["Shift+1", "…", "Shift+4"], text: "key.buttons", run: (key, event) => actions?.hold(key.slice(-1), event.code) },
+    { keys: [], show: ["1", "…", "9"], text: "keys.help" },
+    { keys: ["k"], text: "keys.hint", button: "b-keys" },
     { keys: ["n"], text: "test.nextHint", button: "tests-next" },
     { keys: ["c"], text: "test.runAllHint", button: "tests-all" },
     { keys: ["h"], text: "hint.buttonHint", button: "b-hint" },

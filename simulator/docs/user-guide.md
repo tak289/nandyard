@@ -36,8 +36,8 @@ a button down.
 | Space | start or stop the clock |
 | S, R | one pulse, reset |
 | `,` and `.` | slower, faster |
-| 0 to 7 | switches S0 to S7 of the main board |
-| Shift+1 to Shift+4 | hold buttons T1 to T4 |
+| 1 to 9 and others | switches and push buttons, see below |
+| K | keys of the inputs |
 | N, C | next test step, test all |
 | H | hint for the exercise |
 | Delete, X | remove or disable the selected wire |
@@ -49,6 +49,21 @@ a button down.
 | ? or F1 | help |
 
 The keys work as long as no text field has the focus.
+
+### Keys of the inputs
+
+Every switch and every push button has a key, shown small beside it and in its tooltip. The key flips a switch and holds
+a push button for as long as it is held. It works as well while the board is hidden.
+
+The keys suit the circuit when an example or a bench is opened: the inputs in use get 1 to 9 in their order, the reset
+button gets 0. With more than nine inputs a group such as S0 to S7 gets a row of its own: 1 to 8, then Shift+1 to
+Shift+8, then Shift with A S D F G H J K; single switches and buttons get a letter. Inputs that are not in use take
+what is left.
+
+To change a key, click it with the mouse and press the new one. **Keys** (tab *Run*, or the key K) lists all inputs; ✕ takes a key
+away, **Defaults** brings the first choice back. If the new key belongs to another input, the two change places. Keys with
+a fixed meaning, such as S for a single pulse, cannot be chosen. The keys are kept with the bench, in the export file and
+in links.
 
 ### Arranging boards
 

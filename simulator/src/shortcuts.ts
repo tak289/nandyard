@@ -28,6 +28,9 @@ export function keyName(key: string): string {
   return key.split(/(?<=.)\+(?=.)/).map((part) => (NAMES[part] ? tr(NAMES[part]) : SIGNS[part] || (part.length === 1 ? part.toUpperCase() : part))).join("+");
 }
 
+/** The name of an input's key where there is little room: "Shift+1" becomes "⇧1". */
+export const shortKey = (key: string): string => key.replace("Shift+", "⇧").toUpperCase();
+
 /**
  * The key of an event in a form that does not depend on the keyboard: digits and, for scripts other than Latin,
  * letters follow the place of the key. Returns "" for combinations that belong to browser or system.
@@ -42,6 +45,12 @@ export function keyOf(event: KeyboardEvent): string {
   return "Mod+" + (event.shiftKey && key.length === 1 ? "Shift+" : "") + key;
 }
 
+/** Like keyOf, but tells a letter with Shift from the same letter alone. The fixed keys treat both alike. */
+export function inputKeyOf(event: KeyboardEvent): string {
+  const key = keyOf(event);
+  return event.shiftKey && /^[a-z]$/.test(key) ? "Shift+" + key : key;
+}
+
 /** True if the element takes typed text, so that no key may be taken away from it. */
 function takesText(element: Element): boolean {
   if (element instanceof HTMLInputElement) return !["checkbox", "radio", "button", "file"].includes(element.type);
@@ -51,8 +60,11 @@ function takesText(element: Element): boolean {
 /** True while the focus was last moved by pointer. A button that was clicked must not react to the space bar again. */
 let byPointer = false;
 
-/** Lets the keys of the table work on this page. */
-export function installShortcuts(list: Shortcut[]): void {
+/**
+ * Lets the keys of the table work on this page.
+ * @param own keys that the user can choose; they are asked first and return true for a key that is theirs
+ */
+export function installShortcuts(list: Shortcut[], own: (key: string, event: KeyboardEvent) => boolean = () => false): void {
   const byKey = new Map(list.flatMap((shortcut) => shortcut.keys.map((key): [string, Shortcut] => [key, shortcut])));
   for (const { button, keys } of list) if (button) document.getElementById(button)?.setAttribute("aria-keyshortcuts", keys.map((key) => key.replace("Mod", "Control")).join(" "));
   window.addEventListener("pointerdown", () => { byPointer = true; }, true);
@@ -61,6 +73,7 @@ export function installShortcuts(list: Shortcut[]): void {
     if (event.defaultPrevented || event.isComposing || document.querySelector("dialog[open]")) return;
     const focused = document.activeElement;
     if (focused && takesText(focused)) return;
+    if (own(inputKeyOf(event), event)) return event.preventDefault();
     const key = keyOf(event), shortcut = byKey.get(key);
     if (!shortcut) return;
     if (focused instanceof HTMLElement && focused !== document.body && !key.startsWith("Mod+")) {

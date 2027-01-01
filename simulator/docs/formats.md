@@ -77,9 +77,12 @@ files can be read by every version.
 An export is a setup with `"format": "bitbench"`, `"version": 2` and two additions:
 
 - `editor`: `positions` (board to x, y), `wires` (`boards`, `color` and optionally `via` of each wire), `disabledWires`
-  (`index`, `boards`, `pins`, `color`), `inputs` (switch positions), `view`, `timing` (recorded pins),
+  (`index`, `boards`, `pins`, `color`), `inputs` (switch positions), `keys` (key of each input, see below), `view`, `timing` (recorded pins),
   `timingHidden`, `timingOpen`.
   `via` is the list of support points `[x, y]` in units of the bench; without it Nandyard lays the cable.
+  `keys` maps an input to its key: `{ "H.S0": "1", "H.T1": "Shift+1", "H.S1": "" }`. An input is a unit. A key is
+  one character, in lower case, or `Shift+` and a letter or digit; an empty text means no key. Inputs that are missing
+  get a free key, and so do those whose key has a fixed meaning.
 - `breadboard`: arrangement of the breadboards: `across` (number side by side), `order` (board numbers from 0,
   row by row) and `via` (support points of single wires relative to the board of their first hole; the key is
   `<from>><to>` as in the wiring list). Setups of the catalog may carry it as well.

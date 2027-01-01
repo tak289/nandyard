@@ -11,6 +11,8 @@ import { dropCorner, follow, moveCorner, movePiece } from "./cables";
 import { layCables, type LaneEnd } from "./lanes";
 import { drawPanel } from "./panel";
 import { roundedPath, simplify } from "./route";
+import { assignKeys, inputsOf, isKeyTable, usedInputs, type Input } from "./input-keys";
+import { shortKey } from "./shortcuts";
 import { BUS_LINES, GROUP_PAD, GROUP_W, HEADER, PITCH, UNIT_HEAD, UNIT_W, computeLayout, pinLabel, wirePairs } from "./layout";
 import { upgradeSetup } from "./legacy";
 import { deflate, fromBase64Url, inflate, toBase64Url } from "./packing";
@@ -44,7 +46,7 @@ export interface LoadOptions { keep?: boolean }
 const moduleDefs: Record<string, ModuleDef> = Object.create(null);
 let layouts: Record<string, Layout> = {};
 /** The circuit being edited. */
-export let current: Bench = { boards: [], wires: [], params: {}, meta: {} };
+export let current: Bench = { boards: [], wires: [], params: {}, meta: {}, keys: {} };
 export let view: View = { x: 30, y: 80, k: 0.6 };
 /** The last state reported by the engine. */
 export let state: EngineState | null = null;
@@ -87,6 +89,7 @@ export const onExport: ((editor: EditorData) => void)[] = [];
 export const ui = {
   info: (_ref: string): void => {},
   params: (_ref: string): void => {},
+  keys: (_id: string): void => {},
 };
 
 /** The pin name of a pin key "board|pin". */
@@ -142,6 +145,7 @@ export function moduleDef(module: string): ModuleDef { return layout(module).def
 
 /** Draws the whole bench from scratch: boards, wires, view and the current engine state. */
 export function draw(): void {
+  completeKeys();
   for (const id of ["l-bus", "l-boards", "l-wires", "l-pins"]) $(id).replaceChildren();
   pinElements.clear(); unitUpdaters.clear(); unitInfo.clear(); busBadges.clear(); busMarkers.clear(); busTracks = [];
   for (const b of current.boards) {
@@ -201,9 +205,20 @@ function drawFinishedBoard(b: Board, L: Layout, g: SVGElement): void {
     name: (ref) => b.ref + "." + ref,
     onState: (ref, update) => unitUpdaters.set(ref, update),
     badge: (ref, x, y) => busBadge(b.ref + "." + ref, x - 21, y, g, HEADER),
+    key: (ref, x, y, w = KEY_W) => keyBadge(b.ref + "." + ref, x - w / 2, y + HEADER, g, w),
     track: (line, element) => busTracks.push({ element, line }),
     hasParams: (unit) => !!unit.params && !NO_PARAM_DIALOG.includes(unit.model),
   });
+}
+
+/** Size of the small key beside an input. */
+const KEY_W = 24, KEY_H = 16;
+/** Draws the key of an input beside it. A tap on it opens the choice of another key. */
+function keyBadge(id: string, x: number, y: number, g: SVGElement, w = KEY_W): void {
+  const key = current.keys[id] || "";
+  const badge = el("g", { class: "key-badge screen-only" + (key ? "" : " none"), "data-act": "key", "data-ref": id }, g);
+  el("rect", { x, y, width: w, height: KEY_H, rx: 3 }, badge);
+  el("text", { x: x + w / 2, y: y + KEY_H / 2 + 4, "text-anchor": "middle", ...(w < KEY_W ? { class: "narrow" } : {}) }, badge, key ? shortKey(key) : "+");
 }
 
 /** Adds the bus badge of a unit; it stays invisible until the engine reports that the unit is connected to the data bus. */
@@ -262,6 +277,7 @@ function drawUnit(b: Board, unit: Unit, g: SVGElement): void {
     el("text", { class: "t14", x: x + UNIT_W - 13, y: y + 13, "text-anchor": "middle" }, g, "⚙");
   }
 
+  if (model === "SWITCH" || model === "SENSOR" || model === "BUTTON") keyBadge(ref, x + 66, midY - 8, g);
   if (model === "SWITCH" || model === "SENSOR") {
     const control = el("g", { class: "control", "data-act": "switch", "data-ref": ref }, g);
     el("rect", { class: "switch-track", x: x + 16, y: midY - 11, width: 46, height: 22, rx: 11 }, control);
@@ -275,8 +291,9 @@ function drawUnit(b: Board, unit: Unit, g: SVGElement): void {
     const led = el("circle", { class: "led", cx: x + 36, cy: midY, r: 8 }, g);
     unitUpdaters.set(ref, (u) => led.classList.toggle("on", !!(u && u.Y)));
   } else if (model === "ROTARY_ENCODER") {
-    smallButton(g, x + 14, midY - 12, 28, 24, "◀", "turn-", ref);
-    smallButton(g, x + 48, midY - 12, 28, 24, "▶", "turn+", ref);
+    smallButton(g, x + 14, midY - 21, 28, 24, "◀", "turn-", ref);
+    smallButton(g, x + 48, midY - 21, 28, 24, "▶", "turn+", ref);
+    keyBadge(ref + "-", x + 16, midY + 6, g); keyBadge(ref + "+", x + 50, midY + 6, g);
   } else if (model === "CONSTANT") {
     el("text", { class: "value", x: x + 30, y: midY + 4 }, g, tr("unit.fixed", String(unit.params ? unit.params.value : "")));
   } else if (model === "EMPTY") {
@@ -306,12 +323,14 @@ function drawUnit(b: Board, unit: Unit, g: SVGElement): void {
     const valueText = el("text", { class: "value", x: x + UNIT_W / 2 + 6, y: midY + 2, "text-anchor": "middle" }, g, "");
     smallButton(g, x + UNIT_W / 2 - 24, midY + 10, 28, 24, "−", "dac-", ref);
     smallButton(g, x + UNIT_W / 2 + 8, midY + 10, 28, 24, "+", "dac+", ref);
+    keyBadge(ref + "-", x + UNIT_W / 2 - 22, midY + 36, g); keyBadge(ref + "+", x + UNIT_W / 2 + 10, midY + 36, g);
     unitUpdaters.set(ref, (u) => { inputText.textContent = tr("unit.dacInput", u ? u.input ?? "" : ""); valueText.textContent = tr("unit.dacValue", u ? u.display || 0 : ""); });
   } else if (model === "BRIDGE") {
     // Outputs of the microcontroller are set by hand: released (high impedance), 0 or 1.
     const texts = unit.outputs.map((p, i) => {
       const bx = x + UNIT_W - 74, by = y + UNIT_HEAD + i * PITCH + 2;
       el("rect", { class: "knob control", x: bx, y: by, width: 24, height: 20, rx: 4, "data-act": "bridge", "data-ref": ref, "data-pin": p, "data-bit": i }, g);
+      keyBadge(ref + "." + p, bx - 27, by + 2, g);
       return el("text", { class: "value", x: bx + 12, y: by + 14, "text-anchor": "middle" }, g, "–");
     });
     unitUpdaters.set(ref, (u) => texts.forEach((t, i) => { const v = u && u.d ? u.d[i] : null; t.textContent = v === null || v === undefined ? "–" : String(v); }));
@@ -1135,12 +1154,20 @@ function flip(ref: string): void { putValue(ref, valueNow(ref, state?.units[ref]
  * @param target the element, whose data attributes carry the unit reference and further details
  */
 function tap(act: string, target: SVGElement): void {
-  const ref = target.dataset.ref || "", unit = state ? state.units[ref] : undefined;
+  const ref = target.dataset.ref || "";
   if (act === "pin") return tapPin(target.dataset.key || "");
   if (act === "wire") { const index = Number(target.dataset.index); selectedWire = selectedWire === index ? -1 : index; selectedPin = null; drawWires(); return applyState(); }
   if (act === "close") return removeBoard(ref);
   if (act === "hide") return setHidden(ref, true);
   if (act === "info") return ui.info(ref);
+  if (act === "params") return ui.params(ref);
+  if (act === "key") return ui.keys(ref);
+  operate(act, ref, target.dataset.pin, Number(target.dataset.bit));
+}
+
+/** Operates an input of a unit, by pointer or by key; the unit need not be in sight. */
+function operate(act: string, ref: string, pin = "", bit = 0): void {
+  const unit = state ? state.units[ref] : undefined;
   const now = (level: number | undefined): number => valueNow(ref, level), put = (value: number): void => putValue(ref, value);
   if (act === "switch") return flip(ref);
   // The rotary encoder has four positions; turning back is the same as three steps forward.
@@ -1148,10 +1175,9 @@ function tap(act: string, target: SVGElement): void {
   if (act === "dac+" || act === "dac-") return put(Math.max(0, Math.min(255, now(unit?.input) + (act === "dac+" ? 8 : -8))));
   if (act === "bridge") {
     // Cycle through released, 0 and 1.
-    const v = unit && unit.d ? unit.d[Number(target.dataset.bit)] : null;
-    return send({ t: "set", ref: ref + "." + target.dataset.pin, value: v === null || v === undefined ? 0 : v === 0 ? 1 : null });
+    const v = unit && unit.d ? unit.d[bit] : null;
+    return send({ t: "set", ref: ref + "." + pin, value: v === null || v === undefined ? 0 : v === 0 ? 1 : null });
   }
-  if (act === "params") return ui.params(ref);
 }
 
 // ---------------------------------------------------------------- pointer (mouse and finger)
@@ -1300,22 +1326,45 @@ svg.addEventListener("wheel", (e) => {
 
 // ---------------------------------------------------------------- operation by keyboard
 
-/** The switch or push button of a name such as "S0", on the first board that has one; boards that are shown come first. */
-function controlNamed(name: string, model: string): string | null {
-  const found = [...unitInfo].filter(([, unit]) => unit.model === model && unit.ref === name).map(([ref]) => ref);
-  return found.find((ref) => !board(ref.split(".")[0])?.hidden) ?? found[0] ?? null;
+/** All inputs of the bench, also those of hidden boards. */
+export const inputs = (): Input[] => inputsOf(current.boards, layout);
+/** Accepts the inputs on boards that are shown: only these get a key without being in use. */
+const isShown = (boards: Board[]) => (input: Input): boolean => !boards.find((b) => b.ref === input.unit.split(".")[0])?.hidden;
+/** Gives inputs that came onto the bench a key; all others keep theirs. */
+function completeKeys(chosen = current.keys): void {
+  const all = inputs(), { steps, programs, target, solution } = current.meta;
+  const used = usedInputs({ boards: [], wires: current.wires.map((w) => [w.a.pin, w.b.pin]), steps, programs, target, solution }, all);
+  current.keys = assignKeys(all, chosen, used, isShown(current.boards));
 }
-/** Flips the switch with the given name. */
-export function flipSwitch(name: string): void {
-  const ref = controlNamed(name, "SWITCH");
-  if (ref) flip(ref);
+/**
+ * Gives an input another key. If that key belongs to another input, the two change keys.
+ * @param key the key as inputKeyOf names it, or "" for none
+ */
+export function setInputKey(id: string, key: string): void {
+  const keys = current.keys, before = keys[id] || "";
+  if (before === key) return;
+  remember();
+  const other = key ? Object.keys(keys).find((name) => keys[name] === key) : undefined;
+  current.keys = { ...keys, ...(other ? { [other]: before } : {}), [id]: key };
+  draw(); save();
 }
-/** Presses the push button with the given name. Returns the function that lets it go, or null if there is no such button. */
-export function pressButton(name: string): (() => void) | null {
-  const ref = controlNamed(name, "BUTTON");
-  if (!ref) return null;
-  send({ t: "set", ref, value: 1 });
-  return () => send({ t: "set", ref, value: 0 });
+/** Gives all inputs the keys they would have had from the start. */
+export function resetInputKeys(): void { remember(); completeKeys({}); draw(); save(); }
+/**
+ * Operates the input that has this key.
+ * @returns null if no input has it; otherwise the function that lets a push button go, which does nothing for other inputs
+ */
+export function pressInputKey(key: string, repeated = false): (() => void) | null {
+  const id = key && Object.keys(current.keys).find((name) => current.keys[name] === key), input = id ? inputs().find((i) => i.id === id) : undefined;
+  if (!input) return null;
+  const ref = input.unit;
+  if (input.kind === "button") {
+    if (repeated) return () => { /* still held */ };
+    send({ t: "set", ref, value: 1 });
+    return () => send({ t: "set", ref, value: 0 });
+  }
+  if (!repeated || input.kind === "step") operate(input.act, ref, input.pin, input.bit);
+  return () => { /* nothing to let go */ };
 }
 /** Zooms around the middle of the free area. */
 export function zoom(factor: number): void {
@@ -1361,6 +1410,7 @@ export function exportBench(): Setup {
     ? [{ index, boards: [w.a.board, w.b.board] as [string, string], pins: [w.a.pin, w.b.pin] as [string, string], color: w.color, ...viaOf(w) }] : []));
   if (disabled.length) editor.disabledWires = disabled;
   // Always present, so that a bench on which everything is shown opens the same way.
+  if (Object.keys(current.keys).length) editor.keys = current.keys;
   editor.hidden = current.boards.filter((b) => b.hidden).map((b) => b.ref);
   for (const listener of onExport) listener(editor);
   return {
@@ -1391,7 +1441,7 @@ export async function importBench(data: Setup, options: LoadOptions = {}): Promi
   const problem = setupProblem(d);
   if (problem !== null) throw new Error(problem ? tr("import.badPin", problem) : tr("import.tooLarge"));
   await loadModules(d.boards.map((b) => String(b.module)));
-  const next: Bench = { boards: [], wires: [], params: JSON.parse(JSON.stringify(d.params || {})), meta: {} };
+  const next: Bench = { boards: [], wires: [], params: JSON.parse(JSON.stringify(d.params || {})), meta: {}, keys: {} };
   const { name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, target, breadboard } = d;
   next.meta = JSON.parse(JSON.stringify({ name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, target, breadboard }));
 
@@ -1439,6 +1489,10 @@ export async function importBench(data: Setup, options: LoadOptions = {}): Promi
     };
     next.wires.splice(Math.max(0, Math.min(next.wires.length, Number(w.index) || 0)), 0, wire);
   }
+
+  // Keys of the inputs: the stored ones, and for the others those that suit what the setup works with.
+  const all = inputsOf(next.boards, layout);
+  next.keys = assignKeys(all, isKeyTable(editor.keys) ? editor.keys as Record<string, string> : {}, usedInputs(d, all), isShown(next.boards));
 
   // Everything was readable: make it the current bench.
   const previous = current;

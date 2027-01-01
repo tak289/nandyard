@@ -11,7 +11,7 @@ const REST = 450, HOLD = 550;
 /** Distance to the element and to the edge of the window, in pixels. */
 const GAP = 8;
 
-export interface Tip { title?: string; text?: string; at: Element }
+export interface Tip { title?: string; text?: string; keys?: string[]; at: Element }
 /** Describes an element that has no title, or returns null. */
 type Describer = (target: Element) => Tip | null;
 
@@ -54,7 +54,7 @@ export function installTips(shortcuts: Shortcut[], describe: Describer = () => n
     box.replaceChildren();
     if (tip.title) html("strong", null, box, tip.title);
     if (tip.text) html("span", null, box, tip.text);
-    const shortcut = keyFor.get(tip.at.id);
+    const shortcut = tip.keys?.length ? { keys: tip.keys, text: "" } : keyFor.get(tip.at.id);
     if (shortcut) drawKeys(html("span", { class: "tip-keys" }, box), shortcut);
     if (tip.at.hasAttribute("title")) { taken = tip.at.getAttribute("title") as string; tip.at.removeAttribute("title"); tip.at.setAttribute("aria-describedby", "tip"); }
     // An open dialog covers everything that is not inside of it.
