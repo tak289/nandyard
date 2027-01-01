@@ -1,0 +1,24 @@
+@import "./keys.css";
+/* The help page: one readable column, with the contents beside it on a wide screen. */
+* { box-sizing: border-box; }
+html { font: 16px/1.5 system-ui, sans-serif; background: #23262c; color: #eee; scroll-padding-top: 70px; }
+body { margin: 0; }
+#bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; align-items: center; padding: 6px 12px; background: #15171b; border-bottom: 1px solid #3a3f48; }
+.brand { color: #fff; font-weight: 700; text-decoration: none; }
+.spacer { flex: 1; }
+select { font: inherit; color: #eee; background: #33373f; border: 1px solid #555; border-radius: 6px; padding: 5px 8px; min-height: 36px; }
+a { color: #8fc1ff; }
+a:focus-visible, select:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+#page { max-width: 1040px; margin: 0 auto; padding: 16px 16px 60px; }
+#contents { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-block-end: 8px; }
+main { min-width: 0; }
+section { padding-block: 6px 14px; border-block-end: 1px solid #3a3f48; }
+section:last-child { border: 0; }
+h1, h2 { font-size: 22px; line-height: 1.25; margin: 14px 0 8px; }
+li { margin-block-end: 8px; }
+ul, ol { padding-inline-start: 22px; }
+.note { color: #aab2bd; }
+@media (min-width: 900px) {
+  #page { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 32px; }
+  #contents { position: sticky; top: 76px; align-self: start; flex-direction: column; gap: 8px; }
+}

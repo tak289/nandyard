@@ -28,8 +28,9 @@ host it without asking; see [Licence](#licence).
 - Wires that can be disabled without removing them, and a wire list of all connections
 - Panes for timing diagram, test steps, wire list and breadboard view: resizable tabs beside and below the
   bench
-- A fixed 8-character code for every example, for short addresses, and an exercise mode that opens an example
-  without its wires
+- A fixed 8-character code for every example, for short addresses, and an exercise mode that
+  opens an example without its wires and gives hints for the next step
+- Play button in the top bar, keyboard operation, tooltips and a help page
 - Bench and timing diagram as vector graphics, also in a light version for print
 - Timing diagram for any inputs, outputs and pins, with reordering and hidden signals, as vector graphic
   and as data
@@ -158,7 +159,8 @@ Requirements: Node.js 22 or newer and Python 3.
     docs/             user guide, data formats, architecture; format-names.json lists all field names
     tests/            test_engine.py (engine), test_sim_live.py (engine session), breadboard.test.mjs (planner),
                       wokwi.test.mjs and test_wokwi_chips.py (export for Wokwi),
-                      untrusted.test.mjs (limits for links), legacy.test.mjs (files of early versions), e2e.mjs (browser),
+                      untrusted.test.mjs (limits for links), legacy.test.mjs (files of early versions),
+                      hint.test.mjs (hints for exercises), e2e.mjs (browser),
                       pages.mjs (browser, as on GitHub Pages)
     deploy/           Quadlet unit
 

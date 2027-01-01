@@ -50,6 +50,7 @@ test-node:
 	$(NODE_TEST) tests/wokwi.test.mjs
 	$(NODE_TEST) tests/untrusted.test.mjs
 	$(NODE_TEST) tests/legacy.test.mjs
+	$(NODE_TEST) tests/hint.test.mjs
 
 pyodide:
 	mkdir -p public/pyodide && cd public/pyodide && npm pack pyodide@$(PYODIDE_VERSION) >/dev/null \

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0
+
+- Play button in the top bar, left of the code field: starts and stops the clock from every tab
+- Keyboard: space starts and stops, S makes a step, the digits operate the switches, and there are keys for reset,
+  speed, tests, wires, undo, zoom and the lists
+- Help page `help.html` in all languages; the help dialog shows the first steps and the keys
+- Tooltips for buttons, pins, wires and parts, with the key that belongs to them, by mouse, keyboard and touch
+- Exercises: **Hint** marks a pin for the next wire, then the whole connection, and a wire that does not belong to
+  the solution
+- The link of a shared exercise carries the solution for the hints
+
 ## 1.2.0
 
 - Breadboard view: **Wokwi** saves the build as a project for the Wokwi simulator, with breadboards, wires and a

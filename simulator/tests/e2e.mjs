@@ -509,6 +509,57 @@ await js("panes.show('breadboard', false)");
   await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
 }
 
+// Play button in the top bar, keyboard, tooltips, hints, help page
+{
+  const key = async (...keys) => { for (const k of keys) await page.keyboard.press(k); await idle(); };
+  const playing = () => js("[document.getElementById('b-play').getAttribute('aria-pressed'), document.getElementById('b-clock').classList.contains('active')]");
+  await js("(async () => { document.activeElement?.blur(); await bench.loadFresh(bench.EMPTY_BENCH); })()"); await idle();
+  check("the play button stands left of the code field", await js("(() => { const a = document.getElementById('b-play').getBoundingClientRect(), b = document.getElementById('id-box').getBoundingClientRect(); return a.width > 0 && a.right <= b.left && Math.abs(a.top - b.top) < 20; })()"), true);
+  const before = await playing();
+  await tap("#b-play"); await idle();
+  const on = await playing();
+  await key("Space");
+  check("play button starts, space stops", [before[0], on[0], (await playing())[0]], ["false", "true", "false"]);
+  await key("3");
+  check("a digit operates the switch", await js("state.units['H.S3'].Y"), 1);
+  await key("3");
+  await js("document.getElementById('id-field').focus()"); await page.keyboard.press("3"); await page.keyboard.press("Space"); await idle();
+  check("keys typed into a field do not operate the bench", [await js("state.units['H.S3'].Y"), (await playing())[0]], [0, "false"]);
+  await js("(() => { const f = document.getElementById('id-field'); f.value = ''; f.blur(); })()");
+  await js("document.getElementById('b-play').focus({ focusVisible: true })"); await sleep(600);
+  check("the tooltip names the button and its key", await js("(() => { const t = document.getElementById('tip'); return [!!t && !t.hidden, t?.querySelectorAll('kbd').length > 0]; })()"), [true, true]);
+  await js("document.activeElement.blur()");
+  await key("?");
+  check("the question mark opens the help with the table of keys", await js("[document.getElementById('d-help').open, document.querySelectorAll('#d-help-keys tr').length > 15]"), [true, true]);
+  await js("document.getElementById('d-help').close()");
+
+  // An exercise is solved by following nothing but the hints
+  await page.goto("about:blank"); await page.goto(url + "#" + code + "/task");
+  await page.waitForFunction("window.bitbench && bitbench.ready && bitbench.current.meta.task === true && bitbench.pending === 0", { timeout: 90000 });
+  check("an exercise offers hints", await js("!document.getElementById('b-hint').hidden"), true);
+  await key("h");
+  check("the first hint highlights one pin", await js("[document.querySelectorAll('.pin.hint').length, !document.getElementById('hint-box').hidden, document.getElementById('hint-text').textContent.length > 10]"), [1, true, true]);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/hint1.png" });
+  await key("h");
+  check("the second hint shows the whole connection", await js("[document.querySelectorAll('.pin.hint').length, document.querySelectorAll('.hint-line').length]"), [2, 1]);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/hint2.png" });
+  for (let n = 0; n < 40; n++) {
+    await key("h");
+    const pins = await js("hint.pins()");
+    if (pins.length !== 2) { if (!pins.length) break; continue; }
+    for (const p of pins) await tap(`[data-key$="|${p}"]`);
+    await idle();
+  }
+  await js("tests.runAll()"); await idle();
+  check("following the hints solves the exercise", await js("[current.wires.length > 0, tests.results.length > 0, tests.results.every((r) => !r.error && r.checks.every((c) => c.ok))]"), [true, true, true]);
+  const help = await browser.newPage();
+  await help.goto(new URL("help.html", url).href);
+  await help.waitForFunction("document.querySelectorAll('.keys tr').length > 20");
+  check("the help page has its sections, tables of keys and no raw keys", await help.evaluate("[document.querySelectorAll('h2').length > 4, /\\b(help|key|toolbar)\\.[a-z]/.test(document.body.textContent)]"), [true, false]);
+  await help.close();
+  await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+}
+
 // Importing an unknown module asks on purpose for a file that does not exist
 const expected404 = problems.some((m) => m.includes("modules/doesnotexist.json"));
 check("no errors in the browser console", problems.filter((m) => !m.includes("doesnotexist") && !(expected404 && m.includes("status of 404"))), []);

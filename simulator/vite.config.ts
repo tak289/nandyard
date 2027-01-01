@@ -17,7 +17,8 @@ const contentSecurityPolicy = (): Plugin => ({
 export default defineConfig({
   base: "./",
   plugins: [contentSecurityPolicy()],
-  build: { outDir: "dist", target: "es2022", sourcemap: true },
+  // Two pages: the workbench and the help.
+  build: { outDir: "dist", target: "es2022", sourcemap: true, rollupOptions: { input: { index: "index.html", help: "help.html" } } },
   worker: { format: "es" },
   server: { port: 8090 },
   preview: { port: 8090 },

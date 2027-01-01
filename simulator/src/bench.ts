@@ -243,7 +243,7 @@ function drawUnit(b: Board, unit: Unit, g: SVGElement): void {
   unitInfo.set(ref, unit);
   const x = unit.x, y = unit.y, midY = y + UNIT_HEAD + (unit.h - UNIT_HEAD - 4) / 2;
   const model = unit.model;
-  el("rect", { class: "unit", x, y, width: UNIT_W, height: unit.h, rx: 4 }, g);
+  el("rect", { class: "unit", x, y, width: UNIT_W, height: unit.h, rx: 4, "data-tip-unit": ref }, g);
   const isChip = !NOT_A_CHIP.includes(model);
   el("text", { class: "unit-ref", x: x + UNIT_W / 2, y: y + 12, "text-anchor": "middle" }, g, unit.ref + (isChip ? " · " + model : ""));
   busBadge(ref, x, y, g);
@@ -593,6 +593,7 @@ function drawWires(): void {
     wireElements.push(el("path", { class: "wire" + (i === selectedWire ? " selected" : "") + (wire.disabled ? " disabled" : ""), d, stroke: wire.color }, wireLayer));
     el("path", { class: "wire-hit", d, "data-act": "wire", "data-index": i }, wireLayer);
   });
+  drawHint(wireLayer as unknown as SVGElement);
   drawHandles(wireLayer as unknown as SVGElement);
   $<HTMLButtonElement>("b-wire-remove").disabled = selectedWire < 0;
   $<HTMLButtonElement>("b-wire-reset").disabled = !(selectedWire >= 0 && current.wires[selectedWire].via);
@@ -601,6 +602,44 @@ function drawWires(): void {
   toggle.disabled = selectedWire < 0;
   toggle.textContent = tr(selectedWire >= 0 && current.wires[selectedWire].disabled ? "toolbar.enableWire" : "toolbar.disableWire");
   for (const listener of onWires) listener();
+}
+
+// ---------------------------------------------------------------- hints
+
+/** Pins (keys "board|pin") and the wire that a hint highlights. */
+let hintKeys: string[] = [], hintWire = -1;
+
+/**
+ * Highlights pins and a wire for a hint and moves the picture if they are out of sight.
+ * @param pins one pin, or two that belong together; a bus pin is shown on the board of the other one
+ * @param wire index of a wire, -1 for none
+ */
+export function showHint(pins: string[], wire = -1): void {
+  if (!pins.length && !hintKeys.length && wire < 0 && hintWire < 0) return;
+  const home = pins.find((pin) => !pin.startsWith("BUS."))?.split(".")[0] ?? current.boards[0]?.ref;
+  hintKeys = pins.map((pin) => (pin.startsWith("BUS.") ? home : pin.split(".")[0]) + "|" + pin);
+  hintWire = wire;
+  const points = hintKeys.map((key) => position(wireEnd(key))).filter((p): p is Point => !!p);
+  if (points.length) bringIntoView(points);
+  drawWires(); applyState();
+}
+
+/** Draws the connection that a hint suggests. */
+function drawHint(layer: SVGElement): void {
+  if (hintKeys.length !== 2 || hintWire >= 0) return;
+  const [a, b] = hintKeys.map((key) => position(wireEnd(key)));
+  if (a && b) el("path", { class: "hint-line screen-only", d: wirePath(a, b) }, layer);
+}
+
+/** Moves the picture, and makes it smaller if need be, so that all points lie in the free area. */
+function bringIntoView(points: Point[]): void {
+  const area = freeArea(), EDGE = 50;
+  const inside = points.every((p) => { const x = p.x * view.k + view.x, y = p.y * view.k + view.y; return x > area.x + EDGE && x < area.x + area.w - EDGE && y > area.y + EDGE && y < area.y + area.h - EDGE; });
+  if (inside) return;
+  const xs = points.map((p) => p.x), ys = points.map((p) => p.y), x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys);
+  const k = Math.max(0.1, Math.min(view.k, (area.w - 2 * EDGE) / Math.max(1, x2 - x1), (area.h - 2 * EDGE) / Math.max(1, y2 - y1)));
+  view = { k, x: area.x + area.w / 2 - ((x1 + x2) / 2) * k, y: area.y + area.h / 2 - ((y1 + y2) / 2) * k };
+  applyView();
 }
 
 /** Applies pan and zoom to the drawing. */
@@ -647,11 +686,13 @@ export function applyState(): void {
     circle.classList.toggle("selected", key === selectedPin);
     circle.classList.toggle("same-net", selectedNet !== undefined && nets[pin] === selectedNet && key !== selectedPin);
     circle.classList.toggle("conflict", fighting.has(pin));
+    circle.classList.toggle("hint", hintKeys.includes(key));
   }
   current.wires.forEach((wire, i) => {
     const element = wireElements[i];
     if (!element) return;
     element.classList.toggle("high", !wire.disabled && !!(s && s.levels[wire.a.pin]));
+    element.classList.toggle("hint", i === hintWire);
     element.classList.toggle("same-net", !wire.disabled && selectedNet !== undefined && nets[wire.a.pin] === selectedNet);
   });
   for (const [ref, update] of unitUpdaters) update(s ? s.units[ref] : undefined);
@@ -999,7 +1040,8 @@ export function selectWire(index: number): void {
 }
 export const selectedWireIndex = (): number => selectedWire;
 
-function clearSelection(): void { selectedPin = null; selectedWire = -1; drawWires(); applyState(); }
+/** Nothing is selected any more. */
+export function clearSelection(): void { selectedPin = null; selectedWire = -1; drawWires(); applyState(); }
 
 /**
  * Handles a tap on something with a data-act attribute.
@@ -1170,16 +1212,34 @@ svg.addEventListener("wheel", (e) => {
   view = { k, x: e.clientX - ((e.clientX - view.x) * k) / view.k, y: e.clientY - ((e.clientY - view.y) * k) / view.k };
   applyView();
 }, { passive: false });
-window.addEventListener("keydown", (e) => {
-  // Keys belong to the bench only while no text field or dialog has the focus.
-  const tag = e.target instanceof Element ? e.target.tagName : "";
-  if (tag === "TEXTAREA" || tag === "INPUT" || document.querySelector("dialog[open]")) return;
-  if (e.key === "Delete" || e.key === "Backspace") removeWire();
-  if (e.key === "Escape") clearSelection();
-  const modifier = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
-  if (modifier && key === "z") { e.preventDefault(); void (e.shiftKey ? redo() : undo()); }
-  if (modifier && key === "y") { e.preventDefault(); void redo(); }
-});
+
+// ---------------------------------------------------------------- operation by keyboard
+
+/** The switch or push button of a name such as "S0", on the first board that has one. */
+function controlNamed(name: string, model: string): string | null {
+  for (const [ref, unit] of unitInfo) if (unit.model === model && unit.ref === name) return ref;
+  return null;
+}
+/** Flips the switch with the given name. */
+export function flipSwitch(name: string): void {
+  const ref = controlNamed(name, "SWITCH"), element = ref && document.querySelector<SVGElement>(`[data-act="switch"][data-ref="${ref}"]`);
+  if (element) tap("switch", element);
+}
+/** Presses the push button with the given name. Returns the function that lets it go, or null if there is no such button. */
+export function pressButton(name: string): (() => void) | null {
+  const ref = controlNamed(name, "BUTTON");
+  if (!ref) return null;
+  send({ t: "set", ref, value: 1 });
+  return () => send({ t: "set", ref, value: 0 });
+}
+/** Zooms around the middle of the free area. */
+export function zoom(factor: number): void {
+  const area = freeArea(), x = area.x + area.w / 2, y = area.y + area.h / 2, k = Math.max(0.1, Math.min(3, view.k * factor));
+  view = { k, x: x - ((x - view.x) * k) / view.k, y: y - ((y - view.y) * k) / view.k };
+  applyView();
+}
+/** Shifts the picture of the bench, in pixels. */
+export function pan(dx: number, dy: number): void { view = { ...view, x: view.x + dx, y: view.y + dy }; applyView(); }
 
 // ---------------------------------------------------------------- export, import, saving
 
@@ -1245,8 +1305,8 @@ export async function importBench(data: Setup, options: LoadOptions = {}): Promi
   if (problem !== null) throw new Error(problem ? tr("import.badPin", problem) : tr("import.tooLarge"));
   await loadModules(d.boards.map((b) => String(b.module)));
   const next: Bench = { boards: [], wires: [], params: JSON.parse(JSON.stringify(d.params || {})), meta: {} };
-  const { name, title, folder, sources, programs, steps, clock, code, task, checkpoints, savepoints, layout: grid, target, breadboard } = d;
-  next.meta = JSON.parse(JSON.stringify({ name, title, folder, sources, programs, steps, clock, code, task, checkpoints, savepoints, layout: grid, target, breadboard }));
+  const { name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, target, breadboard } = d;
+  next.meta = JSON.parse(JSON.stringify({ name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, target, breadboard }));
 
   // Boards: at their stored positions, otherwise side by side.
   let x = 0;
@@ -1405,8 +1465,9 @@ export async function importFile(file: File): Promise<void> {
 export async function createLink(asTask = false, at?: Savepoint): Promise<string> {
   const data = exportBench();
   if (data.editor) delete data.editor.view;
-  // An exercise carries boards, test steps and the target table, but no wires: the wiring is the task.
-  if (asTask) { data.wires = []; data.task = true; if (data.editor) { data.editor.wires = []; delete data.editor.disabledWires; } }
+  // An exercise carries boards, test steps and the target table, but no wires on the bench: the wiring is the task.
+  // The hints need the solution, so it travels along in a part of its own.
+  if (asTask) { if (data.wires?.length) data.solution = data.wires; data.wires = []; data.task = true; if (data.editor) { data.editor.wires = []; delete data.editor.disabledWires; } }
   // Saved states can be large; a link carries the circuit only.
   delete data.savepoints;
   // ... except for a link to one state.

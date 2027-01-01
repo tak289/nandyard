@@ -1,3 +1,4 @@
+@import "./keys.css";
 * { box-sizing: border-box; }
 :root { --top: 48px; --right: 0px; --bottom: 0px; --dock-right: 0px; --footer: 34px; }
 html, body { margin: 0; height: 100%; overflow: hidden; font: 15px/1.3 system-ui, sans-serif; background: #23262c; color: #eee;
@@ -7,6 +8,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; font: 15px/1.3 system-ui
 #tabs { display: flex; flex-wrap: wrap; gap: 2px; align-items: flex-end; padding: 4px 10px 0; border-bottom: 1px solid #3a3f48; }
 #tabs .spacer { flex: 1; }
 #tabs > button:not(.tab) { min-height: 30px; padding: 3px 9px; margin-block-end: 4px; margin-inline-start: 4px; }
+#b-play { min-width: 46px; line-height: 0; }
+#b-play svg { width: 16px; height: 16px; fill: #a6ff7a; }
+#b-play .pause, #b-play.on .play { display: none; }
+#b-play.on .pause { display: inline; fill: #fff; }
+#b-hint { border-color: #35c9e8; }
 #id-box { display: inline-flex; margin-block-end: 4px; }
 #id-field { font: 14px ui-monospace, monospace; width: 11.5em; min-height: 30px; padding: 3px 8px; color: #fff; background: #0f1114; border: 1px solid #555; border-radius: 6px 0 0 6px; text-align: center; direction: ltr; }
 #id-copy { min-height: 30px; padding: 3px 9px; border-radius: 0 6px 6px 0; border-inline-start: 0; }
@@ -42,6 +48,15 @@ button.on { background: #2f7d4f; border-color: #54c684; }
 #bench { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; background: #2b2f36; }
 #status { position: fixed; left: 0; right: 0; bottom: 0; padding: 7px 12px; background: #15171b; border-top: 1px solid #000; z-index: 5; min-height: 34px; }
 #status.warn { background: #7a1d1d; }
+
+/* Hint for an exercise: text at the top, the parts it speaks of are highlighted on the bench */
+#hint-box { position: fixed; top: calc(var(--top) + 10px); right: calc(var(--right) + 10px); z-index: 4; display: flex; gap: 8px; align-items: flex-start; max-width: min(360px, calc(100vw - 20px)); padding: 9px 8px 9px 13px; background: #0e2b33; border: 1px solid #35c9e8; border-radius: 8px; box-shadow: 0 4px 14px #0008; }
+#hint-text { flex: 1; overflow-wrap: anywhere; }
+#hint-close { min-height: 28px; padding: 1px 8px; background: none; border: 0; }
+.pin.hint { stroke: #35e0ff; stroke-width: 6; r: 11px; animation: hint 1.1s ease-in-out infinite; }
+.wire.hint, .angled .wire.hint, body.levels .wire.hint { stroke: #35e0ff; stroke-width: 8; opacity: 1; stroke-dasharray: 14 8; }
+.hint-line { fill: none; stroke: #35e0ff; stroke-width: 4; stroke-dasharray: 3 11; stroke-linecap: round; pointer-events: none; }
+@keyframes hint { 50% { stroke-width: 13; stroke-opacity: .55; } }
 
 /* Panes */
 .pane-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
@@ -91,7 +106,9 @@ dialog { background: #1c1f24; color: #eee; border: 1px solid #555; border-radius
 dialog::backdrop { background: rgba(0,0,0,.55); }
 dialog h2 { margin: 0 0 10px; font-size: 18px; }
 #d-list-content, #d-info-content, #d-help-content { overflow: auto; max-height: 64vh; margin-bottom: 10px; }
+#d-help-content h3 { margin: 14px 0 4px; font-size: 15px; }
 #d-help-content li { margin-bottom: 5px; }
+#d-help-content:focus-visible { outline: none; }
 .entry { display: block; width: 100%; text-align: start; margin: 0 0 6px; padding: 9px 12px; }
 .entry small { display: block; color: #aab; margin-top: 2px; }
 .level-heading { margin: 12px 0 6px; color: #9ab; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
@@ -181,7 +198,7 @@ text.panel-chip { font-size: 9px; fill: #b9bdc6; pointer-events: none; }
 .display-field { fill: #111; stroke: #555; }
 text.hex { font: 22px ui-monospace, monospace; fill: #ff4d3d; }
 text.value { font: 12px ui-monospace, monospace; }
-@media (prefers-reduced-motion: reduce) { .pin.conflict { animation: none; fill: #ff2d2d; } }
+@media (prefers-reduced-motion: reduce) { .pin.hint { animation: none; stroke-width: 9; } .pin.conflict { animation: none; fill: #ff2d2d; } }
 .flag { width: 24px; height: 16px; border-radius: 2px; vertical-align: middle; box-shadow: 0 0 0 1px #0008; }
 button.flag-only { padding: 6px 8px; line-height: 0; }
 a.link-button { display: inline-flex; align-items: center; min-height: 30px; padding: 3px 9px; margin-block-end: 4px; margin-inline-start: 4px; color: #eee; background: #33373f;

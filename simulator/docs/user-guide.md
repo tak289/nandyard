@@ -18,7 +18,37 @@ The bench shows the main board and any modules you add, side by side, joined by 
 
 The toolbar has four tabs. *Circuit* holds modules, examples, wires and the arrangement, *Run* the clock,
 single steps, tests, timing diagram and truth table, *View* the levels, the breadboard view and pictures,
-*File* export, import and sharing. Undo, redo, language and help are always at the top right.
+*File* export, import and sharing. The play button, the code field, undo, redo, language and help are always at
+the top right.
+
+**▶** to the left of the code field starts the clock and stops it again, whichever tab is open. It does the same as
+**▶ Clock** in the tab *Run*.
+
+### Help, tooltips and keyboard
+
+**?** opens the first steps and the list of keys; from there a button leads to the help page `help.html`, which
+describes every part of the page in the language chosen. Rest the mouse on a button, a pin, a wire or a part, or
+reach a button with the Tab key, and a tooltip says what it is and which key belongs to it. On a touchscreen, hold
+a button down.
+
+| Key | Effect |
+|---|---|
+| Space | start or stop the clock |
+| S, R | one pulse, reset |
+| `,` and `.` | slower, faster |
+| 0 to 7 | switches S0 to S7 of the main board |
+| Shift+1 to Shift+4 | hold buttons T1 to T4 |
+| N, C | next test step, test all |
+| H | hint for the exercise |
+| Delete, X | remove or disable the selected wire |
+| Esc | drop the selection and the hint |
+| Ctrl+Z, Ctrl+Y | undo, redo |
+| M, E | add a module, load an example |
+| L, F | levels, show all |
+| `+`, `-`, arrow keys | zoom and move the bench |
+| ? or F1 | help |
+
+The keys work as long as no text field has the focus.
 
 ### Arranging boards
 
@@ -56,7 +86,7 @@ kept in the export file and in links, and follow their board when it is moved.
 ## Operating a circuit
 
 - Tap switches and hold buttons on the boards.
-- **▶ Clock** runs the clock at the chosen rate (0.25 Hz to 50 Hz), **Step** gives one pulse, **Reset** clears
+- **▶** in the top bar, the space bar or **▶ Clock** runs the clock at the chosen rate (0.25 Hz to 50 Hz), **Step** gives one pulse, **Reset** clears
   flip-flops, counters and memory while switches keep their position.
 - The gear on a part opens its settings, if it has any.
 - The status line reports problems: two outputs driving against each other (the pins blink) and circuits
@@ -122,6 +152,16 @@ then creates a link that opens the same bench without wires; the pane shows the 
 Whoever solves it wires a circuit and chooses **Determine**: Nandyard says whether the circuit has the target
 table, or how many rows match, and marks the levels that differ. The same switches and LEDs as in the target
 have to be used.
+
+### Hints
+
+While an exercise is open, **Hint** stands in the top bar. The first press marks a pin that the next wire starts
+from, the second shows both pins and the connection between them. A wire that does not belong to the solution is
+marked first. Gates of the same kind may be exchanged, and so may the inputs of a gate: the hints follow the gates
+that you chose. A circuit that passes all test steps in another way than the solution counts as solved.
+
+For its hints the link of a shared exercise carries the solution. It is not shown, but whoever unpacks the link can
+read it. Links made before version 1.3.0 have none and offer no help beyond the test.
 
 ## From formula to circuit
 

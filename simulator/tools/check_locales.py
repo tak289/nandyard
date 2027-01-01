@@ -22,7 +22,7 @@ def used_keys(known):
         text = f.read_text(encoding="utf8")
         keys.update(re.findall(r'\btr\("([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)"[,)]', text))
         keys.update(k for k in re.findall(r'"([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)"', text) if k in known)
-    for page in ("index.html",):
+    for page in ("index.html", "help.html"):
         html = (ROOT / page).read_text(encoding="utf8")
         keys.update(re.findall(r'data-i18n(?:-html|-title|-aria-label)?="([^"]+)"', html))
     keys.update("level." + s for s in ("basic", "simple", "intermediate", "advanced"))

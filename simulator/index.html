@@ -16,18 +16,20 @@
     <button class="tab" role="tab" data-tab="view" data-i18n="tab.view"></button>
     <button class="tab" role="tab" data-tab="file" data-i18n="file.title"></button>
     <span class="spacer"></span>
+    <button id="b-hint" data-i18n="hint.button" data-i18n-title="hint.buttonHint" hidden></button>
+    <button id="b-play" data-i18n-title="toolbar.clockHint" data-i18n-aria-label="toolbar.clockHint" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="play" d="M4 2l10 6-10 6z"/><path class="pause" d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button>
     <span id="id-box"><input id="id-field" type="text" size="15" maxlength="80" spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="ABCD-WXYZ-HJKL" data-i18n-title="id.hint" data-i18n-aria-label="id.hint">
     <button id="id-copy" data-i18n-title="id.copy" data-i18n-aria-label="id.copy" disabled>⧉</button></span>
     <button id="b-undo" data-i18n-title="toolbar.undoHint" data-i18n-aria-label="toolbar.undo" disabled>↶</button>
     <button id="b-redo" data-i18n-title="toolbar.redoHint" data-i18n-aria-label="toolbar.redo" disabled>↷</button>
-    <button id="b-language" class="flag-only" data-i18n-aria-label="language.title"></button>
-    <button id="b-help" data-i18n-aria-label="toolbar.help">?</button>
+    <button id="b-language" class="flag-only" data-i18n-title="language.title" data-i18n-aria-label="language.title"></button>
+    <button id="b-help" data-i18n-title="toolbar.help" data-i18n-aria-label="toolbar.help">?</button>
   </div>
   <div class="group" data-group="circuit" role="tabpanel">
-    <button id="b-module" data-i18n="toolbar.addModule"></button>
-    <button id="b-examples" data-i18n="toolbar.examples"></button>
+    <button id="b-module" data-i18n-title="modules.title" data-i18n="toolbar.addModule"></button>
+    <button id="b-examples" data-i18n-title="examples.title" data-i18n="toolbar.examples"></button>
     <span class="separator"></span>
-    <button id="b-wire-remove" disabled data-i18n="toolbar.removeWire"></button>
+    <button id="b-wire-remove" disabled data-i18n-title="toolbar.removeWireHint" data-i18n="toolbar.removeWire"></button>
     <button id="b-wire-disable" disabled data-i18n-title="toolbar.disableWireHint"></button>
     <button id="b-wire-reset" disabled data-i18n-title="toolbar.resetCableHint" data-i18n="toolbar.resetCable"></button>
     <button id="b-wirelist" data-i18n-title="toolbar.wireListHint" data-i18n="toolbar.wireList"></button>
@@ -78,13 +80,15 @@
   <g id="world"><g id="l-bus"></g><g id="l-boards"></g><g id="l-wires"></g><g id="l-pins"></g></g>
 </svg>
 
+<div id="hint-box" role="status" hidden><span id="hint-text"></span><button id="hint-close" data-i18n-title="dialog.close" data-i18n-aria-label="dialog.close">✕</button></div>
+
 <aside id="p-tests" hidden>
   <div class="pane-head"><strong id="tests-title"></strong></div>
   <div class="buttons">
     <button id="tests-all" data-i18n-title="test.runAllHint" data-i18n="test.runAll"></button>
     <button id="tests-next" data-i18n-title="test.nextHint" data-i18n="test.next"></button>
     <button id="tests-restart" data-i18n-title="test.restartHint" data-i18n="test.restart"></button>
-    <button id="tests-edit" data-i18n="test.editButton"></button>
+    <button id="tests-edit" data-i18n-title="test.edit" data-i18n="test.editButton"></button>
   </div>
   <div id="tests-head"></div>
   <p id="tests-summary" class="small"></p>
@@ -153,20 +157,17 @@
   <h2>Nandyard</h2>
   <div id="d-help-content">
     <p data-i18n="help.intro"></p>
-    <ul>
-      <li data-i18n-html="help.wires"></li>
-      <li data-i18n-html="help.removeWire"></li>
-      <li data-i18n-html="help.trace"></li>
-      <li data-i18n-html="help.bus"></li>
-      <li data-i18n-html="help.operate"></li>
-      <li data-i18n-html="help.bench"></li>
-      <li data-i18n-html="help.levels"></li>
-      <li data-i18n-html="help.timing"></li>
-      <li data-i18n-html="help.test"></li>
-      <li data-i18n-html="help.save"></li>
-      <li data-i18n-html="help.file"></li>
-      <li data-i18n-html="help.errors"></li>
-    </ul>
+    <ol>
+      <li data-i18n-html="help.start1"></li>
+      <li data-i18n="help.start2"></li>
+      <li data-i18n="help.start3"></li>
+      <li data-i18n-html="help.start4"></li>
+    </ol>
+    <p><a id="d-help-page" class="link-button" href="./help.html" target="_blank" data-i18n="help.open"></a></p>
+    <p data-i18n="help.tips"></p>
+    <h3 data-i18n="help.keysTitle"></h3>
+    <table id="d-help-keys" class="keys"></table>
+    <p class="small" data-i18n="help.keysNote"></p>
     <p class="small"><span data-i18n="help.privacy"></span> <span id="d-help-version"></span></p>
     <p class="small" id="d-help-links"></p>
   </div>

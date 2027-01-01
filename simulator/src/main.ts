@@ -18,6 +18,11 @@ import { showTab } from "./ribbon";
 import * as vector from "./vector";
 import { breadboard } from "./breadboard";
 import { VERSION, openCode } from "./dialogs";
+import { hint } from "./hint";
+import { benchShortcuts } from "./bench-keys";
+import { installShortcuts } from "./shortcuts";
+import { installTips } from "./tips";
+import { describePart } from "./bench-tips";
 
 const mainLog = log.logger("main");
 
@@ -30,12 +35,14 @@ function updateClock(): void {
   clearInterval(clockTimer);
   $("b-clock").classList.toggle("on", clockRunning);
   $("b-clock").textContent = tr(clockRunning ? "clock.pause" : "clock.run");
+  $("b-play").classList.toggle("on", clockRunning);
+  $("b-play").setAttribute("aria-pressed", String(clockRunning));
   // One command is half a period, so a speed of f hertz needs a command every 500/f milliseconds.
   // A beat is skipped while the engine is busy, so that commands never pile up.
   if (clockRunning) clockTimer = window.setInterval(() => { if (!bench.engineBusy()) bench.send({ t: "clock" }); }, 500 / Number($<HTMLSelectElement>("s-speed").value));
 }
 function setClock(running: boolean): void { clockRunning = running; updateClock(); }
-$("b-clock").onclick = () => setClock(!clockRunning);
+$("b-clock").onclick = $("b-play").onclick = () => setClock(!clockRunning);
 $("s-speed").onchange = updateClock;
 $("b-step").onclick = () => { bench.send({ t: "clock" }); bench.send({ t: "clock" }); };
 $("b-restart").onclick = () => bench.send({ t: "restart" });
@@ -56,6 +63,29 @@ $("b-arrange").onclick = bench.autoArrange;
 $("b-undo").onclick = () => { void bench.undo(); };
 $("b-redo").onclick = () => { void bench.redo(); };
 $("b-levels").onclick = () => { const on = document.body.classList.toggle("levels"); $("b-levels").classList.toggle("on", on); };
+
+// ---------------------------------------------------------------- keyboard and tooltips
+
+/** Push buttons held by keyboard: key -> function that lets the button go. */
+const held = new Map<string, () => void>();
+const release = (code: string): void => { held.get(code)?.(); held.delete(code); };
+window.addEventListener("keyup", (e) => release(e.code));
+window.addEventListener("blur", () => { for (const code of [...held.keys()]) release(code); });
+
+const shortcuts = benchShortcuts({
+  speed(change) {
+    const select = $<HTMLSelectElement>("s-speed");
+    select.selectedIndex = Math.max(0, Math.min(select.options.length - 1, select.selectedIndex + change));
+    updateClock();
+    bench.notify(select.options[select.selectedIndex].text);
+  },
+  flip: (digit) => bench.flipSwitch("S" + digit),
+  hold(digit, code) { const letGo = held.has(code) ? null : bench.pressButton("T" + digit); if (letGo) held.set(code, letGo); },
+  zoom: bench.zoom, pan: bench.pan,
+  clearSelection() { bench.clearSelection(); hint.clear(); },
+});
+installShortcuts(shortcuts);
+installTips(shortcuts, describePart);
 
 // ---------------------------------------------------------------- language
 
@@ -148,7 +178,7 @@ window.addEventListener("hashchange", () => {
 // The former name of the application stays available, scripts may use it.
 declare global { interface Window { nandyard: unknown; bitbench: unknown } }
 window.nandyard = window.bitbench = {
-  bench, tests, timing, api, panes, breadboard, vector, log, setClock, truth, showTab, formula, states, dom,
+  bench, tests, timing, api, panes, breadboard, vector, log, setClock, hint, truth, showTab, formula, states, dom,
   get current() { return bench.current; }, get state() { return bench.state; }, get ready() { return bench.ready; },
   get pending() { return bench.pendingCommands(); },
 };

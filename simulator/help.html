@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15171b">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Nandyard</title>
+</head>
+<body>
+<header id="bar">
+  <a class="brand" href="./index.html">Nandyard</a>
+  <strong data-i18n="toolbar.help"></strong>
+  <span class="spacer"></span>
+  <select id="language" data-i18n-aria-label="language.title" data-i18n-title="language.title"></select>
+</header>
+<div id="page">
+<nav id="contents" data-i18n-aria-label="toolbar.help"></nav>
+<main>
+  <section id="start">
+    <h1 data-i18n="help.startTitle"></h1>
+    <p data-i18n="help.intro"></p>
+    <ol>
+      <li data-i18n-html="help.start1"></li>
+      <li data-i18n="help.start2"></li>
+      <li data-i18n="help.start3"></li>
+      <li data-i18n-html="help.start4"></li>
+    </ol>
+    <p data-i18n="help.tips"></p>
+  </section>
+  <section id="circuit">
+    <h2 data-i18n="tab.circuit"></h2>
+    <ul>
+      <li data-i18n-html="help.bench"></li>
+      <li data-i18n-html="help.wires"></li>
+      <li data-i18n-html="help.removeWire"></li>
+      <li data-i18n-html="help.trace"></li>
+      <li data-i18n-html="help.bus"></li>
+      <li><b data-i18n="toolbar.formula"></b><b>:</b> <span data-i18n="formula.help"></span></li>
+    </ul>
+  </section>
+  <section id="run">
+    <h2 data-i18n="tab.run"></h2>
+    <ul>
+      <li data-i18n-html="help.operate"></li>
+      <li data-i18n-html="help.levels"></li>
+      <li data-i18n-html="help.test"></li>
+      <li data-i18n-html="help.save"></li>
+      <li data-i18n-html="help.timing"></li>
+      <li data-i18n-html="help.errors"></li>
+    </ul>
+  </section>
+  <section id="exercises">
+    <h2 data-i18n="help.tasksTitle"></h2>
+    <ul>
+      <li data-i18n-html="help.task1"></li>
+      <li data-i18n-html="help.task2"></li>
+      <li data-i18n-html="help.task3"></li>
+    </ul>
+  </section>
+  <section id="keys">
+    <h2 data-i18n="help.keysTitle"></h2>
+    <table id="bench-keys" class="keys"></table>
+    <p class="note" data-i18n="help.keysNote"></p>
+  </section>
+  <section id="files">
+    <h2 data-i18n="file.title"></h2>
+    <ul>
+      <li data-i18n-html="help.file"></li>
+    </ul>
+    <p data-i18n="help.privacy"></p>
+    <p id="links"></p>
+  </section>
+</main>
+</div>
+<script type="module" src="./src/help.ts"></script>
+</body>
+</html>

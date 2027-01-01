@@ -123,6 +123,8 @@ export interface Setup {
   code?: string;
   /** True if the setup is opened as an exercise: boards without wires. */
   task?: boolean;
+  /** The wires of the sample solution of an exercise, from which the hints are made. */
+  solution?: string[][];
   editor?: EditorData;
 }
 /** Short entry of the example list. */
@@ -161,7 +163,7 @@ export interface WireEnd { board: string; pin: string }
 export interface Wire { a: WireEnd; b: WireEnd; color: string; disabled?: boolean; via?: Point[] }
 /** Everything a setup carries besides boards, wires and parameters. */
 export interface Meta {
-  name?: string; title?: string; folder?: string; sources?: Source[]; programs?: Program[]; steps?: Step[]; clock?: unknown; code?: string; task?: boolean;
+  name?: string; title?: string; folder?: string; sources?: Source[]; programs?: Program[]; steps?: Step[]; clock?: unknown; code?: string; task?: boolean; solution?: string[][];
   /** Numbers of the test steps (counted from 1) whose resulting states are offered as savepoints; without it Nandyard chooses. */
   checkpoints?: number[];
   /** States the user saved. */

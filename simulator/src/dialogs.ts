@@ -8,17 +8,19 @@ import {
   sendSetup, ui as benchUi, unitInfo,
 } from "./bench";
 import { showLinks } from "./about";
+import { benchShortcuts } from "./bench-keys";
 import { $, copyText, errorText, html } from "./dom";
 import { flag } from "./flags";
 import { LANGUAGES, language, setLanguage, tr } from "./i18n";
 import { logger } from "./log";
+import { drawShortcuts } from "./shortcuts";
 import { tests, ui as testsUi } from "./tests";
 import { timing } from "./timing";
 import type { ExampleInfo, Savepoint } from "./types";
 import * as vector from "./vector";
 
 const log = logger("dialogs");
-export const VERSION = "1.2.0";
+export const VERSION = "1.3.0";
 const dialog = (id: string) => $<HTMLDialogElement>(id);
 
 // ---------------------------------------------------------------- lists
@@ -91,7 +93,7 @@ async function loadExample(id: string): Promise<void> {
 export async function loadTask(id: string): Promise<void> {
   try {
     const setup = await api.example(id);
-    await loadFresh({ ...setup, wires: [], editor: undefined, task: true });
+    await loadFresh({ ...setup, wires: [], editor: undefined, task: true, solution: setup.wires });
     tests.show(true);
     notify(tr("task.started"));
   } catch (e) { log.warn("exercise failed", id, e); notify(tr("import.failed", errorText(e))); }
@@ -296,4 +298,4 @@ $("b-language").onclick = () => {
   showList(tr("language.title"), LANGUAGES.map((l) => ({ text: l.name, flag: l.code, active: l.code === language(), action: () => { void setLanguage(l.code); } })));
   $("d-list-content").className = "languages";
 };
-$("b-help").onclick = () => { $("d-help-version").textContent = tr("help.version", VERSION); showLinks($("d-help-links")); dialog("d-help").showModal(); };
+$("b-help").onclick = () => { drawShortcuts($("d-help-keys"), benchShortcuts()); $("d-help-version").textContent = tr("help.version", VERSION); showLinks($("d-help-links")); dialog("d-help").showModal(); };

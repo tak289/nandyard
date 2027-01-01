@@ -83,6 +83,7 @@ const PARTS: Record<string, (value: unknown) => boolean> = {
   checkpoints: (value) => isListOf(value, isNumber),
   sources: (value) => isListOf(value, (s) => isRecord(s) && isText(s.text) && isOptional(s.url, isText)),
   layout: (value) => isListOf(value, Array.isArray),
+  solution: (value) => Array.isArray(value) && value.every((row) => isListOf(row, isPinName)) && setupProblem({ boards: [], wires: value as string[][] }) === null,
   target: (value) => isRecord(value) && isListOf(value.inputs, isText) && isListOf(value.outputs, isText)
     && isListOf(value.rows, (row) => isListOf(row, isNumber) && (row as number[]).length === (value.outputs as string[]).length),
   savepoints: (value) => isListOf(value, (s) => isRecord(s) && isText(s.name) && isText(s.data) && isNumber(s.step) && isOptional(s.off, isPairList)

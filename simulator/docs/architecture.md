@@ -42,6 +42,10 @@ and cached.
 | `dialogs.ts` | lists, module information, settings, help |
 | `api.ts` | catalog API with caching |
 | `i18n.ts`, `flags.ts` | languages |
+| `shortcuts.ts`, `bench-keys.ts` | keyboard: one table of keys drives the page, the tooltips and the help |
+| `tips.ts`, `bench-tips.ts` | tooltips; what they say about pins, wires and parts |
+| `hint.ts`, `solution.ts` | hints for exercises; comparison of the wiring with the solution |
+| `help.ts` | entry of the help page `help.html` |
 | `names.ts` | pin names with ranges, limits for setups from links and files |
 | `packing.ts` | packing and unpacking of links with an upper limit, hash for identifiers |
 | `legacy.ts` | conversion of files from early development versions with German names |
@@ -51,7 +55,7 @@ The bench is drawn as one SVG with layers for bus cables, boards, wires and pins
 redraws it; a new state from the engine only toggles classes and updates the few elements that show values,
 so that a running clock stays cheap.
 
-`bb/plan.ts`, `bb/svg.ts`, `bb/netlist.ts`, `bb/wokwi.ts`, `bb/wokwi-chips.ts`, `zip.ts`, `bb/courses.ts`, `route.ts`, `lanes.ts`, `cables.ts`, `layout.ts`, `arrange.ts`, `names.ts`, `packing.ts`, `logic.ts`, `synth.ts`, `print/bench.ts` and `legacy.ts` use no browser API. The tools in `tools/` run them
+`bb/plan.ts`, `bb/svg.ts`, `bb/netlist.ts`, `bb/wokwi.ts`, `bb/wokwi-chips.ts`, `zip.ts`, `bb/courses.ts`, `route.ts`, `lanes.ts`, `cables.ts`, `layout.ts`, `arrange.ts`, `names.ts`, `packing.ts`, `logic.ts`, `synth.ts`, `solution.ts`, `print/bench.ts` and `legacy.ts` use no browser API. The tools in `tools/` run them
 with Node to produce drawings without a browser.
 
 ## Engine protocol
