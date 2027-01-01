@@ -88,7 +88,8 @@ export const truth = {
   /** The target table of the exercise, if the setup has one. */
   target(): TruthTarget | null {
     const t = bench.current.meta.target;
-    return t && Array.isArray(t.inputs) && Array.isArray(t.outputs) && Array.isArray(t.rows) && t.rows.length === 1 << t.inputs.length ? t : null;
+    return t && Array.isArray(t.inputs) && Array.isArray(t.outputs) && Array.isArray(t.rows) && t.rows.length === 1 << t.inputs.length && t.rows.every(Array.isArray)
+      && [...t.inputs, ...t.outputs].every((pin) => typeof pin === "string") ? t : null;
   },
 
   /** Makes the table determined last the goal of an exercise, or removes the goal. */

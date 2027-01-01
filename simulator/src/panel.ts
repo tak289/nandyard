@@ -39,10 +39,13 @@ function digits(g: SVGElement, x: number, y: number, count: number): (shapes: (n
   });
 }
 
-/** The shapes of a decimal number, right-aligned with a minus sign in front. */
+/**
+ * The shapes of a decimal number, right-aligned with a minus sign in front. A number with more places than the
+ * display has shows its lowest places, as a counter that runs over does.
+ */
 export function decimalShapes(value: number, count: number): (number | null)[] {
   const text = (value < 0 ? "-" : "") + Math.abs(value);
-  return [...text.padStart(count)].map((c) => (c === " " ? null : c === "-" ? 16 : +c));
+  return [...text.padStart(count).slice(-count)].map((c) => (c === " " ? null : c === "-" ? 16 : +c));
 }
 
 /** Writes text on the board. The size is set as a style because the style sheet sizes all texts. */

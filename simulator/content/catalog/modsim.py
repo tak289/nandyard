@@ -528,6 +528,10 @@ def m_dac_comparator(inputs, state, params):
     return {"Y": int(state.get("input", params.get("input", 128)) > state["display"])}
 
 
+#: Equations that have been read already: text -> syntax tree. A circuit evaluates the same few equations in every round.
+_PARSED = {}
+
+
 def evaluate(expression, values):
     """Evaluates a logic equation.
 
@@ -558,8 +562,11 @@ def evaluate(expression, values):
                 return left & right
             return left | right if isinstance(node.op, ast.BitOr) else left ^ right
         raise ValueError("not allowed in an equation: " + expression)
-    # "!" becomes Python's "~", which binds tighter than & | ^ just like a logic NOT
-    return walk(ast.parse(expression.replace("!", "~"), mode="eval"))
+    tree = _PARSED.get(expression)
+    if tree is None:
+        # "!" becomes Python's "~", which binds tighter than & | ^ just like a logic NOT
+        tree = _PARSED[expression] = ast.parse(expression.replace("!", "~"), mode="eval")
+    return walk(tree)
 
 
 def m_logic(inputs, state, params):
@@ -668,6 +675,7 @@ class Setup:
                 for pin in pins[1:]:
                     self._connect(pins[0], pin)
         log.debug("setup built: %d boards, %d units", len(description["boards"]), len(self.units))
+        self._index()
         self.settle()
 
     def _add_board(self, board_ref, module):
@@ -722,6 +730,86 @@ class Setup:
                 a, b = b, a
             self._parent[b] = a
 
+    def _index(self):
+        """Numbers the nets and notes, for every unit, which nets its pins belong to.
+
+        The netlist does not change once a setup is built, so ``settle`` works with these numbers
+        instead of looking up every pin by name in every round.
+        """
+        number = {}
+        for pin in self._parent:
+            number.setdefault(self._find(pin), len(number))
+        self._net_names = list(number)
+        #: pin -> number of its net
+        self._pin_net = {pin: number[self._find(pin)] for pin in self._parent}
+        # nets without a driver take the level of their pull resistors
+        pulls = {}
+        for pin, level in self._idle.items():
+            pulls.setdefault(self._pin_net[pin], set()).add(level)
+        self._net_idle = [None] * len(number)
+        for net, levels in pulls.items():
+            self._net_idle[net] = 1 if levels == {1} else 0
+        self._refs = list(self.units)
+        #: per unit: (pin, net) of all pins the model reads, and pin -> (net, full name) of all its pins in the netlist
+        self._unit_inputs, self._unit_pins = [], []
+        self._readers = [[] for _ in number]
+        for position, (ref, unit) in enumerate(self.units.items()):
+            self._unit_inputs.append([(pin, self._pin_net[ref + "." + pin]) for pin in unit["inputs"]])
+            for net in {net for _, net in self._unit_inputs[-1]}:
+                self._readers[net].append(position)
+            self._unit_pins.append({})
+        position_of = {ref: position for position, ref in enumerate(self._refs)}
+        for pin, net in self._pin_net.items():
+            ref, _, name = pin.rpartition(".")
+            if ref in position_of:
+                self._unit_pins[position_of[ref]][name] = (net, pin)
+        self._net_level = [0] * len(number)
+        self._net_driven = [False] * len(number)
+        self._net_drivers = [{} for _ in number]
+        self._net_conflict = {}
+
+    def _update(self, net):
+        """Computes level, conflict and "driven" of one net from its drivers.
+
+        Returns:
+            True if the level or the fact that somebody drives the net has changed.
+        """
+        entries = self._net_drivers[net]
+        values = set(entries.values())
+        if len(values) > 1:
+            text = " vs ".join(sorted(entries))
+            self._net_conflict[net] = text
+            self.conflicts.add(text)
+            level = 0
+        else:
+            self._net_conflict.pop(net, None)
+            level = values.pop() if values else (self._net_idle[net] or 0)
+        driven = bool(entries)
+        if level == self._net_level[net] and driven == self._net_driven[net]:
+            return False
+        self._net_level[net], self._net_driven[net] = level, driven
+        return True
+
+    def _collect(self):
+        """Works out the level of every net from scratch: drivers, stimuli and idle levels.
+
+        Conflicts found are added to ``conflicts``.
+        """
+        for entries in self._net_drivers:
+            entries.clear()
+        for position, unit in enumerate(self.units.values()):
+            pins = self._unit_pins[position]
+            for pin, value in unit["out"].items():
+                # a model output only counts if the pin is connected to anything
+                if value is not None and pin in pins:
+                    net, name = pins[pin]
+                    self._net_drivers[net][name] = value
+        for net, value in self._stimulus.items():
+            self._net_drivers[self._pin_net[net]]["stimulus"] = value
+        self._net_conflict.clear()
+        for net in range(len(self._net_names)):
+            self._update(net)
+
     def _levels(self):
         """Computes the level of every net from drivers, stimuli and idle levels.
 
@@ -729,29 +817,11 @@ class Setup:
             ``(levels, driven)``: the level per net, and the set of nets that
             have a real driver (as opposed to only a pull resistor).
         """
-        drivers = {}
-        for ref, unit in self.units.items():
-            for pin, value in unit["out"].items():
-                # a model output only counts if the pin is connected to anything
-                if value is not None and ref + "." + pin in self._parent:
-                    drivers.setdefault(self._find(ref + "." + pin), []).append((ref + "." + pin, value))
-        for net, value in self._stimulus.items():
-            drivers.setdefault(net, []).append(("stimulus", value))
-        levels, driven = {}, set()
-        for net, entries in drivers.items():
-            values = {value for _, value in entries}
-            if len(values) > 1:
-                self.conflicts.add(" vs ".join(sorted(name for name, _ in entries)))
-            levels[net] = 0 if len(values) > 1 else values.pop()
-            driven.add(net)
-        # nets without a driver take the level of their pull resistors
-        idle = {}
-        for pin, level in self._idle.items():
-            idle.setdefault(self._find(pin), set()).add(level)
-        for net, pulls in idle.items():
-            if net not in levels:
-                levels[net] = 1 if pulls == {1} else 0
-        return levels, driven
+        self._collect()
+        names = self._net_names
+        levels = {names[net]: self._net_level[net] for net in range(len(names))
+                  if self._net_driven[net] or self._net_idle[net] is not None}
+        return levels, {names[net] for net in range(len(names)) if self._net_driven[net]}
 
     def settle(self, limit=400):
         """Evaluates the circuit until no output changes any more.
@@ -762,25 +832,68 @@ class Setup:
         at power-up), the components switch one after the other. If it still
         oscillates, the oscillation is real and ``oscillating`` is set.
 
+        The first round evaluates every component, because states may have been
+        changed from outside (switches, time steps, a restart). After that only
+        those components are evaluated again that see a changed net: every model
+        gives the same answer when it is asked twice with the same inputs.
+
         Args:
             limit: Maximum number of rounds, half of them simultaneous.
         """
         self.oscillating = False
+        self._collect()
+        units = list(self.units.values())
+        models = [MODELS[unit["model"]] for unit in units]
+        passing = [PASS_THROUGH.get(unit["model"]) for unit in units]
+        level, driven, readers = self._net_level, self._net_driven, self._readers
+        due = [True] * len(units)
+        pending = set()           # nets whose drivers changed in a round of simultaneous switching
+
+        def drive(position, before, after):
+            """Replaces the outputs of one unit among the drivers and returns the nets concerned."""
+            pins, nets = self._unit_pins[position], set()
+            for out, add in ((before, False), (after, True)):
+                for pin, value in out.items():
+                    if value is not None and pin in pins:
+                        net, name = pins[pin]
+                        if add:
+                            self._net_drivers[net][name] = value
+                        else:
+                            self._net_drivers[net].pop(name, None)
+                        nets.add(net)
+            return nets
+
+        def refresh(nets):
+            """Updates the given nets and marks the units that read a changed one."""
+            for net in nets:
+                if self._update(net):
+                    for position in readers[net]:
+                        due[position] = True
+
         for round_number in range(limit):
             sequential = round_number >= limit // 2
             self.conflicts = set()
-            levels, driven = self._levels()
+            if pending:
+                refresh(pending)
+                pending = set()
+            self.conflicts.update(self._net_conflict.values())
             changed = False
-            for ref, unit in self.units.items():
-                inputs = {pin: levels.get(self._find(ref + "." + pin), 0) for pin in unit["inputs"]}
-                if unit["model"] in PASS_THROUGH:
-                    pin, flag = PASS_THROUGH[unit["model"]]
-                    unit["state"][flag] = self._find(ref + "." + pin) in driven
-                result = MODELS[unit["model"]](inputs, unit["state"], unit["params"])
+            for position, unit in enumerate(units):
+                if not due[position]:
+                    continue
+                due[position] = False
+                inputs = {pin: level[net] for pin, net in self._unit_inputs[position]}
+                if passing[position]:
+                    pin, flag = passing[position]
+                    unit["state"][flag] = driven[self._unit_pins[position][pin][0]]
+                result = models[position](inputs, unit["state"], unit["params"])
                 if result != unit["out"]:
+                    nets = drive(position, unit["out"], result)
                     unit["out"], changed = result, True
                     if sequential:       # the next component already sees this change
-                        levels, driven = self._levels()
+                        refresh(nets)
+                    else:
+                        pending |= nets
             if not changed:
                 if self.conflicts and log.isEnabledFor(logging.DEBUG):
                     log.debug("settled after %d rounds with conflicts: %s", round_number + 1, sorted(self.conflicts))
@@ -808,8 +921,9 @@ class Setup:
 
     def pin_levels(self):
         """Returns ``{pin: level}`` for every pin; cheaper than calling ``level`` per pin."""
-        levels = self._levels()[0]
-        return {pin: levels.get(self._find(pin), 0) for pin in self._parent}
+        self._collect()
+        level = self._net_level
+        return {pin: level[net] for pin, net in self._pin_net.items()}
 
     def drivers(self):
         """Returns ``{net name: [(pin, level), ...]}`` for all nets that are actively driven.
@@ -845,19 +959,29 @@ class Setup:
                 "stimulus": dict(self._stimulus)}
 
     def restore(self, snapshot):
-        """Puts the setup back into a state saved with ``snapshot`` and lets it settle."""
-        for ref, (state, out) in snapshot["units"].items():
-            if ref in self.units:
-                self.units[ref]["state"] = copy.deepcopy(state)
-                self.units[ref]["out"] = dict(out)
-        self._stimulus = dict(snapshot["stimulus"])
+        """Puts the setup back into a state saved with ``snapshot`` and lets it settle.
+
+        Raises:
+            Exception: The snapshot cannot be read. The setup is then unchanged.
+        """
+        # read everything first: a snapshot that is damaged halfway must not leave a mixture behind
+        units = {ref: (copy.deepcopy(state), dict(out)) for ref, (state, out) in snapshot["units"].items()
+                 if ref in self.units}
+        stimulus = dict(snapshot["stimulus"])
+        for net in stimulus:
+            if net not in self._pin_net:
+                raise ValueError("unknown pin: %s" % net)
+        for ref, (state, out) in units.items():
+            self.units[ref]["state"], self.units[ref]["out"] = state, out
+        self._stimulus = stimulus
         self.settle()
 
     def level(self, pin):
         """Returns the current level (0 or 1) of the net a pin belongs to."""
         if pin not in self._parent:
             raise ValueError("unknown pin: " + pin)
-        return self._levels()[0].get(self._find(pin), 0)
+        self._collect()
+        return self._net_level[self._pin_net[pin]]
 
     def read(self, target):
         """Reads a display, a level or a number.

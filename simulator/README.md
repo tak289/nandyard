@@ -154,8 +154,9 @@ Requirements: Node.js 22 or newer and Python 3.
     tools/            build_data.py (catalog API), check_locales.py, make_codes.py, make_states.py, make_chips.py,
                       export-svg.mjs, bench-svg.mjs, breadboard-svg.mjs, timing.py, convert_catalog.py
     docs/             user guide, data formats, architecture; format-names.json lists all field names
-    tests/            test_sim_live.py (engine session), breadboard.test.mjs (planner), untrusted.test.mjs (limits for links),
-                      e2e.mjs (browser), pages.mjs (browser, as on GitHub Pages)
+    tests/            test_engine.py (engine), test_sim_live.py (engine session), breadboard.test.mjs (planner),
+                      untrusted.test.mjs (limits for links), legacy.test.mjs (files of early versions), e2e.mjs (browser),
+                      pages.mjs (browser, as on GitHub Pages)
     deploy/           Quadlet unit
 
 ## Example codes

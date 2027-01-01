@@ -8,12 +8,13 @@ PYODIDE_VERSION ?= 314.0.8
 PYODIDE_SHA512  ?= ef85aad645ce0be08213301fc6e4403bbd359c070230b8dff0daf0bd6a6ef12e35755317c1798b434e5d601f85e1ee3a01d9c6a34a2aed81d2554a47b286ab2d
 NAME    := nandyard
 
-.PHONY: help data locales test pyodide dev build-web e2e pages-test build run stop logs
+.PHONY: help data locales test test-python test-node pyodide dev build-web e2e pages-test build run stop logs
 
 help:
 	@echo "make data       build the catalog API (public/api/v1) and the engine (public/py) from content/catalog"
 	@echo "make locales    check that every language file has every key"
 	@echo "make test       engine tests, session tests, locale check, type check"
+	@echo "make test-python, make test-node   the two halves of the tests, each needs make data first"
 	@echo "make pyodide    fetch Pyodide into public/pyodide (needed once for development)"
 	@echo "make dev        development server with hot reload on port 8090"
 	@echo "make build-web  type check and build the frontend into dist/"
@@ -31,12 +32,22 @@ locales:
 	python3 tools/make_codes.py --check
 	python3 tools/make_states.py --check
 
-test: data locales
-	python3 content/catalog/modsim.py
-	python3 tests/test_sim_live.py
-	node --experimental-strip-types --no-warnings tests/breadboard.test.mjs
-	node --experimental-strip-types --no-warnings tests/untrusted.test.mjs
+# The one list of the tests without a browser. Whoever runs tests elsewhere calls these targets instead of
+# repeating the list, so that no place can fall behind.
+NODE_TEST := node --experimental-strip-types --no-warnings
+
+test: data locales test-python test-node
 	npx tsc --noEmit
+
+test-python:
+	python3 content/catalog/modsim.py
+	python3 tests/test_engine.py
+	python3 tests/test_sim_live.py
+
+test-node:
+	$(NODE_TEST) tests/breadboard.test.mjs
+	$(NODE_TEST) tests/untrusted.test.mjs
+	$(NODE_TEST) tests/legacy.test.mjs
 
 pyodide:
 	mkdir -p public/pyodide && cd public/pyodide && npm pack pyodide@$(PYODIDE_VERSION) >/dev/null \

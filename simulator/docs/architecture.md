@@ -55,8 +55,8 @@ with Node to produce drawings without a browser.
 
 ## Engine protocol
 
-The main thread sends commands to the worker and receives messages. Every command gets a sequence number,
-which the answer repeats.
+The main thread sends commands to the worker and receives messages. A command that waits for its answer
+carries a sequence number (`seq`), which the answer repeats. `modules` and `logLevel` have no answer.
 
 | Command | Effect |
 |---|---|

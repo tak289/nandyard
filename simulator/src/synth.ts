@@ -130,7 +130,7 @@ export function synthesize(formulas: Formula[], supply: Supply): { wires: [strin
     if (known) return known;
     let pin: string;
     if (node.kind === "var") {
-      pin = supply.inputs[node.name];
+      pin = Object.hasOwn(supply.inputs, node.name) ? supply.inputs[node.name] : "";
       if (!pin) throw new FormulaError("formula.unknownInput", node.name);
     } else if (node.kind === "const") {
       const fixed = supply.constants[node.value];
@@ -152,7 +152,7 @@ export function synthesize(formulas: Formula[], supply: Supply): { wires: [strin
   };
   const driven = new Set<string>();
   for (const formula of formulas) {
-    const target = supply.outputs[formula.output];
+    const target = Object.hasOwn(supply.outputs, formula.output) ? supply.outputs[formula.output] : "";
     if (!target) throw new FormulaError("formula.unknownOutput", formula.output);
     if (supply.taken?.has(target)) throw new FormulaError("formula.outputTaken", formula.output);
     if (driven.has(target)) throw new FormulaError("formula.outputTwice", formula.output);

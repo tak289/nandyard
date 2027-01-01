@@ -106,6 +106,9 @@ function browserLanguage(): string {
   return FALLBACK;
 }
 
+/** Number of the last call of setLanguage: files are loaded in the background and may arrive out of order. */
+let requested = 0;
+
 /**
  * Switches the language of the user interface.
  * @param code language code; unknown codes fall back to English
@@ -113,14 +116,19 @@ function browserLanguage(): string {
  */
 export async function setLanguage(code: string, remember = true): Promise<void> {
   if (!LANGUAGES.some((l) => l.code === code)) code = FALLBACK;
+  const mine = ++requested;
+  let english = fallback, texts: typeof messages;
   try {
-    fallback = await load(FALLBACK);
-    messages = await load(code);
+    english = await load(FALLBACK);
+    texts = await load(code);
   } catch (error) {
     log.warn("language file not available, using English", code, error);
     // the choice stays stored: with the next visit the file may be there again
-    code = FALLBACK; messages = fallback; remember = false;
+    code = FALLBACK; texts = english; remember = false;
   }
+  // a language chosen in the meantime wins, even if its file arrived first
+  if (mine !== requested) return;
+  fallback = english; messages = texts;
   current = code;
   if (remember) try { localStorage.setItem(STORE, code); } catch { /* storage blocked */ }
   document.documentElement.lang = code;

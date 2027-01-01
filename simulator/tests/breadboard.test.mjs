@@ -68,6 +68,91 @@ for (const f of fs.readdirSync(path.join(content, "catalog", "setups")).sort()) 
   n++;
 }
 
+// The plan is the same circuit as the bench: pins that are connected on the bench share a net on the plan, pins that
+// are not connected do not, and no input is tied to a rail while something on the plan drives its net. The nets of
+// the bench are worked out here once more, from the definitions and the wires alone.
+{
+  const { expand } = await import("../src/names.ts");
+  const GATES = ["NAND", "NOR", "AND", "OR", "XOR", "XNOR", "NOT"];
+  const rows = (list) => list.flatMap((row) => {
+    const names = row.map(expand), width = Math.max(...names.map((x) => x.length));
+    return Array.from({ length: width }, (_, i) => names.map((x) => (x.length > 1 ? x[i] : x[0])));
+  });
+  const problems = [];
+  let compared = 0;
+  for (const f of fs.readdirSync(path.join(content, "catalog", "setups")).sort()) {
+    const a = readJson(path.join(content, "catalog", "setups", f));
+    if (!(a.wires || []).length) continue;
+    // ---- the bench: units with their pins, and the nets
+    const parent = new Map();
+    const find = (k) => { if (!parent.has(k)) parent.set(k, k); while (parent.get(k) !== k) k = parent.get(k); return k; };
+    const join = (x, y) => { parent.set(find(x), find(y)); };
+    const units = new Map();
+    for (const board of a.boards) {
+      const def = defs[board.module];
+      for (const group of def.groups) for (const u of group.units) for (let k = 0; k < (u.count || 1); k++) {
+        const inputs = [...Object.keys(u.inputs || {}), ...Object.keys(u.internal || {})].flatMap(expand), io = (u.io || []).flatMap(expand);
+        units.set(board.ref + "." + u.ref + ("count" in u ? k + 1 : ""), { model: u.model, inputs: inputs.filter((x) => !io.includes(x)), pins: new Set([...inputs, ...io, ...(u.outputs || []).flatMap(expand)]) });
+      }
+      const full = (pin) => (pin.startsWith("BUS.") ? pin : board.ref + "." + pin);
+      for (const row of rows(def.nets || [])) for (const pin of row.slice(1)) join(full(row[0]), full(pin));
+      for (const key in def.bus || {}) { const lines = expand(def.bus[key]); expand(key).forEach((pin, i) => join("BUS." + (lines.length > 1 ? lines[i] : lines[0]), full(pin))); }
+    }
+    for (const row of rows(a.wires)) for (const pin of row.slice(1)) join(row[0], pin);
+    // ---- the plan: which pin of the bench every pin of a part stands for
+    const p = plan(a), seen = [];
+    const note = (part, pin, benchPin) => { if (benchPin) seen.push({ benchPin, net: pin.net, at: part.id + "." + (pin.name || pin.number) }); };
+    for (const part of p.parts) {
+      if (part.kind === "dip") {
+        const chip = chips[part.type];
+        part.implements.forEach((from, i) => {
+          const unit = units.get(from), map = chip.units[i];
+          for (const name in map) {
+            const pin = part.pins[map[name] - 1];
+            if (!unit) {
+              // the inverter behind an output: it reads Y and stands for nY
+              assert.ok(chip.implements === "NOT/1" && from.endsWith(".nY"), f + ": " + part.id + " implements " + from);
+              note(part, pin, name === "A" ? from.slice(0, -2) + "Y" : from);
+            } else if (GATES.includes(unit.model)) note(part, pin, name === "Y" ? from + ".Y" : unit.inputs["ABCDEFGH".indexOf(name)] && from + "." + unit.inputs["ABCDEFGH".indexOf(name)]);
+            else if (chip.implements === "555") {
+              const mono = unit.model === "MONOSTABLE";
+              note(part, pin, name === "OUT" ? from + (mono ? ".Q" : ".Y") : name === "TRIG" && mono ? from + ".nTRIG" : name === "RESET" && unit.model === "OSCILLATOR" ? from + ".EN" : "");
+            } else if (unit.model === "DIGIT") note(part, pin, /^D\d$/.test(name) ? from + "." + name : "");
+            else note(part, pin, unit.pins.has(name) ? from + "." + name : "");
+          }
+        });
+        continue;
+      }
+      const from = part.implements[0], unit = units.get(from);
+      for (const pin of part.pins) {
+        if (part.kind === "led") note(part, pin, pin.name === "A" ? (unit ? from + "." + unit.inputs[0] : from) : "");
+        else if (part.kind === "switch") note(part, pin, pin.name === "Y" ? from + ".Y" : "");
+        else if (part.kind === "button") note(part, pin, pin.name === "Y" ? from + ".Y" : pin.name === "¬Y" ? from + ".nY" : "");
+        else if (part.kind === "buzzer") note(part, pin, pin.name === "+" ? from + ".A" : "");
+        else if (part.kind === "transistor" || part.kind === "block") note(part, pin, unit && unit.pins.has(pin.name) ? from + "." + pin.name : "");
+      }
+    }
+    // ---- the comparison
+    const rootOfNet = new Map(), netOfRoot = new Map();
+    for (const { benchPin, net, at } of seen) {
+      if (typeof net !== "number") continue;
+      const root = find(benchPin);
+      if (!rootOfNet.has(net)) rootOfNet.set(net, { root, at, benchPin });
+      else if (rootOfNet.get(net).root !== root) problems.push(`${f}: net ${p.netNames.get(net)} joins ${rootOfNet.get(net).benchPin} (${rootOfNet.get(net).at}) and ${benchPin} (${at}), which the bench keeps apart`);
+      if (!netOfRoot.has(root)) netOfRoot.set(root, { net, at, benchPin });
+      else if (netOfRoot.get(root).net !== net) problems.push(`${f}: ${netOfRoot.get(root).benchPin} (${netOfRoot.get(root).at}) and ${benchPin} (${at}) are connected on the bench, but lie on the nets ${p.netNames.get(netOfRoot.get(root).net)} and ${p.netNames.get(net)}`);
+    }
+    for (const { benchPin, net, at } of seen) {
+      const known = netOfRoot.get(find(benchPin));
+      if (typeof net !== "number" && known) problems.push(`${f}: ${benchPin} (${at}) is ${net === null ? "left open" : "tied to " + net}, but belongs to the net ${p.netNames.get(known.net)} of ${known.benchPin}`);
+      compared++;
+    }
+  }
+  assert.deepEqual(problems, [], "plan and bench differ:\n" + problems.join("\n"));
+  assert.ok(compared > 150, "pins compared: " + compared);
+  console.log("plan and bench: " + compared + " pins compared");
+}
+
 /** number of nets: groups of pins connected by wires; a bus pin counts once per board it is plugged on */
 function countNets(pairs) {
   const parent = new Map(), find = (k) => { while (parent.get(k) !== k) k = parent.get(k); return k; };
@@ -222,6 +307,8 @@ const { parseFormulas, synthesize, evaluate, FormulaError } = await import("../s
   const fails = (text, key) => assert.throws(() => synthesize(parseFormulas(text), supply()), (e) => e instanceof FormulaError && e.key === key, text);
   fails("X = A ^ B ^ C", "formula.noGates"); fails("X = A + Q", "formula.unknownInput"); fails("Z = A", "formula.unknownOutput");
   fails("X = A +", "formula.syntax"); fails("A + B", "formula.noOutput"); fails("X = A; X = B", "formula.outputTwice");
+  // names that every object knows are no inputs and no outputs
+  fails("X = A + constructor", "formula.unknownInput"); fails("toString = A", "formula.unknownOutput");
 }
 // Arranging: boards side by side in a chosen order, own support points relative to the board
 {
