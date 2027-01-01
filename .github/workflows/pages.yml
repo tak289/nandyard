@@ -41,7 +41,7 @@ jobs:
           make build-web
         env:
           VITE_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}/tree/${{ github.sha }}
-          VITE_LEGAL_URL: ${{ vars.LEGAL_URL }}
+          VITE_LEGAL_URL: ${{ vars.LEGAL_URL || 'https://nandyard.dev/legal/' }}
       - name: Put the application under /app/
         run: cp -r simulator/dist website/_site/app
       - uses: actions/configure-pages@v6

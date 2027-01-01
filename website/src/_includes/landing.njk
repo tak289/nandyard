@@ -1,0 +1,21 @@
+---
+layout: page.njk
+---
+<header class="hero">
+  <nav><a class="brand" href="{{ home }}"><img src="/assets/nand.svg" alt="" width="40" height="24">Nandyard</a>
+    <a href="{{ other.url }}" lang="{{ other.lang }}" hreflang="{{ other.lang }}">{{ other.name }}</a></nav>
+  <h1>{{ headline }}</h1>
+  <p class="lead">{{ description }}</p>
+  <p><a class="open" href="/app/">{{ open }}</a></p>
+  <p class="note">{{ note }}</p>
+  <a class="shot" href="/app/#3ZQY-WXQY"><img src="/assets/bench.webp" width="1200" height="600" alt="{{ shot }}"></a>
+</header>
+<main>
+  {%- for item in points %}
+  <section><h2>{{ item.title }}</h2><p>{{ item.text }}</p></section>
+  {%- endfor %}
+</main>
+<footer>
+  <p>{{ free | safe }}</p>
+  <p><a href="https://github.com/tak289/nandyard">{{ source }}</a> <a href="/legal/">{{ legal }}</a></p>
+</footer>

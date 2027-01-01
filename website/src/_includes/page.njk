@@ -1,18 +1,29 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 {%- if noindex %}
 <meta name="robots" content="noindex">
 {%- endif %}
 <title>{{ title }}</title>
+{%- if description %}
+<meta name="description" content="{{ description }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="https://nandyard.dev/assets/bench.webp">
+<link rel="alternate" hreflang="en" href="https://nandyard.dev/">
+<link rel="alternate" hreflang="de" href="https://nandyard.dev/de/">
+{%- endif %}
 <link rel="icon" href="/assets/nand.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/style.css">
+{%- if script %}
+<script src="{{ script }}"></script>
+{%- endif %}
 </head>
 <body>
-<main>
 {{ content | safe }}
-</main>
 </body>
 </html>
