@@ -70,7 +70,7 @@ The container runs nginx as an unprivileged user with a read-only file system an
 ## GitHub Pages and other static hosts
 
 Nandyard needs no server of its own. `make pyodide build-web` puts the whole application into `dist/`, about
-17 MB, and any host for static files can serve it under any path.
+15 MB, and any host for static files can serve it under any path.
 
 `.github/workflows/pages.yml` in the folder above publishes it under `/app/` of the website. On GitHub Pages only the
 `404.html` at the root of a site counts. That of the website takes care of the short addresses of examples;
@@ -129,7 +129,7 @@ and placeholders.
 Requirements: Node.js 22 or newer and Python 3.
 
     npm ci
-    make pyodide     # once: fetch Pyodide into public/pyodide
+    make pyodide     # once, and after an update: fetch and prepare Pyodide
     make dev         # development server on http://localhost:8090/
 
 | Command | Purpose |

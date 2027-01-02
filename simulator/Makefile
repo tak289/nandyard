@@ -52,11 +52,12 @@ test-node:
 	$(NODE_TEST) tests/legacy.test.mjs
 	$(NODE_TEST) tests/hint.test.mjs
 
-pyodide:
-	mkdir -p public/pyodide && cd public/pyodide && npm pack pyodide@$(PYODIDE_VERSION) >/dev/null \
+pyodide: data
+	rm -rf .pyodide && mkdir .pyodide && cd .pyodide && npm pack pyodide@$(PYODIDE_VERSION) >/dev/null \
 	 && echo "$(PYODIDE_SHA512)  pyodide-$(PYODIDE_VERSION).tgz" | sha512sum -c - \
-	 && tar xzf pyodide-$(PYODIDE_VERSION).tgz --strip-components=1 package/pyodide.mjs package/pyodide.asm.mjs \
-	    package/pyodide.asm.wasm package/python_stdlib.zip package/pyodide-lock.json && rm pyodide-$(PYODIDE_VERSION).tgz
+	 && tar xzf pyodide-$(PYODIDE_VERSION).tgz
+	node tools/prepare_pyodide.mjs .pyodide/package public/pyodide
+	rm -rf .pyodide
 
 dev: data
 	npx vite
@@ -68,6 +69,7 @@ e2e:
 	node tests/e2e.mjs http://localhost:$(PORT)/
 
 pages-test:
+	$(NODE_TEST) tests/pyodide.test.mjs
 	node tests/pages.mjs dist
 
 build:

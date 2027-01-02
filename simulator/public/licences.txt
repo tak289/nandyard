@@ -12,9 +12,10 @@ Circuits that you build yourself, and the files you export from them, belong to 
 This application contains:
 
 Pyodide, https://github.com/pyodide/pyodide
-  Mozilla Public License 2.0. Unmodified. Source code at the address above.
+  Mozilla Public License 2.0. Its Python files are compiled, otherwise unmodified. Source code at the address above.
   Text: https://www.mozilla.org/MPL/2.0/
 
 CPython and its standard library, as part of Pyodide, https://github.com/python/cpython
   Python Software Foundation License Version 2. Copyright (C) Python Software Foundation; All Rights Reserved.
   Text: https://docs.python.org/3/license.html (also covers the libraries included in CPython)
+  Of the standard library only the modules in use are included, in compiled form.

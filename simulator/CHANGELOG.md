@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0
+
+- The first visit loads 4.6 instead of 6.4 megabytes. With 10 Mbit/s the engine is ready after 4.7 instead of 7.3 seconds,
+  on later visits after half a second instead of one and a half
+- The bench comes first: the engine is requested once the bench is drawn, then all its files at the same time
+- Switches and buttons show their position at once while the engine is still loading, and a line in the status bar
+  shows that it is on its way. Whatever is done meanwhile takes effect as soon as it is ready
+- `make pyodide` prepares Pyodide with `tools/prepare_pyodide.mjs`: the standard library holds only what the engine
+  uses, already compiled. The folder is named after its content, so browsers keep the files for good.
+  `tests/pyodide.test.mjs` runs every example with it. After an update, run `make pyodide` once more
+- The container holds compressed copies of all larger files, so nginx does not compress them for every visitor
+
 ## 1.3.0
 
 - Play button in the top bar, left of the code field: starts and stops the clock from every tab

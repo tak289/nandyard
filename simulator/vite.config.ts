@@ -1,4 +1,9 @@
+import { existsSync, readdirSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
+
+/** Folder of the prepared Pyodide below public/, see tools/prepare_pyodide.mjs. Its name changes with its content. */
+const pyodide = (existsSync("public/pyodide") ? readdirSync("public/pyodide", { withFileTypes: true }) : []).find((entry) => entry.isDirectory());
+if (!pyodide) console.warn("public/pyodide is missing, run: make pyodide");
 
 /** Policy for hosts that cannot send headers, such as GitHub Pages. nginx.conf sends a stricter one as a header. */
 const POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; "
@@ -16,6 +21,7 @@ const contentSecurityPolicy = (): Plugin => ({
 // Relative base: the finished page runs under any path, also behind a reverse proxy or as a GitHub project page.
 export default defineConfig({
   base: "./",
+  define: { __PYODIDE__: JSON.stringify(pyodide ? `pyodide/${pyodide.name}/` : "pyodide/") },
   plugins: [contentSecurityPolicy()],
   // Two pages: the workbench and the help.
   build: { outDir: "dist", target: "es2022", sourcemap: true, rollupOptions: { input: { index: "index.html", help: "help.html" } } },

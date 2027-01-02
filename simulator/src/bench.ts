@@ -695,7 +695,7 @@ export function applyState(): void {
     element.classList.toggle("hint", i === hintWire);
     element.classList.toggle("same-net", !wire.disabled && selectedNet !== undefined && nets[wire.a.pin] === selectedNet);
   });
-  for (const [ref, update] of unitUpdaters) update(s ? s.units[ref] : undefined);
+  for (const [ref, update] of unitUpdaters) update(s ? s.units[ref] : expected(ref));
   applyBus();
   for (const listener of onSelection) listener();
   showStatus();
@@ -764,6 +764,7 @@ export function showStatus(): void {
   }
   $("status-text").textContent = parts.join("   ");
   $("status").classList.toggle("warn", warn);
+  $("status").classList.toggle("loading", !ready && !engineError);
 }
 
 // ---------------------------------------------------------------- simulation engine
@@ -785,6 +786,11 @@ const sent = new Map<string, number>();
 /** Those who wait until the engine has worked off everything. */
 let idleWaiters: { resolve(): void; reject(error: Error): void }[] = [];
 
+/** What a switch or button shows while the engine is still loading: the position it will have. */
+function expected(ref: string): UnitState | undefined {
+  const value = sent.get(ref) ?? importedInputs?.[ref];
+  return value === undefined ? undefined : { Y: value, input: value };
+}
 /** Resolves when the engine is ready and has worked off all commands; rejects if it cannot do that any more. */
 export function settled(): Promise<void> {
   if (engineLost) return Promise.reject(new Error(engineError));
@@ -852,6 +858,7 @@ export function send(command: EngineCommand, always = false): void {
     // A fresh start makes the setups before it pointless, as long as nobody waits for an answer.
     if (command.t === "clear" && early.every((c) => !["step", "steps", "verify", "snapshot", "restore"].includes(c.t))) { pending -= early.length; early = []; sent.clear(); }
     early.push(command); pending++;
+    if (command.t === "set" && command.value !== null) { sent.set(command.ref, command.value); unitUpdaters.get(command.ref)?.(expected(command.ref)); }
     return;
   }
   for (const listener of onSend) listener(command);
@@ -1491,4 +1498,8 @@ export async function readLink(): Promise<Setup | null> {
 }
 
 /** At start: brings the undo and redo buttons into their initial state. */
-export function start(): void { updateHistoryButtons(); }
+export function start(): void {
+  updateHistoryButtons();
+  // Without a catalog no module has reached the engine. This message makes it load all the same.
+  send({ t: "logLevel", level: levelOf("engine") }, true);
+}

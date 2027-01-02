@@ -125,6 +125,8 @@ onLanguageChange(() => {
 async function start(): Promise<void> {
   let openAddress = async (): Promise<void> => {};
   mainLog.info("Nandyard", VERSION);
+  // The catalog is requested together with the texts; an error shows below, where its index is needed.
+  api.init().catch(() => { /* asked again below */ });
   await initLanguage();
   bench.showStatus();
   try {

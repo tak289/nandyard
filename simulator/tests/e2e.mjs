@@ -474,7 +474,9 @@ await js("panes.show('breadboard', false)");
   await page.waitForFunction("window.nandyard && nandyard.current.wires.length === 1 && document.querySelector('[data-act=\"switch\"]')", { polling: 5 });
   const early = await js(`(() => { const stored = bench.exportBench().editor.inputs; const was = ready; tests.runAll(); return [was, tests.running, stored]; })()`);
   check("before the engine is ready the switch positions are kept and a check can be started", early, [false, true, { "H.S5": 1 }]);
+  check("the stored position of a switch shows before the engine is ready", await js("[document.getElementById('status').classList.contains('loading') || ready, document.querySelector('[data-act=switch][data-ref=\"H.S5\"]').classList.contains('on')]"), [true, true]);
   await tap('[data-act="switch"][data-ref="H.S3"]');
+  check("a switch shows its new position at once", await js("document.querySelector('[data-act=switch][data-ref=\"H.S3\"]').classList.contains('on')"), true);
   await page.waitForFunction(READY, { timeout: 90000 }); await idle();
   check("early commands run once the engine is ready", await js("[tests.running, tests.results.length, state.units['H.S3'].Y, state.units['H.S5'].Y]"), [false, 1, 1, 1]);
 }

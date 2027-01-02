@@ -17,6 +17,22 @@ is tested against all examples. Running that same file in the browser means the 
 disagree with the reference. Pyodide makes this possible at the cost of a few megabytes that are loaded once
 and cached.
 
+## Start
+
+The page does not wait for these megabytes:
+
+1. Texts, catalog and bench are loaded and drawn. Until then the worker of the engine requests nothing.
+2. The first message, usually the module definitions, makes the worker load Pyodide. `fetchAhead()` in `worker.ts`
+   requests all its files at once; Pyodide itself would ask for them one after the other.
+3. Meanwhile the bench can be operated. `send()` in `bench.ts` keeps the commands, and switches and buttons show the
+   position they will have. With `ready` the commands go to the engine in their order.
+
+`tools/prepare_pyodide.mjs` makes the standard library of Python smaller: it runs the engine with a few examples,
+notes the modules in use and writes only those, compiled and without docstrings and line numbers. An error message of
+Python therefore names the function but no line. If the engine imports another module of the standard library, run
+`make pyodide` again; `tests/pyodide.test.mjs` tells whether one is missing. The folder below `public/pyodide` carries
+a checksum of the library in its name, which `vite.config.ts` passes to the worker.
+
 ## Main thread
 
 | File | Task |
