@@ -50,6 +50,9 @@ a button down.
 
 The keys work as long as no text field has the focus.
 
+The Tab key enters a row of tabs once, at the chosen one. The left and right arrow keys, *Home* and *End* choose another
+tab; in a dock, *Delete* closes the pane.
+
 ### Keys of the inputs
 
 Every switch and every push button has a key, shown small beside it and in its tooltip. The key flips a switch and holds

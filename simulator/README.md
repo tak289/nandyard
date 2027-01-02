@@ -137,7 +137,7 @@ Requirements: Node.js 22 or newer and Python 3.
 | Command | Purpose |
 |---|---|
 | `make data` | build the catalog API and the engine from `content/catalog` |
-| `make test` | engine tests, session tests, locale check, type check |
+| `make test` | engine tests, session tests, locale check, type check, ESLint (`make lint`) |
 | `make build-web` | type check and production build into `dist/` |
 | `make e2e` | browser test against a running instance (needs Chrome) |
 | `make pages-test` | browser test of `dist/` as GitHub Pages serves it (needs Chrome) |
