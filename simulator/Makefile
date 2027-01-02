@@ -49,6 +49,7 @@ test-node:
 	$(NODE_TEST) tests/breadboard.test.mjs
 	$(NODE_TEST) tests/wokwi.test.mjs
 	$(NODE_TEST) tests/untrusted.test.mjs
+	$(NODE_TEST) tests/calls.test.mjs
 	$(NODE_TEST) tests/legacy.test.mjs
 	$(NODE_TEST) tests/hint.test.mjs
 	$(NODE_TEST) tests/input-keys.test.mjs
