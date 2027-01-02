@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0
+
+- *From formula* works with numbers: adding, subtracting, multiplying, comparing, selecting and registers, for example
+  `L[4:0] = S[3:0] + S[7:4]`, `L0 = S[3:0] > 5`, `Z = S7 ? S[3:0] : 5` or `L[3:0] := L[3:0] + 1`
+- It uses the free adders, comparators, multiplexers and flip-flops on the bench and builds the rest from gates. If the
+  parts do not suffice, the message names the board to add
+- Digits can be outputs, and a name that is no output holds an intermediate result
+- Fixed: negated gates of the board M02, which have no inverted output, were wired to a pin that does not exist
+
 ## 1.8.0
 
 Bench and engine

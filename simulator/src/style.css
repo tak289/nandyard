@@ -126,6 +126,7 @@ textarea.short { height: 7em; word-break: break-all; }
 .error { color: #ff8a80; min-height: 1.2em; }
 .ok-text { color: #8fe3a8; }
 .small { color: #aab; font-size: 13px; }
+#d-param-help { white-space: pre-line; }
 .buttons { display: flex; gap: 8px; }
 
 /* Drawing of the bench */

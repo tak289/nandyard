@@ -93,13 +93,14 @@ export function setHidden(ref: string, hidden: boolean): void {
  * @returns the number of wires added
  */
 export function addWires(pairs: [string, string][]): number {
-  const end = (pin: string): WireEnd => ({ board: pin.split(".")[0], pin });
+  // A bus pin exists on every board; the wire is drawn from the board at its other end.
+  const end = (pin: string, other: string): WireEnd => ({ board: (pin.startsWith("BUS.") ? other : pin).split(".")[0], pin });
   const fresh = pairs.filter(([p, q]) => p !== q && !current.wires.some((w) => (w.a.pin === p && w.b.pin === q) || (w.a.pin === q && w.b.pin === p)));
   if (!fresh.length) return 0;
   remember();
-  for (const [p, q] of fresh) current.wires.push({ a: end(p), b: end(q), color: wireColor(current.wires.length) });
+  for (const [p, q] of fresh) current.wires.push({ a: end(p, q), b: end(q, p), color: wireColor(current.wires.length) });
   // What was wired should be seen.
-  reveal(fresh.flat().map((pin) => end(pin).board));
+  reveal(fresh.flatMap(([p, q]) => [end(p, q).board, end(q, p).board]));
   log.info("wires added", fresh.length);
   draw(); sendSetup();
   return fresh.length;

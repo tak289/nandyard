@@ -467,12 +467,29 @@ await js("truth.run()"); await idle();
 check("a circuit with memory is recognized", await js("truth.table() && truth.table().memory"), true);
 // From formula to circuit, checked with the truth table
 await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
-check("formula is built from free gates", await js("formula.build('L0 = S0·¬S1 + ¬S0·S1; L1 = !(S0 & S1)')"), { gates: 6, wires: 12 });
+check("formula is built from free gates", await js("formula.build('L0 = S0·¬S1 + ¬S0·S1; L1 = !(S0 & S1)')"), { gates: 6, chips: 0, wires: 12 });
 await js("truth.run()"); await idle();
 check("the built circuit has the truth table of its formulas", await js("truth.table().rows"), [[0, 1], [1, 1], [1, 1], [0, 0]]);
 check("a second formula takes other gates", await js("(() => { formula.build('L2 = S0 & S1'); return current.wires.length; })()"), 15);
 check("an unknown name is reported in words", await js("(() => { try { formula.build('L3 = S0 + Q9'); return ''; } catch (e) { return e.message.includes('Q9') && !e.message.includes('formula.'); } })()"), true);
 check("building can be undone in one step", await js("bench.undo().then(() => current.wires.length)"), 12);
+// Formulas with numbers use the chips on the bench, and the engine calculates with them
+await js("bench.loadFresh({ boards: [{ ref: 'H', module: 'mainboard' }, { ref: 'R', module: 'M09' }, { ref: 'Q', module: 'M07' }, { ref: 'N', module: 'M04' }] })"); await idle();
+check("a sum and a comparison take chips", await js("formula.build('sum = S[3:0] + S[7:4]; L0 = sum > 9; L[5:1] = sum')").then(({ chips }) => chips), 2);
+await idle();
+const inputs = async (value) => { await js(`bench.send({ t: "inputs", values: Object.fromEntries([...Array(8).keys()].map((k) => ["H.S" + k, (${value} >> k) & 1])) })`); await idle(); };
+const lamps = () => js("[...Array(6).keys()].reduce((n, k) => n + (state.units['H.L' + k].display << k), 0)");
+await inputs(0x57); check("7 + 5 is 12 and more than 9", await lamps(), 12 * 2 + 1);
+await inputs(0x36); check("6 + 3 is 9 and not more", await lamps(), 9 * 2);
+await js("bench.loadFresh({ boards: [{ ref: 'H', module: 'mainboard' }, { ref: 'R', module: 'M09' }, { ref: 'N', module: 'M04' }] })"); await idle();
+check("a counter is built of a register and an adder", await js("formula.build('n[3:0] := n + 1; Z = n')"), { gates: 0, chips: 2, wires: 15 });
+await idle();
+for (let k = 0; k < 5; k++) await click("b-step");
+check("the counter follows the clock", await js("state.units['H.Z'].display"), 5);
+check("its clock and reset hang on the bus strip", await js("current.wires.filter((w) => w.a.pin.startsWith('BUS.')).map((w) => w.a.board)"), ["N", "N"]);
+await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+check("missing parts name the board that has them", await js("(() => { try { formula.build('L[7:0] := S[7:0]'); return ''; } catch (e) { return e.message.includes('M04'); } })()"), true);
+await js("formula.build('L0 = S0·¬S1 + ¬S0·S1; L1 = !(S0 & S1)')");
 // Fault hunt: a wire stops conducting without showing it
 await idle();
 const healthy = await js("JSON.stringify(bench.exportBench().wires)");

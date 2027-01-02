@@ -56,7 +56,7 @@ a checksum of the library in its name, which `vite.config.ts` passes to the work
 | `bb/wokwi.ts`, `bb/wokwi-chips.ts`, `zip.ts` | export for the Wokwi simulator: build, chips as C programs, archive |
 | `arrange.ts` | automatic arrangement of the boards |
 | `ribbon.ts` | tabs of the toolbar |
-| `formula.ts`, `synth.ts` | circuit from formulas (parser and choice of gates) and the fault hunt |
+| `formula.ts`, `synth.ts`, `blocks.ts` | circuit from formulas: dialog and fault hunt; parser, widths and names; adders, comparators, multiplexers and registers of free chips or gates |
 | `truth.ts`, `logic.ts` | truth table pane; shortest formulas (Quine-McCluskey) |
 | `print/bench.ts`, `vector.ts` | print drawing and SVG export |
 | `dialogs.ts` | lists, module information, settings, help |

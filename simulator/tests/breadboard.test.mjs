@@ -281,6 +281,7 @@ const { parseFormulas, synthesize, evaluate, FormulaError } = await import("../s
   const supply = () => ({
     inputs: { A: "H.S0.Y", B: "H.S1.Y", C: "H.S2.Y" }, outputs: { X: "H.L0.A", Y: "H.L1.A" }, constants: { 0: "H.K0.Y", 1: "H.K1.Y" },
     gates: { and: ["H.AA1", "H.AA2", "H.AA3"], or: ["H.OR1", "H.OR2"], xor: ["H.XA1"], not: ["H.NT1", "H.NT2"] },
+    pins: new Set(["AA1", "AA2", "AA3", "OR1", "OR2", "XA1", "NT1", "NT2"].flatMap((unit) => [`H.${unit}.Y`, `H.${unit}.nY`])),
   });
   // A tiny simulator for the wires: every gate pin is computed from the pins wired to its inputs.
   const simulate = (wires, levels) => {

@@ -23,7 +23,7 @@ host it without asking; see [Licence](#licence).
   for the Wokwi simulator
 - Truth table of any circuit of switches and LEDs, with a shortest formula and a Karnaugh map for every
   output and CSV export; a truth table can be set as the target of an exercise and shared as a link
-- Circuits wired automatically from Boolean formulas, and a fault hunt with a hidden broken wire
+- Circuits wired automatically from formulas, out of gates, adders, comparators, multiplexers and registers, and a fault hunt with a hidden broken wire
 - Boards can be hidden and keep working; examples that do not use the mainboard open without showing it
 - Boards can be dragged freely and arranged automatically
 - Wires that can be disabled without removing them, and a wire list of all connections

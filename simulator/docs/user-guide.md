@@ -189,6 +189,39 @@ the full name such as `H.S0` tells them apart. AND is written `·`, `*` or `&`, 
 `^`, NOT `¬` or `!` in front or `'` behind, and brackets are allowed. If a truth table has been determined,
 the dialog starts with its formulas. All wires of one build are undone in one step.
 
+Formulas can also work with numbers. Nandyard then uses the chips of the boards *adding and comparing* (M09),
+*decoders and multiplexers* (M07) and *flip-flops* (M04) that are on the bench and still free. Without them it
+builds the same from gates as far as they suffice; if they do not, the message names the board to add.
+
+| Formula | Meaning |
+|---|---|
+| `L[4:0] = S[3:0] + S[7:4]` | adds two numbers of four bits; `S[3:0]` stands for the switches S3 to S0, S3 counts most |
+| `L[3:0] = S[3:0] - S[7:4]` | subtracts, in two's complement |
+| `L[3:0] = S[1:0] · S[3:2]` | multiplies |
+| `Z = S[3:0]` | shows a number on a digit |
+| `L0 = S[3:0] > 5` | compares; also `=` `≠` `<` `≤` `≥`, or `==` `!=` `<=` `>=` |
+| `L0 = S2 ? S1 : S0` | passes on S1 while S2 is 1, otherwise S0; the choices may be numbers |
+| `L0 = MUX(S[1:0], a, b, c, d)` | passes on a for 0, b for 1, and so on |
+| `L[3:0] := L[3:0] + 1` | register: takes over the right side with every rising clock edge, here a counter |
+| `L0 := ¬L0 @ T1` | register that follows the signal behind `@` instead of the clock |
+| `L[1:0] = SUM(S0, S1, S2)` | counts single signals |
+
+`+` and `·` calculate as soon as one side has more than one bit. Between two single signals they stay OR and
+AND; `SUM` adds those as well. `&`, `|`, `^` and `¬` always work bit by bit, and a single signal next to a number
+acts on all its bits. Numbers are written decimal, as `0x1F` or as `0b101`.
+
+A name that is no LED and no digit holds an intermediate result:
+
+```
+sum = S[3:0] + S[7:4]
+L0 = sum > 9
+Z = L0 ? sum - 10 : sum
+```
+
+`sum[4:0] = …` states its width, which a register with such a name needs, and `sum[2]` or `sum[3:1]` takes bits
+out of it. A carry that has no place on the left side is dropped; any other result that is too wide is reported.
+Registers are cleared with the reset button. They need flip-flops: the mainboard has four, M04 has more.
+
 ## Fault hunt
 
 **Fault hunt** (tab *Run*) hides a fault in a circuit that works: one wire stops conducting, although it
