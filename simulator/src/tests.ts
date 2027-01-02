@@ -8,7 +8,7 @@
 import { ask, current, loadCircuit, notify, onBench, remember, save, send, sendSetup, setDisabledWires, setup } from "./bench";
 import { $, html } from "./dom";
 import * as panes from "./panes";
-import { tr, trEngine } from "./i18n";
+import { isolate, tr, trEngine } from "./i18n";
 import { logger } from "./log";
 import * as states from "./states";
 import type { Action, Program, Savepoint, Step, StepResult } from "./types";
@@ -349,7 +349,7 @@ export const tests = {
 
   /** Opens the test steps as JSON for editing. */
   edit(): void {
-    ui.textDialog(tr("test.edit"), tr("test.editHelp") + ' [{"set": {"H.S0": 1}, "expect": {"H.L0": 1}}]', this.steps(), (value) => {
+    ui.textDialog(tr("test.edit"), tr("test.editHelp") + " " + isolate('[{"set": {"H.S0": 1}, "expect": {"H.L0": 1}}]'), this.steps(), (value) => {
       if (!Array.isArray(value) || value.some((x) => !x || typeof x !== "object" || Array.isArray(x))) throw new Error(tr("test.needList"));
       remember();
       current.meta.steps = value as Step[];

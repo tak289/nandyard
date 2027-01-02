@@ -9,12 +9,14 @@
 </head>
 <body>
 <header id="toolbar">
-  <div id="tabs" role="tablist">
+  <div id="tabs">
     <strong class="brand">Nandyard</strong>
-    <button class="tab" role="tab" data-tab="circuit" data-i18n="tab.circuit"></button>
-    <button class="tab" role="tab" data-tab="run" data-i18n="tab.run"></button>
-    <button class="tab" role="tab" data-tab="view" data-i18n="tab.view"></button>
-    <button class="tab" role="tab" data-tab="file" data-i18n="file.title"></button>
+    <div id="tab-list" role="tablist" aria-label="Nandyard">
+      <button class="tab" role="tab" id="tab-circuit" aria-controls="group-circuit" data-tab="circuit" data-i18n="tab.circuit"></button>
+      <button class="tab" role="tab" id="tab-run" aria-controls="group-run" data-tab="run" data-i18n="tab.run"></button>
+      <button class="tab" role="tab" id="tab-view" aria-controls="group-view" data-tab="view" data-i18n="tab.view"></button>
+      <button class="tab" role="tab" id="tab-file" aria-controls="group-file" data-tab="file" data-i18n="file.title"></button>
+    </div>
     <span class="spacer"></span>
     <button id="b-hint" data-i18n="hint.button" data-i18n-title="hint.buttonHint" hidden></button>
     <button id="b-play" data-i18n-title="toolbar.clockHint" data-i18n-aria-label="toolbar.clockHint" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="play" d="M4 2l10 6-10 6z"/><path class="pause" d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button>
@@ -25,7 +27,7 @@
     <button id="b-language" class="flag-only" data-i18n-title="language.title" data-i18n-aria-label="language.title"></button>
     <button id="b-help" data-i18n-title="toolbar.help" data-i18n-aria-label="toolbar.help">?</button>
   </div>
-  <div class="group" data-group="circuit" role="tabpanel">
+  <div class="group" id="group-circuit" data-group="circuit" role="tabpanel" aria-labelledby="tab-circuit">
     <button id="b-module" data-i18n-title="modules.title" data-i18n="toolbar.addModule"></button>
     <button id="b-examples" data-i18n-title="examples.title" data-i18n="toolbar.examples"></button>
     <span class="separator"></span>
@@ -40,7 +42,7 @@
     <button id="b-arrange" data-i18n-title="toolbar.arrangeHint" data-i18n="toolbar.arrange"></button>
     <button id="b-showall" data-i18n-title="toolbar.showAllHint" data-i18n="toolbar.showAll"></button>
   </div>
-  <div class="group" data-group="run" role="tabpanel" hidden>
+  <div class="group" id="group-run" data-group="run" role="tabpanel" aria-labelledby="tab-run" hidden>
     <button id="b-clock" data-i18n-title="toolbar.clockHint"></button>
     <select id="s-speed" data-i18n-title="toolbar.speedHint" data-i18n-aria-label="toolbar.speedHint">
       <option value="0.25"></option><option value="0.5"></option><option value="1" selected></option><option value="2"></option>
@@ -56,7 +58,7 @@
     <button id="b-keys" data-i18n-title="keys.hint" data-i18n="keys.button"></button>
     <button id="b-fault" data-i18n-title="toolbar.faultHint"></button>
   </div>
-  <div class="group" data-group="view" role="tabpanel" hidden>
+  <div class="group" id="group-view" data-group="view" role="tabpanel" aria-labelledby="tab-view" hidden>
     <button id="b-angled" data-i18n-title="toolbar.angledHint" data-i18n="toolbar.angled"></button>
     <button id="b-levels" data-i18n-title="toolbar.levelsHint" data-i18n="toolbar.levels"></button>
     <button id="b-breadboard" data-i18n-title="toolbar.breadboardHint" data-i18n="toolbar.breadboard"></button>
@@ -65,7 +67,7 @@
     <button id="b-svg-print" data-i18n-title="file.svgPrintHint" data-i18n="file.svgPrint"></button>
     <button id="b-svg-timing" data-i18n-title="file.svgPrintHint" data-i18n="file.svgTiming"></button>
   </div>
-  <div class="group" data-group="file" role="tabpanel" hidden>
+  <div class="group" id="group-file" data-group="file" role="tabpanel" aria-labelledby="tab-file" hidden>
     <button id="b-export" data-i18n-title="file.exportHint" data-i18n="file.export"></button>
     <button id="b-import" data-i18n-title="file.importHint" data-i18n="file.import"></button>
     <button id="b-share" data-i18n="toolbar.share" data-i18n-title="file.shareHint"></button>
@@ -138,7 +140,7 @@
   <div id="timing-hidden" hidden></div>
 </section>
 
-<footer id="status"><span id="status-text"></span></footer>
+<footer id="status"><span id="status-text"></span><span id="status-news" class="only-read" role="status"></span></footer>
 
 <dialog id="d-list"><h2 id="d-list-title"></h2><div id="d-list-content"></div><form method="dialog"><button data-i18n="dialog.close"></button></form></dialog>
 <dialog id="d-info"><h2 id="d-info-title"></h2><div id="d-info-content"></div><form method="dialog"><button data-i18n="dialog.close"></button></form></dialog>

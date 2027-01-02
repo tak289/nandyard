@@ -318,6 +318,60 @@ check("selected language stays after a reload", await js("document.documentEleme
   check("all panes closed", await js("[document.getElementById('dock-right').hidden, document.getElementById('dock-bottom').hidden]"), [true, true]);
 }
 
+// Tabs by keyboard, work that is not done twice, lists, reading direction
+{
+  const focus = "(document.activeElement?.id || document.activeElement?.className)";
+  await js("document.getElementById('tab-circuit').focus()"); await page.keyboard.press("Tab"); await page.keyboard.down("Shift"); await page.keyboard.press("Tab"); await page.keyboard.up("Shift");
+  await page.keyboard.press("ArrowRight");
+  check("an arrow key goes to the next tab of the toolbar and takes the focus along", await js(`[${focus}, document.getElementById('group-run').hidden, document.getElementById('group-circuit').hidden, document.getElementById('tab-run').getAttribute('aria-selected')]`), ["tab-run", false, true, "true"]);
+  await page.keyboard.press("End");
+  check("End goes to the last one", await js(focus), "tab-file");
+  await page.keyboard.press("Home");
+  check("only the chosen tab is reached with the Tab key", await js("[...document.querySelectorAll('#tab-list [role=tab]')].map((t) => t.tabIndex)"), [0, -1, -1, -1]);
+  await js("panes.show('tests', true); panes.show('wires', true); panes.show('truth', true); window.kept = document.getElementById('tab-wires')");
+  await page.keyboard.press("Tab"); await js("document.getElementById('tab-truth').focus()");
+  await page.keyboard.press("ArrowRight");
+  check("the tabs of a dock work the same way and stay the same elements", await js(`[${focus}, panes.isOpen('tests'), document.getElementById('tab-wires') === kept, document.getElementById('p-tests').getAttribute('aria-labelledby')]`), ["tab-tests", true, true, "tab-tests"]);
+  await page.keyboard.press("Delete");
+  check("Delete closes a pane; the focus goes to the one that is shown then", await js(`[document.querySelectorAll('#dock-right .tab-button').length, document.activeElement.getAttribute('aria-selected')]`), [2, "true"]);
+
+  // While the divider is dragged, neither tabs nor contents are built again.
+  await js("window.changed = []; new MutationObserver((list) => changed.push(...list.map((m) => m.target.className))).observe(document.getElementById('dock-right'), { childList: true, subtree: true }); void 0");
+  const [hx, hy] = await center("#dock-right .handle"), wide = await js("document.getElementById('dock-right').offsetWidth");
+  await page.mouse.move(hx, hy); await page.mouse.down(); await page.mouse.move(hx - 60, hy, { steps: 6 });
+  check("dragging the divider builds nothing again", await js("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r([changed.length, document.getElementById('dock-right').offsetWidth]))))"), [0, wide + 60]);
+  await page.mouse.up();
+  await js("panes.show('wires', false); panes.show('tests', false); panes.show('truth', false); panes.reset()");
+
+  // An answer of the engine touches only what it changes.
+  await js("bench.importBench({ boards: [{ ref: 'H', module: 'mainboard' }, { ref: 'P', module: 'M06' }], wires: [['H.S0.Y', 'H.L0.A'], ['H.S1.Y', 'H.L1.A']] })"); await idle();
+  await js("window.touched = []; new MutationObserver((list) => touched.push(...list.map((m) => m.target))).observe(document.getElementById('world'), { attributes: true, childList: true, subtree: true }); void 0");
+  await js("bench.send({ t: 'inputs', values: {} })"); await idle();
+  check("an answer without news touches nothing in the picture", await js("touched.length"), 0);
+  await js("bench.send({ t: 'set', ref: 'H.S0', value: 1 })"); await idle();
+  check("a switch changes its wire, its pins and its lamp", await js("[touched.length > 2, touched.length < 12, document.querySelectorAll('.wire.high').length]"), [true, true, 1]);
+
+  // Only news are read out, not the levels that change with every beat.
+  check("without news the reader has nothing to say", await js("[document.getElementById('status-news').textContent, document.getElementById('status-text').textContent !== '']"), ["", true]);
+  await js("bench.notify('News')");
+  check("a notice is read out", await js("document.getElementById('status-news').textContent"), "News");
+  await js("bench.notify('')");
+
+  // A list whose entries arrive late does not write into the next one.
+  await js("(() => { document.getElementById('b-module').click(); document.getElementById('d-list').close(); document.getElementById('b-language').click(); })()"); await sleep(300);
+  check("two lists in a row do not mix", await js("[document.querySelectorAll('#d-list-content .entry').length, document.querySelectorAll('#d-list-content .entry .flag').length, document.querySelectorAll('#d-list-content .level-heading').length]"), [20, 20, 0]);
+  await js("[...document.querySelectorAll('#d-list-content .entry')].find((b) => b.textContent.endsWith('العربية')).click()"); await sleep(600);
+  await js("api.example('43-majority').then(bench.loadFresh)"); await idle();
+  await js("panes.show('truth', true); void 0"); await js("truth.run()"); await idle(); await js("tests.show(true)");
+  const order = (selector) => js(`(() => { const r = [...document.querySelectorAll('${selector}')].slice(0, 2).map((e) => e.getBoundingClientRect().left); return r[0] < r[1]; })()`);
+  check("in Arabic the page runs from right to left", await js("[document.documentElement.dir, getComputedStyle(document.getElementById('tests-list')).direction]"), ["rtl", "rtl"]);
+  await js("panes.show('truth', true); void 0");
+  check("but truth tables and formulas from left to right", [await order(".truth-table thead th"), await js("getComputedStyle(document.querySelector('.truth-formulas li')).direction")], [true, "ltr"]);
+  check("pins and values in a sentence stay together", await js("/\u2068[^\u2069]*H\\.\\S+ = [01][^\u2069]*\u2069/.test(document.querySelector('#tests-list .small').textContent)"), true);
+  await js("panes.show('truth', false); tests.show(false); panes.reset()");
+  await click("b-language"); await js("[...document.querySelectorAll('#d-list-content .entry')].find((b) => b.textContent === 'English').click()"); await sleep(600);
+}
+
 // Logging: quiet by default, detailed on request, from the interface and from the engine
 {
   const debugBefore = consoleLines.filter((l) => l.startsWith("debug ")).length;

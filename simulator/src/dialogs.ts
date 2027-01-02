@@ -11,7 +11,7 @@ import { showLinks } from "./about";
 import { benchShortcuts } from "./bench-keys";
 import { $, copyText, errorText, html } from "./dom";
 import { flag } from "./flags";
-import { LANGUAGES, language, setLanguage, tr } from "./i18n";
+import { LANGUAGES, isolate, language, setLanguage, tr } from "./i18n";
 import { logger } from "./log";
 import { drawShortcuts } from "./shortcuts";
 import { tests, ui as testsUi } from "./tests";
@@ -49,19 +49,21 @@ function addEntry(box: HTMLElement, entry: Entry): void {
   if (side) html("button", { class: "entry-side", title: side.title }, box, side.text).onclick = () => { dialog("d-list").close(); side.action(); };
 }
 
-/** Opens the empty list dialog and returns the element that takes its entries. */
-function openList(title: string): HTMLElement {
+/**
+ * Opens the empty list dialog and returns the element that takes its entries. Every list gets one of its own: entries
+ * that arrive after another list was opened do not end up in that one.
+ */
+function openList(title: string, kind = ""): HTMLElement {
   $("d-list-title").textContent = title;
-  const box = $("d-list-content");
-  box.replaceChildren();
-  box.className = "";
+  const box = html("div", { id: "d-list-content", class: kind });
+  $("d-list-content").replaceWith(box);
   if (!dialog("d-list").open) dialog("d-list").showModal();
   return box;
 }
 
 /** Shows a list dialog with the given entries. */
-export function showList(title: string, entries: Entry[]): void {
-  const box = openList(title);
+export function showList(title: string, entries: Entry[], kind = ""): void {
+  const box = openList(title, kind);
   for (const entry of entries) addEntry(box, entry);
 }
 
@@ -171,8 +173,7 @@ function drawFolder(box: HTMLElement, folder: Folder, path: string): number {
 
 /** Shows the examples of the catalog as a folder tree. */
 async function showExamples(): Promise<void> {
-  const box = openList(tr("examples.title"));
-  box.className = "tree";
+  const box = openList(tr("examples.title"), "tree");
   try {
     const root: Folder = { folders: new Map(), examples: [] };
     const places = (await api.examples()).flatMap((example) =>
@@ -261,7 +262,7 @@ $("d-param-ok").onclick = () => {
 function openParams(ref: string): void {
   const unit = unitInfo.get(ref);
   if (!unit) return;
-  const help = unit.model === "LOGIC" ? tr("param.helpLogic") + ' {"outputs": {"O1": "I1 & !I2"}, "registered": {}}'
+  const help = unit.model === "LOGIC" ? tr("param.helpLogic") + " " + isolate('{"outputs": {"O1": "I1 & !I2"}, "registered": {}}')
     : unit.model === "ROM" || unit.model === "RAM" ? tr("param.helpRom") : tr("param.helpJson");
   textDialog(tr("param.title", ref, unit.model), help, { ...unit.params, ...current.params[ref] }, (value) => {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(tr("param.needObject"));
@@ -308,7 +309,6 @@ $<HTMLInputElement>("f-import").onchange = (e) => {
   if (file) void importFile(file);
 };
 $("b-language").onclick = () => {
-  showList(tr("language.title"), LANGUAGES.map((l) => ({ text: l.name, flag: l.code, active: l.code === language(), action: () => { void setLanguage(l.code); } })));
-  $("d-list-content").className = "languages";
+  showList(tr("language.title"), LANGUAGES.map((l) => ({ text: l.name, flag: l.code, active: l.code === language(), action: () => { void setLanguage(l.code); } })), "languages");
 };
 $("b-help").onclick = () => { drawShortcuts($("d-help-keys"), benchShortcuts()); $("d-help-version").textContent = tr("help.version", VERSION); showLinks($("d-help-links")); dialog("d-help").showModal(); };

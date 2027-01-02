@@ -6,6 +6,7 @@
 import { html } from "./dom";
 import { onLanguageChange, tr } from "./i18n";
 import { logger } from "./log";
+import { markTab, tabKeys } from "./tabs";
 
 const log = logger("panes");
 
@@ -66,23 +67,30 @@ for (const d of DOCKS) {
   dock.append(handle, head, content);
   document.body.append(dock);
   parts[d] = { dock, tabs, content, move, maximize };
+  tabKeys(tabs, (tab) => choose(tab.dataset.pane || ""), (tab) => shut(tab.dataset.pane || ""));
   move.onclick = () => { const id = state.active[d]; if (id) moveTo(id, d === "right" ? "bottom" : "right"); };
   maximize.onclick = () => { state.maximized = state.maximized === d ? null : d; arrange(); };
 
   // Dragging the divider: remember pointer position and size at the start, then follow the pointer.
-  let start: { pointer: number; size: number } | null = null;
+  let start: { pointer: number; size: number } | null = null, frame = 0;
   handle.addEventListener("pointerdown", (e) => {
     handle.setPointerCapture(e.pointerId);
     start = { pointer: d === "right" ? e.clientX : e.clientY, size: dock[d === "right" ? "offsetWidth" : "offsetHeight"] };
-    state.maximized = null;
+    if (state.maximized) { state.maximized = null; arrange(false); }
     e.preventDefault();
   });
   handle.addEventListener("pointermove", (e) => {
     if (!start) return;
     state.size[d] = start.size + start.pointer - (d === "right" ? e.clientX : e.clientY);
-    arrange(false);
+    // Once per picture is enough, however often the pointer reports.
+    frame ||= requestAnimationFrame(() => { frame = 0; resize(); resized(); });
   });
-  const end = (): void => { if (start) { start = null; arrange(); } };
+  const end = (): void => {
+    if (!start) return;
+    start = null;
+    cancelAnimationFrame(frame); frame = 0;
+    resize(); resized(); store();
+  };
   handle.addEventListener("pointerup", end);
   handle.addEventListener("pointercancel", end);
 }
@@ -92,49 +100,68 @@ function placement(pane: Pane): Placement { return (state.placement[pane.id] ||=
 /** The open panes of one dock in the order of their registration. */
 const openIn = (d: Dock): Pane[] => panes.filter((p) => placement(p).open && placement(p).dock === d);
 
-/**
- * Brings the page in line with the state: tabs, the visible pane of each dock, and the sizes.
- * @param done false while a divider is being dragged; the arrangement is then not stored yet
- */
-function arrange(done = true): void {
+/** The tab of every pane with its close button. They stay the same elements, so that the focus stays as well. */
+const tabs = new Map<string, { pair: HTMLElement; tab: HTMLButtonElement; close: HTMLButtonElement }>();
+function tabOf(pane: Pane): { pair: HTMLElement; tab: HTMLButtonElement; close: HTMLButtonElement } {
+  let entry = tabs.get(pane.id);
+  if (!entry) {
+    const pair = html("span", { class: "tab-pair", role: "presentation" });
+    const tab = html("button", { class: "tab-button", role: "tab", id: "tab-" + pane.id, "aria-controls": pane.element.id, "data-pane": pane.id }, pair);
+    const close = html("button", { class: "tab-close" }, pair, "✕");
+    tab.onclick = () => choose(pane.id);
+    close.onclick = () => shut(pane.id);
+    tabs.set(pane.id, entry = { pair, tab, close });
+    pane.element.setAttribute("role", "tabpanel"); pane.element.setAttribute("aria-labelledby", tab.id);
+  }
+  return entry;
+}
+/** Closes a pane by its tab; the focus goes to the tab that is chosen then. */
+function shut(id: string): void {
+  const focused = tabs.get(id)?.pair.contains(document.activeElement), pane = panes.find((p) => p.id === id);
+  show(id, false);
+  const next = pane && state.active[placement(pane).dock];
+  if (focused && next) tabs.get(next)?.tab.focus();
+}
+/** Brings an open pane to the front of its dock. */
+function choose(id: string): void {
+  const pane = panes.find((p) => p.id === id);
+  if (pane) { state.active[placement(pane).dock] = id; arrange(); }
+}
+
+/** Brings the tabs and the contents of a dock in line with the state. Returns the pane that is shown in it, if any. */
+function fillDock(d: Dock): string | null {
+  const part = parts[d], open = openIn(d);
+  // The active tab must be one of the open panes; otherwise take the last one.
+  if (!open.some((p) => p.id === state.active[d])) state.active[d] = open.length ? open[open.length - 1].id : null;
+  part.dock.hidden = !open.length;
+  if (state.maximized === d && !open.length) state.maximized = null;
+
+  const pairs = open.map((pane) => tabOf(pane).pair);
+  if (pairs.length !== part.tabs.children.length || pairs.some((pair, i) => part.tabs.children[i] !== pair)) part.tabs.replaceChildren(...pairs);
+  for (const pane of open) {
+    const { tab, close } = tabOf(pane);
+    markTab(tab, pane.id === state.active[d]);
+    tab.textContent = tr(pane.title);
+    close.title = tr("dialog.close"); close.setAttribute("aria-label", tr("dialog.close") + ": " + tr(pane.title));
+  }
+
+  // Content: every pane of this dock lives in its content area, only the active one is shown.
+  for (const pane of panes) if (placement(pane).dock === d) {
+    if (pane.element.parentElement !== part.content) part.content.append(pane.element);
+    pane.element.hidden = pane.id !== state.active[d];
+  }
+  part.move.title = tr(d === "right" ? "pane.moveBottom" : "pane.moveSide"); part.move.setAttribute("aria-label", part.move.title);
+  part.maximize.textContent = state.maximized === d ? "⤡" : "⤢";
+  part.maximize.title = tr(state.maximized === d ? "pane.restore" : "pane.maximize"); part.maximize.setAttribute("aria-label", part.maximize.title);
+  part.dock.classList.toggle("maximized", state.maximized === d);
+  return state.active[d];
+}
+
+/** Keeps the sizes of the docks inside the window and hands them to the stylesheet. This is all that dragging a divider changes. */
+function resize(): void {
   const root = document.documentElement.style;
   const footer = document.getElementById("status")?.offsetHeight || 34, top = document.getElementById("toolbar")?.offsetHeight || 48;
   const height = window.innerHeight - top - footer;
-  const shown = new Set<string>();
-  for (const d of DOCKS) {
-    const part = parts[d], open = openIn(d);
-    // The active tab must be one of the open panes; otherwise take the last one.
-    if (!open.some((p) => p.id === state.active[d])) state.active[d] = open.length ? open[open.length - 1].id : null;
-    part.dock.hidden = !open.length;
-    if (state.maximized === d && !open.length) state.maximized = null;
-
-    // Tabs: one button to select the pane and one to close it.
-    part.tabs.replaceChildren();
-    for (const pane of open) {
-      const active = pane.id === state.active[d];
-      const tab = html("button", { class: "tab-button" + (active ? " on" : ""), role: "tab", "aria-selected": String(active) });
-      tab.textContent = tr(pane.title);
-      tab.onclick = () => { state.active[d] = pane.id; arrange(); };
-      const close = html("button", { class: "tab-close", "aria-label": tr("dialog.close"), title: tr("dialog.close") });
-      close.textContent = "✕";
-      close.onclick = () => show(pane.id, false);
-      html("span", { class: "tab-pair" }, part.tabs).append(tab, close);
-    }
-
-    // Content: every pane of this dock lives in its content area, only the active one is shown.
-    for (const pane of panes) if (placement(pane).dock === d) {
-      const active = placement(pane).open && pane.id === state.active[d];
-      if (pane.element.parentElement !== part.content) part.content.append(pane.element);
-      pane.element.hidden = !active;
-      if (active) shown.add(pane.id);
-    }
-    part.move.title = tr(d === "right" ? "pane.moveBottom" : "pane.moveSide"); part.move.setAttribute("aria-label", part.move.title);
-    part.maximize.textContent = state.maximized === d ? "⤡" : "⤢";
-    part.maximize.title = tr(state.maximized === d ? "pane.restore" : "pane.maximize"); part.maximize.setAttribute("aria-label", part.maximize.title);
-    part.dock.classList.toggle("maximized", state.maximized === d);
-  }
-
-  // Keep the sizes inside the window and hand them to the stylesheet as custom properties.
   state.size.right = Math.round(Math.max(220, Math.min(state.size.right, window.innerWidth - 120)));
   state.size.bottom = Math.round(Math.max(110, Math.min(state.size.bottom, height - 100)));
   const right = parts.right.dock.hidden ? 0 : state.maximized === "right" ? window.innerWidth : Math.min(state.size.right, window.innerWidth);
@@ -145,8 +172,20 @@ function arrange(done = true): void {
   root.setProperty("--footer", footer + "px");
   root.setProperty("--top", top + "px");
   parts.right.dock.classList.toggle("covered", state.maximized === "bottom");
+}
+/** Tells everyone who depends on the free area. */
+const resized = (): void => { for (const listener of onResize) listener(); };
+/** Stores the arrangement for the next visit. */
+function store(): void { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* storage full or blocked */ } }
 
-  // Tell the panes whose visibility changed, then everyone who depends on the free area.
+/**
+ * Brings the page in line with the state: tabs, the visible pane of each dock, and the sizes.
+ * @param done false if the arrangement is the same as before, for example in another language or window
+ */
+function arrange(done = true): void {
+  const shown = new Set(DOCKS.map(fillDock));
+  resize();
+  // Tell the panes whose visibility changed.
   for (const pane of panes) {
     pane.button?.classList.toggle("on", placement(pane).open);
     const now = shown.has(pane.id);
@@ -156,8 +195,8 @@ function arrange(done = true): void {
       pane.onToggle?.(now);
     }
   }
-  for (const listener of onResize) listener();
-  if (done) try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+  resized();
+  if (done) store();
 }
 
 /**

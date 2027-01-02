@@ -40,7 +40,15 @@ export function onLanguageChange(listener: () => void): void { listeners.push(li
  */
 export function tr(key: string, ...values: (string | number)[]): string {
   const text = messages[key] ?? fallback[key] ?? key;
-  return text.replace(/\{(\d)\}/g, (match, i: string) => (+i < values.length ? String(values[+i]) : match));
+  return text.replace(/\{(\d)\}/g, (match, i: string) => (+i < values.length ? (typeof values[+i] === "string" ? isolate(String(values[+i])) : String(values[+i])) : match));
+}
+
+/**
+ * Keeps an inserted text such as a pin name, a formula or a file name together in a language that runs from right to
+ * left. Without the marks around it "H.S0 = 1" would be torn apart.
+ */
+export function isolate(text: string, rtl = LANGUAGES.some((l) => l.rtl && l.code === current)): string {
+  return rtl && text ? "\u2068" + text + "\u2069" : text;
 }
 
 /** A number written the way the language writes it, for example 0,25 or 0.25. */
@@ -67,8 +75,8 @@ export function trEngine(text: string | null | undefined): string {
   if (!text) return "";
   if (OSCILLATES.includes(text)) return tr("engine.oscillates");
   const against = (s: string) => s.split(/ vs | gegen /).join(tr("engine.against"));
-  for (const [start, key] of ENGINE) if (text.startsWith(start)) return tr(key) + against(text.slice(start.length));
-  return against(text);
+  for (const [start, key] of ENGINE) if (text.startsWith(start)) return tr(key) + isolate(against(text.slice(start.length)));
+  return isolate(against(text));
 }
 
 /** Loads the message file of one language, once. */

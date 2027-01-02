@@ -4,6 +4,7 @@
  */
 import { $ } from "./dom";
 import { logger } from "./log";
+import { markTab, tabKeys } from "./tabs";
 
 const log = logger("ribbon");
 const STORE = "bitbench.tab";
@@ -14,10 +15,7 @@ export const onTab: ((name: string) => void)[] = [];
 export function showTab(name: string, remember = true): void {
   const tabs = [...$("tabs").querySelectorAll<HTMLElement>("[data-tab]")];
   if (!tabs.some((tab) => tab.dataset.tab === name)) name = tabs[0].dataset.tab || "";
-  for (const tab of tabs) {
-    const on = tab.dataset.tab === name;
-    tab.classList.toggle("on", on); tab.setAttribute("aria-selected", String(on));
-  }
+  for (const tab of tabs) markTab(tab, tab.dataset.tab === name);
   for (const group of $("toolbar").querySelectorAll<HTMLElement>("[data-group]")) group.hidden = group.dataset.group !== name;
   if (remember) try { localStorage.setItem(STORE, name); } catch { /* storage blocked */ }
   log.debug("tab", name);
@@ -27,6 +25,7 @@ export function showTab(name: string, remember = true): void {
 }
 
 for (const tab of $("tabs").querySelectorAll<HTMLElement>("[data-tab]")) tab.onclick = () => showTab(tab.dataset.tab || "");
+tabKeys($("tab-list"), (tab) => showTab(tab.dataset.tab || ""));
 let saved: string | null = null;
 try { saved = localStorage.getItem(STORE); } catch { /* storage blocked */ }
 showTab(saved || "circuit", false);

@@ -78,6 +78,9 @@ function applyBus(): void {
   }
 }
 
+/** Writes a text only if it differs: a screen reader announces every change. */
+function write(id: string, text: string): void { const field = $(id); if (field.textContent !== text) field.textContent = text; }
+
 let notice = "";
 /** Shows a short notice in the status line; it disappears after five seconds. */
 export function notify(text: string): void {
@@ -100,15 +103,15 @@ export function showStatus(): void {
   if (s && s.oscillating) { warn = true; parts.push(tr("status.oscillates")); }
   if (problem) { warn = true; parts.push(problem.lost ? tr("status.engineFailed", problem.text ? trEngine(problem.text) : tr("status.unknownError")) : trEngine(problem.text)); }
   if (notice) parts.push(notice);
+  // Only news are read out; levels and selection would speak with every beat of the clock.
+  write("status-news", parts.join("   "));
   if (!parts.length) {
     const wire = current.wires[selectedWire];
     if (selectedPin) parts.push(tr("status.pinSelected", pinOf(selectedPin), s && s.levels[pinOf(selectedPin)] ? "1" : "0"));
     else if (wire) parts.push(tr("status.wireSelected", wire.a.pin, wire.b.pin));
     else parts.push(tr("status.hint"));
   }
-  // Readers announce every change of this text, so it is only written when it differs.
-  const text = parts.join("   "), field = $("status-text");
-  if (field.textContent !== text) field.textContent = text;
+  write("status-text", parts.join("   "));
   $("status").classList.toggle("warn", warn);
   $("status").classList.toggle("loading", starting);
 }
