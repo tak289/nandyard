@@ -99,6 +99,27 @@ class SessionTest(unittest.TestCase):
             self.assertEqual(count(self.load(setup)), expected)
         self.assertEqual(count(json.loads(self.session.restart())), 0)
 
+    def test_no_preset_while_powering_up(self):
+        board = {"id": "own_preset", "name": "Preset", "level": "own", "groups": [
+            {"title": "1", "units": [{"ref": "K", "model": "BUTTON", "outputs": ["Y", "nY"]}]},
+            {"title": "2", "units": [{"ref": "N", "model": "NOT", "inputs": {"A": 0}, "outputs": ["Y"]},
+                                     {"ref": "FF", "model": "DFF", "inputs": {"D": 0, "CLK": 0, "nPRE": 1, "nCLR": 1}, "outputs": ["Q", "nQ"]}]}]}
+        setup = {"modules": [board], "boards": [{"ref": "P", "module": "own_preset"}],
+                 "wires": [["P.K.Y", "P.N.A"], ["P.N.Y", "P.FF.nPRE"]]}
+
+        def q():
+            return self.session.setup.units["P.FF"]["out"]["Q"]
+
+        self.assertIsNone(self.load(setup)["error"])
+        self.assertEqual(q(), 0)
+        self.session.set("P.K", 1)
+        self.assertEqual(q(), 1)
+        self.session.set("P.K", 0)
+        self.load(setup)
+        self.assertEqual(q(), 1)          # a state that was there stays
+        self.session.restart()
+        self.assertEqual(q(), 0)
+
     def test_state_survives_rewiring(self):
         setup = {"boards": [{"ref": "H", "module": "mainboard"}, {"ref": "Z", "module": "M06"}],
                  "wires": [["BUS.CLK", "Z.Z1.CLK"]]}

@@ -415,8 +415,8 @@ def m_74125(inputs, state, params):
 
 
 def m_74574(inputs, state, params):
-    """8-bit register with tri-state outputs."""
-    q = state.get("q", 0)
+    """8-bit register with tri-state outputs; ``start`` is what it holds at power-up."""
+    q = state.get("q", params.get("start", 0))
     if rising(state, inputs):
         q = number(inputs, "D", 8)
     state["q"] = q
@@ -844,20 +844,25 @@ class Setup:
         return levels, {names[net] for net in range(len(names)) if self._net_driven[net]}
 
     def power_up(self):
-        """Settles the circuit without counting any clock edge.
+        """Settles the circuit without counting levels that exist only while it powers up.
 
-        Right after power-up all nets are still low, and a net that only now
-        takes its level is no clock pulse: a flip-flop behind the inverted
-        output of another one would otherwise toggle before the first clock.
-        Afterwards states taken over from an earlier circuit see the edge that
-        a new wire really brings.
+        Right after power-up all nets are still low. A net that only now takes
+        its level is no clock pulse, and a low-active preset or clear that is
+        about to go high has not been asked for. The first pass therefore only
+        finds the levels; then every unit gets back the state it had, and the
+        second pass starts from nets that are right. Afterwards states taken
+        over from an earlier circuit see the edge that a new wire really brings.
         """
-        known = {ref: {name: value for name, value in unit["state"].items() if name in EDGES} for ref, unit in self.units.items()}
+        before = {ref: copy.deepcopy(unit["state"]) for ref, unit in self.units.items()}
         self._starting = True
         try:
             self.settle()
+            for ref, state in before.items():
+                self.units[ref]["state"] = copy.deepcopy(state)
+            self.settle()
         finally:
             self._starting = False
+        known = {ref: {name: state[name] for name in EDGES.intersection(state)} for ref, state in before.items()}
         if any(known.values()):
             for ref, levels in known.items():
                 self.units[ref]["state"].update(levels)

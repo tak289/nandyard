@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1
+
+- Fixed: at power-up a flip-flop could be set or cleared by a preset or clear line that had not reached its level yet
+- The register 74574 can have a value at power-up (`start` in its `params`)
+
 ## 1.11.0
 
 - **Nandyard Creator**: build boards of your own out of switches, push buttons, clock, LEDs, digits and the chips of the
