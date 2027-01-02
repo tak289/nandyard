@@ -1,10 +1,10 @@
 /// <reference lib="webworker" />
 /**
  * The simulation engine in the background: Pyodide (Python as WebAssembly) running modsim.py behind the
- * session of sim_live.py. Messages: EngineCommand in, EngineMessage out (see types.ts).
+ * session of sim_live.py. Messages: EngineCommand in, EngineReply out (see types.ts).
  * Log records of the Python side are written to the console of this worker with their level.
  */
-import type { EngineCommand, EngineMessage } from "./types";
+import type { EngineCommand, EngineReply } from "./types";
 
 /** The Python session; every method takes and returns JSON text. */
 interface Session {
@@ -29,7 +29,7 @@ let py: Pyodide | null = null;
 let session: Session | null = null;
 /** Commands that arrived before the engine was ready. */
 const queue: Command[] = [];
-const reply = (message: EngineMessage) => postMessage(message);
+const reply = (message: EngineReply) => postMessage(message);
 
 /**
  * Requests the large files of Pyodide at once. Pyodide itself asks for them one after the other, each only when the
@@ -89,7 +89,7 @@ function run(m: Command): void {
     else if (m.t === "restore") state = session.restore(m.data);
     else if (m.t === "verify") return reply({ t: "verified", seq: m.seq, result: JSON.parse(session.verify(JSON.stringify(m.setup))) });
     else return;
-    reply({ t: "state", state: JSON.parse(state), seq: m.seq, kind: m.t, step, steps });
+    reply({ t: "state", json: state, seq: m.seq, kind: m.t, step, steps });
   } catch (error) {
     reply({ t: "error", text: String(error), seq: m.seq });
   }

@@ -1,7 +1,7 @@
 // Tests of the connection to the simulation engine, with a worker of its own that answers when the test says so.
 //   node --experimental-strip-types tests/engine.test.mjs
 import assert from "node:assert/strict";
-import { Engine } from "../src/engine.ts";
+import { Engine, opened } from "../src/engine.ts";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 /** An engine whose worker collects the commands; `answer` replies to the oldest one, or to the one with this index. */
@@ -18,7 +18,7 @@ function setUp() {
     ready: async () => { port.onmessage({ data: { t: "ready" } }); await tick(); },
     answer: async (extra = {}, index = 0) => {
       const [m] = port.got.splice(index, 1);
-      port.onmessage({ data: { t: "state", kind: m.t, seq: m.seq, state: { levels: {}, n: m.seq }, ...extra } });
+      port.onmessage({ data: { t: "state", kind: m.t, seq: m.seq, json: JSON.stringify({ levels: {}, n: m.seq }), ...extra } });
       await tick();
       return m;
     },
@@ -37,7 +37,7 @@ function setUp() {
   await ready();
   assert.deepEqual([created(), port.got.map((m) => m.t), engine.pending, log], [1, ["load", "step"], 2, ["ready", "> load", "> step"]]);
   await answer(); await answer({ step: "result" });
-  assert.equal((await step).step, "result");
+  assert.deepEqual([(await step).step, (await step).state.levels, "json" in await step], ["result", {}, false]);
   assert.deepEqual([engine.pending, log.slice(3)], [0, ["< load", "< step", "idle"]]);
 }
 
@@ -97,4 +97,7 @@ function setUp() {
     engine.send({ t: "clock" });
   }
 }
+// an answer that is complete stays as it is
+const whole = { t: "state", kind: "clock", state: { levels: {} } };
+assert.equal(opened(whole), whole);
 console.log("connection to the engine: all OK");

@@ -1,14 +1,18 @@
 /** Shows the state of the circuit in the drawing and in the status line. */
 import { $ } from "../dom";
 import { tr, trEngine } from "../i18n";
-import type { BusRole } from "../types";
+import { Changes, Marks } from "../marks";
+import type { BusRole, UnitState } from "../types";
 import { busBadges, busMarkers, busTracks, pinElements, unitUpdaters } from "./boards";
 import { engine } from "./connection";
 import { expected } from "./inputs";
 import { current, nets, onSelection, pinOf, selectedPin, selectedWire, state } from "./state";
 import { hintKeys, hintWire, ribbonLabels, ribbonLines, wireElements } from "./wiring";
 
-const BUS_ROLES: BusRole[] = ["drive", "listen", "idle"];
+/** What pins, wires, bus lines and bus badges show as classes; only what has changed is touched. */
+const PINS = new Marks("high", "selected", "same-net", "conflict", "hint"), WIRES = new Marks("high", "hint", "same-net"), LINES = new Marks("high", "driven"),
+  ROLES = new Marks("drive", "listen", "idle"), DRIVEN = new Marks("driven"), MARKERS = new Marks("drive");
+const units = new Changes<(unit: UnitState | undefined) => void>(), labels = new Changes<SVGElement>();
 const BUS_BADGE_TEXT: Record<BusRole, string> = { drive: "→ BUS", listen: "← BUS", idle: "BUS" };
 
 /**
@@ -21,23 +25,24 @@ export function applyState(): void {
   const fighting = new Set(s?.conflicts.flat());
   for (const [key, circle] of pinElements) {
     const pin = pinOf(key);
-    circle.classList.toggle("high", !!(s && s.levels[pin]));
-    circle.classList.toggle("selected", key === selectedPin);
-    circle.classList.toggle("same-net", selectedNet !== undefined && nets[pin] === selectedNet && key !== selectedPin);
-    circle.classList.toggle("conflict", fighting.has(pin));
-    circle.classList.toggle("hint", hintKeys.includes(key));
+    PINS.set(circle, !!(s && s.levels[pin]), key === selectedPin, selectedNet !== undefined && nets[pin] === selectedNet && key !== selectedPin,
+      fighting.has(pin), hintKeys.includes(key));
   }
   current.wires.forEach((wire, i) => {
     const element = wireElements[i];
     if (!element) return;
-    element.classList.toggle("high", !wire.disabled && !!(s && s.levels[wire.a.pin]));
-    element.classList.toggle("hint", i === hintWire);
-    element.classList.toggle("same-net", !wire.disabled && selectedNet !== undefined && nets[wire.a.pin] === selectedNet);
+    WIRES.set(element, !wire.disabled && !!(s && s.levels[wire.a.pin]), i === hintWire, !wire.disabled && selectedNet !== undefined && nets[wire.a.pin] === selectedNet);
   });
-  for (const [ref, update] of unitUpdaters) update(s ? s.units[ref] : expected(ref));
+  for (const ref of unitUpdaters.keys()) showUnit(ref);
   applyBus();
   for (const listener of onSelection) listener();
   showStatus();
+}
+
+/** Shows one unit: what the engine says about it, or what it will be while the engine is starting. */
+export function showUnit(ref: string): void {
+  const update = unitUpdaters.get(ref), unit = state ? state.units[ref] : expected(ref);
+  if (update && units.differs(update, unit)) update(unit);
 }
 
 /**
@@ -48,16 +53,14 @@ function applyBus(): void {
   const s = state, activity = s && s.bus ? s.bus : { units: {}, lines: {} };
   for (const [ref, badge] of busBadges) {
     const role = activity.units[ref];
-    for (const r of BUS_ROLES) badge.group.classList.toggle(r, r === role);
-    if (role) { badge.text.textContent = BUS_BADGE_TEXT[role]; badge.title.textContent = tr("bus." + role); }
+    if (ROLES.set(badge.group, role === "drive", role === "listen", role === "idle") && role) { badge.text.textContent = BUS_BADGE_TEXT[role]; badge.title.textContent = tr("bus." + role); }
   }
   for (const [key, marker] of busMarkers) {
     const [board, line] = key.split("|");
-    marker.classList.toggle("drive", (activity.lines[line] || []).some((ref) => ref.startsWith(board + ".")));
+    MARKERS.set(marker, (activity.lines[line] || []).some((ref) => ref.startsWith(board + ".")));
   }
   for (const { element, line } of [...ribbonLines, ...busTracks]) {
-    element.classList.toggle("high", !!(s && s.levels["BUS." + line]));
-    element.classList.toggle("driven", !!activity.lines[line]);
+    LINES.set(element, !!(s && s.levels["BUS." + line]), !!activity.lines[line]);
   }
   // The data value is only meaningful while somebody drives the data lines.
   const drivers = new Set<string>();
@@ -68,7 +71,8 @@ function applyBus(): void {
   }
   const hex = value.toString(16).toUpperCase().padStart(2, "0");
   for (const label of ribbonLabels) {
-    label.group.classList.toggle("driven", drivers.size > 0);
+    if (!labels.differs(label.group, [drivers.size ? hex : "", ...drivers])) continue;
+    DRIVEN.set(label.group, drivers.size > 0);
     label.text.textContent = drivers.size ? hex : "– –";
     label.title.textContent = drivers.size ? `B = 0x${hex} = ${value} · ${[...drivers].join(", ")} ${tr("bus.drive")}` : tr("bus.free");
   }
@@ -102,7 +106,9 @@ export function showStatus(): void {
     else if (wire) parts.push(tr("status.wireSelected", wire.a.pin, wire.b.pin));
     else parts.push(tr("status.hint"));
   }
-  $("status-text").textContent = parts.join("   ");
+  // Readers announce every change of this text, so it is only written when it differs.
+  const text = parts.join("   "), field = $("status-text");
+  if (field.textContent !== text) field.textContent = text;
   $("status").classList.toggle("warn", warn);
   $("status").classList.toggle("loading", starting);
 }

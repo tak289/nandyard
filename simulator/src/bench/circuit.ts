@@ -1,10 +1,9 @@
 /** The circuit on its way to the engine, and the answers on their way to the picture. */
 import { circuitOf } from "../setup";
 import type { EngineState, Setup, Wire } from "../types";
-import { unitUpdaters } from "./boards";
 import { engine, engineLog } from "./connection";
-import { expected, sent, setImportedInputs } from "./inputs";
-import { applyState, showStatus } from "./levels";
+import { sent, setImportedInputs } from "./inputs";
+import { applyState, showStatus, showUnit } from "./levels";
 import { current, onSend, onState, setState, state } from "./state";
 import { save } from "./storage";
 
@@ -21,7 +20,7 @@ export function putValue(ref: string, value: number): void {
   sent.set(ref, value);
   send({ t: "set", ref, value });
   // While the engine is starting nothing else shows the new position.
-  if (!engine.ready && !engine.problem) unitUpdaters.get(ref)?.(expected(ref));
+  if (!engine.ready && !engine.problem) showUnit(ref);
 }
 
 /** The bench as the engine needs it: boards, enabled wires and parameters. */
