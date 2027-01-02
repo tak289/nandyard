@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.8.0
+
+Bench and engine
+
+- Every question to the engine has a number and its answer carries the same one. Tests, saved states, formulas and the
+  truth table wait for exactly their answer; late results of a test that was left are no longer shown, and of two jumps
+  in quick succession the last one counts
+- An engine that cannot start is reported, and what was waiting for it ends instead of waiting for ever
+- Conflicts on a wire arrive as lists of pins instead of texts that have to be taken apart
+- Less work per step: an answer of the engine is read once, and only what differs changes in the picture. Dragging a
+  divider only changes sizes
+- Tabs by keyboard: the Tab key enters a row once, the arrow keys, *Home* and *End* choose, *Delete* closes a pane, and
+  the focus stays where it is
+- Screen readers hear the messages of the status bar; selection lists and form fields are dark as well
+- Arabic: formulas and pin tables run from left to right
+- Lists that fill at the same time no longer mix their entries
+- For developers: `bench.ts` is divided into parts with one task each; import, export, links and undo are functions
+  without the page, with tests of their own; the engine is started by the first command. Files, links and stored
+  benches are read as before
+- `make lint` checks the source code with ESLint, above all for forgotten promises; it is part of `make test`
+
 ## 1.7.0
 
 - Every switch and push button has a key, shown beside it and in its tooltip
