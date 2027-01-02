@@ -12,12 +12,17 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
     "preview": "vite preview",
     "e2e": "node tests/e2e.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "eslint": "^10.17.0",
     "puppeteer-core": "^26.0.0",
-    "typescript": "^7.1.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.79.0",
     "vite": "^8.4.6"
   }
 }

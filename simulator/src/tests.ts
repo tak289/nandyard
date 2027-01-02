@@ -334,7 +334,7 @@ export const tests = {
       if (id) html("button", { class: "state-id own", title: tr("id.linkHint", states.idText(id)) }, pair, id.slice(8)).onclick = () => ui.shareState(saved);
       html("button", { class: "savepoint own middle", title: tr("save.rename"), "aria-label": tr("save.rename") }, pair, "✎").onclick = () => {
         // The name becomes a text field in place; Enter or leaving the field takes the new name over.
-        const field = html("input", { class: "savepoint-name", value: saved.name, maxlength: 40, "aria-label": tr("save.rename") }) as HTMLInputElement;
+        const field = html("input", { class: "savepoint-name", value: saved.name, maxlength: 40, "aria-label": tr("save.rename") });
         pair.replaceChildren(field);
         field.focus(); field.select();
         let done = false;

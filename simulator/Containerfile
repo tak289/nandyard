@@ -31,6 +31,10 @@ RUN python3 tools/build_data.py content/catalog public \
  && node --experimental-strip-types --no-warnings tests/untrusted.test.mjs \
  && node --experimental-strip-types --no-warnings tests/legacy.test.mjs \
  && node --experimental-strip-types --no-warnings tests/hint.test.mjs \
+ && node --experimental-strip-types --no-warnings tests/calls.test.mjs \
+ && node --experimental-strip-types --no-warnings tests/setup.test.mjs \
+ && node --experimental-strip-types --no-warnings tests/engine.test.mjs \
+ && node --experimental-strip-types --no-warnings tests/page.test.mjs \
  && npm run build \
  && find dist -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.wasm' -o -name '*.json' -o -name '*.svg' -o -name '*.html' \) -exec gzip -9 -k {} +
 

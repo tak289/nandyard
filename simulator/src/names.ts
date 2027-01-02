@@ -2,7 +2,7 @@
  * Pin names of setups, and the limits that data from links and files has to keep. Such data is not trusted:
  * a name like "A[0:99999999999]" must not freeze the page. Uses no browser API.
  */
-import type { Setup, Step } from "./types.ts";
+import type { Setup } from "./types.ts";
 
 /** Widest range a name may cover; the widest in the catalog has 12 members. */
 export const MAX_RANGE = 64;
@@ -51,7 +51,7 @@ export function setupProblem(setup: Setup): string | null {
   for (const steps of [setup.steps, ...programs.map((program) => program?.steps)]) {
     if (steps === undefined || steps === null) continue;
     if (!Array.isArray(steps) || steps.length > MAX_STEPS) return "";
-    for (const step of steps as Step[]) {
+    for (const step of steps) {
       for (const pin of Object.keys({ ...step?.set, ...step?.expect })) if (!isPinName(pin)) return pin.slice(0, MAX_NAME);
     }
   }

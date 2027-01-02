@@ -39,7 +39,7 @@ export class Calls<Command extends { t: string }> {
   ask<Answer>(command: Command): Promise<Answer> {
     const seq = ++this.last;
     return new Promise<Answer>((resolve, reject) => {
-      this.waiting.set(seq, { resolve: resolve as (message: unknown) => void, reject });
+      this.waiting.set(seq, { resolve, reject });
       // what cannot be sent is not waited for
       try { this.port.postMessage({ ...command, seq }); } catch (error) { this.waiting.delete(seq); throw error; }
     });

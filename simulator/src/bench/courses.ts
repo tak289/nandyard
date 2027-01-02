@@ -82,7 +82,7 @@ export function moveBoards(move: () => void): void {
     const old = before[i], now = ends(w);
     if (!old || !now) return;
     if (w.via) w.via = follow(w.via, old, now);
-    else if (chosen[i]) chosen[i] = follow(chosen[i] as Point[], old, now);
+    else if (chosen[i]) chosen[i] = follow(chosen[i], old, now);
   });
 }
 

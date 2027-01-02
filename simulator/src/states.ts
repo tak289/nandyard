@@ -78,7 +78,7 @@ function programOfOrigin(): number | null {
   if (!o || benchWiring() !== o.boards.map((b) => b.ref + ":" + b.module).join(" ") + "|" + wiringText(o.wires || [])) return null;
   const programs = o.programs || [], params = sorted(bench.current.params), steps = tests.steps().map(bare).join();
   for (let p = -1; p < programs.length; p++) {
-    const expected: Record<string, Record<string, unknown>> = JSON.parse(JSON.stringify(o.params || {}));
+    const expected = JSON.parse(JSON.stringify(o.params || {})) as Record<string, Record<string, unknown>>;
     if (p >= 0) for (const ref in programs[p].params) expected[ref] = { ...(expected[ref] || {}), ...(programs[p].params || {})[ref] };
     const expectedSteps = (p >= 0 && programs[p].steps) || o.steps || [];
     if (sorted(expected) === params && expectedSteps.map(bare).join() === steps) return p;
@@ -174,8 +174,8 @@ function follow(command: EngineCommand): void {
     case "step": case "steps": {
       const own = tests.steps();
       for (const step of command.t === "step" ? [command.step] : command.steps) {
-        if (!actions.length && own[progress] && bare(own[progress]) === bare(step as Step)) progress++;
-        else { const { text, expect, ...rest } = step as Step; record(rest); }
+        if (!actions.length && own[progress] && bare(own[progress]) === bare(step)) progress++;
+        else { const { text, expect, ...rest } = step; record(rest); }
       }
       loadedId = null;
       break;

@@ -46,7 +46,7 @@ function params(old: unknown): Params {
 
 function step(old: Old): Step {
   // what is no step stays as it is, and the check of the setup refuses it
-  if (!isObject(old)) return old as Step;
+  if (!isObject(old)) return old;
   const s: Step = {};
   if (old.setze) s.set = mapKeys(old.setze, pin);
   if (old.druecke !== undefined) s.press = pin(old.druecke);

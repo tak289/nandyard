@@ -15,9 +15,9 @@ const usable = (address: string | undefined): address is string => !!address && 
 export function showLinks(place: HTMLElement): void {
   place.replaceChildren();
   const links: [string, string | undefined][] = [
-    [tr("about.source"), import.meta.env.VITE_SOURCE_URL],
+    [tr("about.source"), import.meta.env.VITE_SOURCE_URL as string | undefined],
     [tr("about.licences"), `${import.meta.env.BASE_URL}licences.txt`],
-    [tr("about.legal"), import.meta.env.VITE_LEGAL_URL],
+    [tr("about.legal"), import.meta.env.VITE_LEGAL_URL as string | undefined],
   ];
   for (const [text, address] of links) {
     if (!usable(address)) continue;

@@ -8,7 +8,7 @@ import { engine } from "./connection";
 
 const log = logger("bench");
 // Without a prototype, so that a module called "constructor" in a link is not taken for a loaded one.
-const moduleDefs: Record<string, ModuleDef> = Object.create(null);
+const moduleDefs: Record<string, ModuleDef> = Object.create(null) as Record<string, ModuleDef>;
 let layouts: Record<string, Layout> = {};
 
 /**

@@ -42,7 +42,7 @@ function courses(p: Plan): Point[][] {
 /** Changes the arrangement as one step that can be undone. */
 function arrange(change: (a: Arrangement) => void): void {
   bench.remember();
-  const next: Arrangement = JSON.parse(JSON.stringify(arrangement()));
+  const next = JSON.parse(JSON.stringify(arrangement())) as Arrangement;
   change(next);
   bench.current.meta.breadboard = next;
   bench.save();

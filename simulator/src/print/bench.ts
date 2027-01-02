@@ -87,7 +87,7 @@ function drawUnit(unit: Unit, ref: string, x: number, y: number, state: Record<s
     // A square wave.
     s += `<path d="M${num(x + 16)} ${num(midY + 6)}h8v-12h10v12h10v-12h8" fill="none" stroke="#222" stroke-width="1.5"/>`;
   } else if (model === "CONSTANT") {
-    s += text(x + 18, midY + 4, String((unit.params && (unit.params as Record<string, unknown>).value) ?? ""), 11, ' font-family="DejaVu Sans Mono, monospace"');
+    s += text(x + 18, midY + 4, String((unit.params?.value as number | undefined) ?? ""), 11, ' font-family="DejaVu Sans Mono, monospace"');
   } else if (model === "LED" || model === "BUZZER") {
     const count = Math.max(1, unit.inputs.length + unit.internalCount);
     for (let i = 0; i < count; i++) {

@@ -8,7 +8,7 @@ PYODIDE_VERSION ?= 314.0.8
 PYODIDE_SHA512  ?= ef85aad645ce0be08213301fc6e4403bbd359c070230b8dff0daf0bd6a6ef12e35755317c1798b434e5d601f85e1ee3a01d9c6a34a2aed81d2554a47b286ab2d
 NAME    := nandyard
 
-.PHONY: help data locales test test-python test-node pyodide dev build-web e2e pages-test build run stop logs
+.PHONY: help data locales test test-python test-node lint pyodide dev build-web e2e pages-test build run stop logs
 
 help:
 	@echo "make data       build the catalog API (public/api/v1) and the engine (public/py) from content/catalog"
@@ -36,8 +36,11 @@ locales:
 # repeating the list, so that no place can fall behind.
 NODE_TEST := node --experimental-strip-types --no-warnings
 
-test: data locales test-python test-node
+test: data locales test-python test-node lint
 	npx tsc --noEmit
+
+lint:
+	npx eslint .
 
 test-python:
 	python3 content/catalog/modsim.py

@@ -69,7 +69,7 @@ function errorMessage(e: unknown): string {
  */
 export function build(text: string): { gates: number; wires: number } {
   let plan: ReturnType<typeof synthesize>;
-  try { plan = synthesize(parseFormulas(text), supply()); } catch (e) { throw new Error(errorMessage(e)); }
+  try { plan = synthesize(parseFormulas(text), supply()); } catch (e) { throw new Error(errorMessage(e), { cause: e }); }
   const added = bench.addWires(plan.wires);
   log.info("built from formula:", plan.gates.length, "gates,", added, "wires");
   return { gates: plan.gates.length, wires: added };

@@ -4,7 +4,7 @@
  * session of sim_live.py. Messages: EngineCommand in, EngineReply out (see types.ts).
  * Log records of the Python side are written to the console of this worker with their level.
  */
-import type { EngineCommand, EngineReply } from "./types";
+import type { EngineCommand, EngineReply, StepResult } from "./types";
 
 /** The Python session; every method takes and returns JSON text. */
 interface Session {
@@ -55,7 +55,7 @@ async function start(): Promise<void> {
   fetchAhead();
   const sources = Promise.all(["py/modsim.py", "py/sim_live.py"].map((f) => fetch(base + f).then((r) => r.text())));
   sources.catch(() => { /* reported below */ });
-  const { loadPyodide } = (await import(/* @vite-ignore */ pyodide + "pyodide.mjs")) as { loadPyodide(o: { indexURL: string }): Promise<Pyodide> };
+  const { loadPyodide } = (await import(/* @vite-ignore */ pyodide + "pyodide.mjs")) as { loadPyodide: (o: { indexURL: string }) => Promise<Pyodide> };
   py = await loadPyodide({ indexURL: pyodide });
   const [modsim, live] = await sources;
   py.FS.mkdirTree("/sim/definitions");
@@ -72,7 +72,7 @@ function run(m: Command): void {
   if (!py || !session) { queue.push(m); return; }
   try {
     let state: string;
-    let step, steps;
+    let step: StepResult | undefined, steps: StepResult[] | undefined;
     // Module definitions are files for the engine. Their folder exists once the session does.
     if (m.t === "modules") { for (const id in m.defs) py.FS.writeFile(`/sim/definitions/${id}.json`, JSON.stringify(m.defs[id])); return reply({ t: "done", seq: m.seq }); }
     else if (m.t === "logLevel") { session.set_log_level(m.level); return reply({ t: "done", seq: m.seq }); }
@@ -83,11 +83,11 @@ function run(m: Command): void {
     else if (m.t === "clock") state = session.clock();
     else if (m.t === "wait") state = session.wait();
     else if (m.t === "restart") state = session.restart();
-    else if (m.t === "step") { step = JSON.parse(session.step(JSON.stringify(m.step))); state = session.state(); }
-    else if (m.t === "steps") { steps = JSON.parse(session.steps(JSON.stringify(m.steps))).steps; state = session.state(); }
+    else if (m.t === "step") { step = JSON.parse(session.step(JSON.stringify(m.step))) as StepResult; state = session.state(); }
+    else if (m.t === "steps") { ({ steps } = JSON.parse(session.steps(JSON.stringify(m.steps))) as { steps: StepResult[] }); state = session.state(); }
     else if (m.t === "snapshot") return reply({ t: "snapshot", seq: m.seq, data: session.snapshot() });
     else if (m.t === "restore") state = session.restore(m.data);
-    else if (m.t === "verify") return reply({ t: "verified", seq: m.seq, result: JSON.parse(session.verify(JSON.stringify(m.setup))) });
+    else if (m.t === "verify") return reply({ t: "verified", seq: m.seq, result: JSON.parse(session.verify(JSON.stringify(m.setup))) as { error?: string; steps: StepResult[] } });
     else return;
     reply({ t: "state", json: state, seq: m.seq, kind: m.t, step, steps });
   } catch (error) {
