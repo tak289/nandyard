@@ -508,6 +508,12 @@ check("undo restores the layout", await js(`${at("A")}.y`), 0);
 check("stored positions win over the layout", await js(`(async () => { const e = JSON.parse(JSON.stringify(bench.exportBench())); e.editor.positions.B = [1234, 567]; await bench.loadFresh(e); const K = ${at("B")}; return [K.x, K.y]; })()`), [1234, 567]);
 check("netlist lists parts and nets", await js("(async () => { panes.show('breadboard', true); await breadboard.draw(); return [document.getElementById('bb-netlist').disabled, document.getElementById('bb-netlist').textContent.length > 3]; })()"), [false, true]);
 check("Wokwi project: button, instructions, diagram and chips", await js("(async () => { const { files, missing } = await breadboard.wokwiFiles(), d = JSON.parse(files['diagram.json']), b = document.getElementById('bb-wokwi'); return [b.disabled, b.title.length > 20, files['README.txt'].includes('https://wokwi.com'), d.parts.filter((p) => p.type.startsWith('chip-')).every((p) => files[p.type.slice(5) + '.chip.c']), missing.length > 0 === files['README.txt'].includes(missing[0])]; })()"), [false, true, true, true, true]);
+// A board of one's own travels to Wokwi as well: its display is a chip with a screen, and the switch stands as on the bench.
+const ownBoard = { boards: [{ ref: "P", module: "own_wokwi123" }], wires: [["P.S0.Y", "P.HX1.D0"]], editor: { inputs: { "P.S0": 1 } }, modules: [{ id: "own_wokwi123", name: "Hex", level: "own", groups: [
+  { title: "Switch", at: [0, 0], units: [{ ref: "S0", model: "SWITCH", outputs: ["Y"] }] },
+  { title: "Hex", at: [24, 0], units: [{ ref: "HX1", model: "HEX_DISPLAY", inputs: { "D[0:7]": 0 }, params: { order: ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7"] } }] }] }] };
+await js(`bench.loadFresh(${JSON.stringify(ownBoard)})`); await idle();
+check("Wokwi project of an own board", await js("(async () => { const { files, missing } = await breadboard.wokwiFiles(), d = JSON.parse(files['diagram.json']); return [missing, Object.keys(files).filter((f) => f.startsWith('hex-')), d.parts.find((p) => p.type === 'wokwi-slide-switch').attrs.value]; })()"), [[], ["hex-1.chip.json", "hex-1.chip.c"], ""]);
 
 // Ribbon: one group of buttons at a time
 check("ribbon shows one group", await js("(() => { showTab('run'); return [...document.querySelectorAll('#toolbar .group')].filter((g) => !g.hidden).map((g) => g.dataset.group); })()"), ["run"]);

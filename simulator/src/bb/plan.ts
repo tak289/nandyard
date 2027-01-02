@@ -38,6 +38,8 @@ export interface Part {
   /** The units of the bench that this part implements. */
   implements: string[];
   board: number; column: number; bottom: boolean; unverified?: boolean;
+  /** Model of the unit, for parts that are no chip of the library. */
+  model?: string;
   /** Parameters of the unit, for example the contents of a memory. */
   params?: Record<string, unknown>;
 }
@@ -69,6 +71,8 @@ export interface PlanShape {
   offsets?: Partial<Record<PartKind, number[]>>;
   /** Small parts that always go to the bottom half. */
   bottom?: PartKind[];
+  /** Models that are built as a changeover switch, because they only give a level that is set by hand. */
+  switches?: string[];
   /** Tells whether a part may start at a column. */
   fits?: (part: Part, column: number) => boolean;
 }
@@ -305,8 +309,8 @@ export function planBreadboard(input: PlanInput, defs: Record<string, ModuleDef>
   for (const unit of units.values()) {
     if (!used.has(unit)) continue;
     const model = unit.model, net = (pin: string): Net | undefined => netOf(unit, pin);
-    /** The pins of the unit that lead somewhere, for assemblies that are plugged in as a whole. */
-    const signalPins = (): [string, Net][] => [...unit.inputs.keys(), ...unit.outputs, ...unit.io].map((p) => [p, net(p) ?? null] as [string, Net]).filter((x) => x[1] !== null && x[1] !== "VCC" && x[1] !== "GND");
+    /** The pins of the unit that lead somewhere, for assemblies that are plugged in as a whole. A pin left open reads 0. */
+    const signalPins = (): [string, Net][] => [...unit.inputs.keys(), ...unit.outputs, ...unit.io].map((p) => [p, net(p) ?? null] as [string, Net]).filter((x) => x[1] !== null && x[1] !== "GND");
     if (GATES.includes(model)) {
       // The inputs of the unit go to A, B, C ... of the package in their order.
       const inputs = [...unit.inputs.keys()];
@@ -322,7 +326,7 @@ export function planBreadboard(input: PlanInput, defs: Record<string, ModuleDef>
         const cathode = localNet(unit.ref + " K");
         addPart("led", "LED", "LED", "", [["A", n], ["K", cathode]], unit.ref + (unit.inputs.size > 1 ? "." + pin : ""), [{ kind: "r", value: "330 Ω", from: 2, to: "GND" }]);
       }
-    } else if (model === "SWITCH") {
+    } else if (model === "SWITCH" || shape.switches?.includes(model)) {
       // A changeover switch between + and ground. If only the inverted output is used, it still needs a net of its own.
       const y = net("Y") ?? null;
       const own = typeof y === "number" ? y : typeof net("nY") === "number" ? localNet(unit.ref) : null;
@@ -356,10 +360,14 @@ export function planBreadboard(input: PlanInput, defs: Record<string, ModuleDef>
       const a = net("A");
       if (typeof a === "number") addPart("buzzer", "BZ", "", "bb.buzzer", [["+", a], ["−", "GND"]], unit.ref);
     } else if (model === "NMOS" || model === "PMOS") {
-      addPart("transistor", "Q", model === "NMOS" ? "2N7000" : "BS250", model === "NMOS" ? "N-MOSFET" : "P-MOSFET", [["S", net("S") ?? null], ["G", net("G") ?? "GND"], ["D", net("D") ?? null]], unit.ref);
+      addPart("transistor", "Q", model === "NMOS" ? "2N7000" : "BS250", model === "NMOS" ? "N-MOSFET" : "P-MOSFET", [["S", net("S") ?? null], ["G", net("G") ?? "GND"], ["D", net("D") ?? null]], unit.ref).model = model;
     } else if (ASSEMBLIES.includes(model)) {
       const pins = signalPins();
-      if (pins.length) { addPart("block", "M", unit.module, "bb.assembly", [["+5V", "VCC"], ...pins, ["GND", "GND"]], unit.ref); notes.add("bb.noteAssembly"); }
+      if (pins.length) {
+        const part = addPart("block", "M", unit.module, "bb.assembly", [["+5V", "VCC"], ...pins, ["GND", "GND"]], unit.ref);
+        part.model = model; part.params = { order: [...unit.inputs.keys(), ...unit.io].sort(), ...unit.params };
+        notes.add("bb.noteAssembly");
+      }
     } else if (model !== "CONSTANT" && model !== "EMPTY") {
       // Everything else is a chip of the same name. Without one in the library the unit becomes an assembly.
       const part = assign(model, unit.ref, (name) => { const n = net(name); return n === undefined ? (unit.inputs.has(name) ? "GND" : undefined) : n; });

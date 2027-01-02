@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const content = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "content");
 const { planBreadboard } = await import("../src/bb/plan.ts");
 const { SHAPE, railHole, wokwiProject } = await import("../src/bb/wokwi.ts");
-const { hasChip, pinNames, wokwiChip } = await import("../src/bb/wokwi-chips.ts");
+const { assembly, hasChip, pinNames, wokwiChip } = await import("../src/bb/wokwi-chips.ts");
 const { crc32, zip } = await import("../src/zip.ts");
 const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const chips = readJson(path.join(content, "parts", "chips.json")), defs = {};
@@ -30,8 +30,12 @@ const contact = (name) => (HOLE.test(name) ? name.replace(/\.\w+$/, "") : name);
 
 /** The pins of a part in Wokwi, in the order of the pins in the plan. */
 const PINS = { led: ["A", "C"], switch: ["1", "2", "3"], button: ["2.l", "1.l"], display: ["A", "B", "C", "D", "E", "F", "G", "COM.1"], buzzer: ["2", "1"] };
+const ENCODER = { "+5V": "VCC", A: "CLK", B: "DT", GND: "GND" };
+/** The same for any part. */
+const pinsOf = (part) => part.kind === "dip" ? pinNames(chips[part.type]) : PINS[part.kind] || part.pins.map((pin) => (part.model === "ROTARY_ENCODER" ? ENCODER[pin.name] : assembly(part).pin(pin.name)));
 
 let examples = 0, pins = 0;
+const missing = new Set();
 for (const f of fs.readdirSync(setups).sort()) {
   const a = readJson(path.join(setups, f)), where = f + ": ";
   if (!(a.wires || []).length) continue;
@@ -59,9 +63,12 @@ for (const f of fs.readdirSync(setups).sort()) {
   // The pins of the plan that are on one net must be connected in Wokwi, and no others.
   const netOf = new Map(), rootOf = new Map();
   for (const part of plan.parts) {
-    const id = part.id.toLowerCase(), names = part.kind === "dip" ? pinNames(chips[part.type] || { units: [] }) : PINS[part.kind];
+    const id = part.id.toLowerCase(), where2 = where + part.id;
     if (part.kind === "resistor") continue;
-    if (ids.get(id)?.type === "wokwi-text") { assert.ok(project.missing.some((name) => name.includes(part.implements.join(", "))), where + part.id + " is missing without notice"); continue; }
+    if (ids.get(id)?.type === "wokwi-text") { assert.ok(project.missing.some((name) => name.includes(part.implements.join(", "))), where2 + " is missing without notice"); continue; }
+    const names = pinsOf(part), type = ids.get(id).type;
+    // A custom chip has every pin that a wire goes to.
+    if (type.startsWith("chip-")) { const own = JSON.parse(project.files[type.slice(5) + ".chip.json"]).pins; assert.ok(names.every((name) => own.includes(name)), where2 + " lacks a pin"); }
     part.pins.forEach((pin, i) => {
       if (pin.net === null) return;
       const root = nets.find(`${id}:${names[i]}`), net = String(pin.net);
@@ -78,9 +85,11 @@ for (const f of fs.readdirSync(setups).sort()) {
   for (const r of resistors) assert.ok(Number(r.attrs.value) >= 100 && Object.values(supply).includes(nets.find(r.id + ":2")) && !Object.values(supply).includes(nets.find(r.id + ":1")), where + r.id);
   const shown = plan.parts.filter((part) => ids.get(part.id.toLowerCase())?.type !== "wokwi-text");
   assert.equal(resistors.length, plan.parts.filter((part) => part.kind === "resistor").length + shown.filter((part) => part.kind === "led" || part.kind === "button").reduce((sum, part) => sum + part.extras.filter((e) => e.kind === "r").length, 0), where + "number of resistors");
+  for (const name of project.missing) missing.add(name);
   examples++;
 }
 assert.ok(examples > 5 && pins > 300, "too few examples were compared");
+assert.deepEqual([...missing], [], "every part of the examples can be shown in Wokwi");
 
 // The supply rails have gaps.
 assert.deepEqual([1, 2, 3, 7, 8, 9, 61, 62].map(railHole), [false, false, true, true, false, true, true, false]);
@@ -91,6 +100,29 @@ assert.deepEqual([1, 2, 3, 7, 8, 9, 61, 62].map(railHole), [false, false, true, 
   const values = (levels) => wokwiProject(inputOf(a), defs, chips, levels).parts.filter((part) => part.type === "wokwi-slide-switch").map((part) => part.attrs.value);
   assert.notDeepEqual(values({}), values({ "H.S0": 1 }));
   assert.equal(values({ "H.S0": 1 }).filter((v, i) => v !== values({})[i]).length, 1);
+}
+// Boards that users build themselves: a sensor, displays and switches, with names and parameters that come from outside.
+{
+  const unit = (ref, model, more) => ({ title: "*/ x", at: [0, 0], units: [{ ref, model, ...more }] }), bits = (name, n) => Array.from({ length: n }, (_, i) => name + i);
+  const own = { id: "own_abcd1234", name: "Own", level: "own", strip: false, groups: [
+    unit("S0", "SWITCH", { outputs: ["Y"] }), unit("SE", "SENSOR", { outputs: ["Y", "nY"] }), unit("K1", "CONSTANT", { outputs: ["Y"], params: { value: 1 } }),
+    unit("HX1", "HEX_DISPLAY", { inputs: { "D[0:7]": 0 }, params: { order: bits("D", 8) } }), unit("DZ", "DECIMAL_DISPLAY", { inputs: { "D[0:7]": 0, SIGN: 0 }, params: { order: bits("D", 8), sign: "SIGN" } }),
+    unit("BAD", "HEX_DISPLAY", { inputs: { "D[0:7]": 0 }, params: { order: ["*/ system(1); /*"] } }), unit("SU", "BUZZER", { inputs: { A: 0 } }), unit("L0", "LED", { inputs: { A: 0 } }),
+    unit("W", "DAC_COMPARATOR", { inputs: { "D[0:7]": 0 }, outputs: ["Y"], params: { input: "*/ system(1); /*" } }), unit("ODD", "NO_SUCH_MODEL", { inputs: { A: 0 }, outputs: ["Y"] }),
+  ] };
+  const wires = [["X.S0.Y", "X.HX1.D0"], ["X.K1.Y", "X.HX1.D3"], ["X.SE.Y", "X.DZ.D1"], ["X.SE.nY", "X.L0.A"], ["X.S0.Y", "X.BAD.D0"], ["X.S0.Y", "X.SU.A"], ["X.S0.Y", "X.W.D0"], ["X.W.Y", "X.DZ.SIGN"], ["X.S0.Y", "X.ODD.A"]];
+  const input = { boards: [{ ref: "X", module: own.id }], wires }, project = wokwiProject(input, { [own.id]: own }, chips, { "X.W": 200, "X.SE": 1 });
+  for (const text of Object.values(project.files)) assert.ok(!text.includes("system("), "text of a parameter in the source");
+  assert.deepEqual(project.missing, ["Own (X.BAD)", "NO_SUCH_MODEL (X.ODD)"]);
+  const part = (unit) => project.parts.find((p) => p.type !== "wokwi-text" && project.parts.some((q) => q.id === p.id + "name" && q.attrs.text === unit));
+  assert.equal(part("X.W").attrs.input, "200");
+  assert.equal(part("SE").attrs.value, "");
+  const nets = unionFind();
+  for (const [from, to] of project.connections) nets.join(contact(from), contact(to));
+  const hex = part("X.HX1").id, decimal = part("X.DZ").id;
+  assert.equal(nets.find(hex + ":D3"), nets.find("vcc1:VCC"), "a fixed 1 arrives at a display");
+  assert.equal(nets.find(hex + ":D0"), nets.find(part("S0").id + ":2"));
+  assert.equal(nets.find(decimal + ":SIGN"), nets.find(part("X.W").id + ":Y"));
 }
 // Parameters can come from a link: nothing of them may get into the source text of a chip except numbers and known names.
 {
@@ -104,7 +136,8 @@ assert.deepEqual([1, 2, 3, 7, 8, 9, 61, 62].map(railHole), [false, false, true, 
   // No example has a memory, so its chips are made directly.
   for (const type of Object.keys(chips).filter((t) => ["RAM", "ROM"].includes(chips[t].implements))) {
     const made = wokwiChip(type, chips[type], { contents: [bad, 1e99, -5, null, 300] });
-    assert.ok(!made.c.includes("system(") && !/NaN|undefined|null,|1e/.test(made.c.split("memory[")[1].split("};")[0]), type + ": text of a parameter in the source");
+    const cells = /static const uint8_t \w+\[\d+\] = \{([^}]*)\}/.exec(made.c);
+    assert.ok(cells && /^\d+(,\d+)*$/.test(cells[1]), type + ": cells must be numbers");
   }
 }
 // Chips that Wokwi cannot show are named.

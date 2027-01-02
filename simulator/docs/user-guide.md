@@ -279,7 +279,7 @@ circuit can be continued in an electronics program, for example to design a circ
 **Wokwi** saves the build as a ZIP file for the simulator Wokwi (wokwi.com), where it can be operated on drawn
 breadboards. The file `README.txt` in it lists the steps: start a new project, paste `diagram.json`, upload the chip
 files, start. The switches stand as on the bench. The parts have other places than in the breadboard view, because those
-of Wokwi have other sizes.
+of Wokwi have other sizes. Hex displays stand beside the breadboards, as chips with a screen.
 
 ## Panes
 

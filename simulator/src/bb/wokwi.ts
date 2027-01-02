@@ -8,20 +8,27 @@
 import { jumperColor } from "./svg.ts";
 import { planBreadboard, type Chips, type Hole, type Part, type PartKind, type PlanInput, type PlanShape } from "./plan.ts";
 import type { ModuleDef } from "../types";
-import { hasChip, pinNames, wokwiChip } from "./wokwi-chips.ts";
+import { BORDER, PITCH, assembly, hasChip, pinNames, wokwiChip } from "./wokwi-chips.ts";
 
 // Sizes in the pixels of Wokwi (96 per inch), read from the running simulator.
-const PITCH = 9.6, X1 = 26, ROW_Y = [51, 60.6, 70.2, 79.8, 89.4, 118.2, 127.8, 137.4, 147, 156.6];
+const X1 = 26, ROW_Y = [51, 60.6, 70.2, 79.8, 89.4, 118.2, 127.8, 137.4, 147, 156.6];
 const RAIL_Y = { tp: 12.3, tn: 22.3, bp: 186.3, bn: 196.3 }, RAIL_X1 = 46, RAIL_HOLES = 50;
 const HEIGHT = 208.6, LANE = 5, MARGIN = 30, TRUNK = 14, TRUNK_LANE = 4;
 /** A custom chip is a small board: pin 1 from its corner, distance of the two rows of pins, width and border. */
-const CHIP = { x: 4.8, y: 8.58, rows: 103.79, width: 113.4, border: 7.7 };
+const CHIP = { x: 4.8, y: 8.58, rows: 103.79, width: 113.4, border: BORDER };
 const RESISTOR = { width: 58.8, height: 11.3 };
-/** Parts that stand beside the breadboards, with their size and the names of their pins per pin of the plan. */
-const BESIDE: Partial<Record<PartKind, { type: string; width: number; height: number; pins: string[]; attrs: Record<string, string> }>> = {
+/** A part that stands beside the breadboards, with its size and the names of its pins per pin of the plan. */
+interface Beside { type: string; width: number; height: number; pins: string[]; attrs: Record<string, string>; rotate?: number;
+  /** Distance of the pins from the left edge, if they are all there. */
+  inset?: number }
+const BESIDE: Partial<Record<PartKind, Beside>> = {
   display: { type: "wokwi-7segment", width: 48, height: 84, pins: ["A", "B", "C", "D", "E", "F", "G", "COM.1"], attrs: { common: "cathode", color: "red" } },
   buzzer: { type: "wokwi-buzzer", width: 75, height: 84, pins: ["2", "1"], attrs: { volume: "0.1" } },
 };
+/** The rotary encoder of Wokwi: its two outputs rest at 1, and a click runs through all four positions. */
+const ENCODER = { type: "wokwi-ky-040", width: 116, height: 70, rotate: 180, inset: 0, pins: { "+5V": "VCC", A: "CLK", B: "DT", GND: "GND" } as Record<string, string> };
+/** Left edge of the cables to the parts beside the breadboards, right of the wires that link the boards. */
+const CABLE_X = 712;
 
 /** Colour of the cables to a display or buzzer. */
 const CABLE = "#8a4fd1";
@@ -50,7 +57,7 @@ const toRail = (part: Part): { pin: number }[] => [
   ...(part.kind === "resistor" ? [{ pin: 1 }] : []),
 ];
 export const SHAPE: PlanShape = {
-  offsets: { button: [0, 2] }, bottom: ["led", "button"],
+  offsets: { button: [0, 2] }, bottom: ["led", "button"], switches: ["SENSOR"],
   // A resistor stands upright between its strip and the rail, so there must be a hole in the rail.
   fits: (part, column) => toRail(part).every(({ pin }) => railHole(column + part.pins[pin - 1].offset)),
 };
@@ -60,12 +67,42 @@ export const SHAPE: PlanShape = {
  * @param input boards, wires and parameters of the setup
  * @param defs definitions of all modules that the setup uses
  * @param chips the parts library
- * @param levels positions of the switches: unit of the bench -> 0 or 1
+ * @param levels what is set by hand: unit of the bench -> 0 or 1 for a switch, the measured value for a converter;
+ *   "unit.D3" -> level of an output of a microcontroller
  */
 export function wokwiProject(input: PlanInput, defs: Record<string, ModuleDef>, chips: Chips, levels: Record<string, number> = {}): WokwiProject {
   const plan = planBreadboard(input, defs, chips, SHAPE);
   const parts: WokwiPart[] = [], connections: WokwiConnection[] = [], files: Record<string, string> = {}, missing: string[] = [];
-  const exported = (part: Part): boolean => part.kind !== "block" && part.kind !== "transistor" && (part.kind !== "dip" || hasChip(chips[part.type]));
+  const chipTypes = new Map<string, string>();
+  /** The type of a custom chip. Chips with contents of their own are types of their own; the files are written once. */
+  const typeOf = (name: string, key: string, special: boolean, make: () => { json: string; c: string }): string => {
+    let type = chipTypes.get(key);
+    if (!type) {
+      type = name.toLowerCase() + (special ? "-" + (chipTypes.size + 1) : "");
+      chipTypes.set(key, type);
+      const made = make();
+      files[type + ".chip.json"] = made.json; files[type + ".chip.c"] = made.c;
+    }
+    return type;
+  };
+  /** What stands beside the breadboards for a part, or null if it sits on them or cannot be shown. */
+  const besideOf = (part: Part): Beside | null => {
+    const shape = BESIDE[part.kind];
+    if (shape) return shape;
+    if (part.model === "ROTARY_ENCODER") return { ...ENCODER, attrs: {}, pins: part.pins.map((pin) => ENCODER.pins[pin.name]) };
+    const found = assembly(part);
+    if (!found) return null;
+    const { title, chip, params } = found, unit = part.implements[0], attrs: Record<string, string> = {};
+    for (const id of found.controls) {
+      const level = levels[id === "input" ? unit : `${unit}.${id.toUpperCase()}`] ?? (id === "input" ? params.input : undefined);
+      if (typeof level === "number" && Number.isInteger(level) && level >= 0 && level < 256) attrs[id] = String(level);
+    }
+    const type = typeOf(title, JSON.stringify([title, chip, params]), part.kind === "block", () => wokwiChip(title, chip, params, true));
+    return { type: "chip-" + type, width: CHIP.width, height: found.height, inset: CHIP.x, attrs, pins: part.pins.map((pin) => found.pin(pin.name)) };
+  };
+  const besides = new Map<Part, Beside>();
+  for (const part of plan.parts) { const shape = besideOf(part); if (shape) besides.set(part, shape); }
+  const exported = (part: Part): boolean => besides.has(part) || (part.kind === "dip" ? hasChip(chips[part.type]) : part.kind !== "block" && part.kind !== "transistor");
 
   // ------------------------------------------------------------ holes
   const taken = new Set<string>();
@@ -104,7 +141,7 @@ export function wokwiProject(input: PlanInput, defs: Record<string, ModuleDef>, 
     return { jumper, same, a: ++lanes[jumper.a.board][sideOf(jumper.a)], b: same ? 0 : ++lanes[jumper.b.board][sideOf(jumper.b)] };
   });
   // Cables to the parts beside the breadboards get lanes of their own.
-  const cables = plan.parts.filter((part) => part.kind in BESIDE).map((part) => ({ part, lanes: part.pins.map(() => ++lanes[part.board][part.bottom ? "b" : "t"]) }));
+  const cables = [...besides].map(([part, shape]) => ({ part, shape, lanes: part.pins.map(() => ++lanes[part.board][part.bottom ? "b" : "t"]) }));
   const tops: number[] = [];
   let y = 0;
   lanes.forEach((lane, i) => { y += i ? lane.t * LANE + MARGIN : 0; tops.push(y); y += HEIGHT + lane.b * LANE + MARGIN; });
@@ -116,7 +153,6 @@ export function wokwiProject(input: PlanInput, defs: Record<string, ModuleDef>, 
   const label = (id: string, text: string, left: number, top: number): void => add("wokwi-text", id, left, top, { text });
   tops.forEach((top, i) => add("wokwi-breadboard", `bb${i + 1}`, 0, top));
   const resistors: { board: number; column: number; net: unknown; bottom: boolean; value: string }[] = [];
-  const besideAt = tops.slice(), chipTypes = new Map<string, string>();
   for (const part of plan.parts) {
     const top = tops[part.board], holes = part.pins.map((pin) => ({ board: part.board, column: part.column + pin.offset, row: 0 }));
     const text = part.implements.join(", ");
@@ -129,15 +165,7 @@ export function wokwiProject(input: PlanInput, defs: Record<string, ModuleDef>, 
     }
     if (part.kind === "dip") {
       const chip = chips[part.type], mono = part.text === "bb.monostable", special = part.params || part.type === "NE555";
-      // Chips with contents of their own are types of their own.
-      const key = JSON.stringify([part.type, part.params || "", mono]);
-      let type = chipTypes.get(key);
-      if (!type) {
-        type = part.type.toLowerCase() + (special ? "-" + (chipTypes.size + 1) : "");
-        chipTypes.set(key, type);
-        const made = wokwiChip(part.type, chip, { ...(part.params || {}), mono });
-        files[type + ".chip.json"] = made.json; files[type + ".chip.c"] = made.c;
-      }
+      const type = typeOf(part.type, JSON.stringify([part.type, part.params || "", mono]), Boolean(special), () => wokwiChip(part.type, chip, { ...(part.params || {}), mono }));
       // Turned by 270 degrees around its centre: pin 1 comes to the lower left, as on a breadboard.
       const width = CHIP.width, height = (chip.pins / 2) * PITCH + CHIP.border, x = columnX(part.column), middle = top + (ROW_Y[0] + ROW_Y[9]) / 2;
       add("chip-" + type, part.id.toLowerCase(), x - (CHIP.y - height / 2) - width / 2, middle - height / 2, {}, 270);
@@ -195,14 +223,20 @@ export function wokwiProject(input: PlanInput, defs: Record<string, ModuleDef>, 
     connections.push([nameOf(from), nameOf(to), jumperColor(jumper), same ? [v(leave), h(x2 - x1)]
       : [v(leave), h(trunk - x1), v(rowY(to) + out(to, b) - rowY(from) - leave), h(x2 - trunk)]]);
   });
-  for (const { part, lanes: own } of cables) {
-    const shape = BESIDE[part.kind] as NonNullable<(typeof BESIDE)[PartKind]>, id = part.id.toLowerCase(), top = besideAt[part.board];
-    add(shape.type, id, 740, top, shape.attrs);
-    label(id + "name", part.implements.join(", "), 740 + shape.width + 8, top + 30);
-    besideAt[part.board] += shape.height + 30;
+  // The parts stand below each other, each at the height of its board if there is room; every cable has a column of its own.
+  let besideAt = 0, cable = cables.reduce((sum, { part }) => sum + part.pins.length, 0);
+  const besideX = CABLE_X + cable * TRUNK_LANE + 10;
+  for (const { part, shape, lanes: own } of cables) {
+    const id = part.id.toLowerCase(), top = Math.max(besideAt, tops[part.board]);
+    add(shape.type, id, besideX, top, shape.attrs, shape.rotate);
+    label(id + "name", part.implements.join(", "), besideX + shape.width + 8, top + 10);
+    besideAt = top + shape.height + 30;
     part.pins.forEach((pin, i) => {
       const hole = take({ board: part.board, column: part.column + pin.offset, row: part.bottom ? 7 : 2 });
-      connections.push([nameOf(hole), `${id}:${shape.pins[i]}`, pin.net === "GND" ? "#1a1a1a" : CABLE, [v(out(hole, own[i])), h(730 - i * TRUNK_LANE - columnX(hole.column))]]);
+      const x = CABLE_X + --cable * TRUNK_LANE;
+      // What follows the star is the end of the course, read from the pin: from its column straight into the pin.
+      connections.push([nameOf(hole), `${id}:${shape.pins[i]}`, pin.net === "GND" ? "#1a1a1a" : pin.net === "VCC" ? "#d21f1f" : CABLE,
+        [v(out(hole, own[i])), h(x - columnX(hole.column)), ...(shape.inset === undefined ? [] : ["*", h(x - besideX - shape.inset), "v0"])]]);
     });
   }
   if (plan.boards) {

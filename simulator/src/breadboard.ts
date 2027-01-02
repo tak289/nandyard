@@ -197,7 +197,11 @@ export const breadboard = {
   /** The files of the build for the Wokwi simulator, with a text that tells how to open them there. */
   async wokwiFiles(): Promise<{ files: Record<string, string>; missing: string[] }> {
     const { input, defs, chips } = await circuit(), levels: Record<string, number> = {};
-    for (const [unit, pins] of Object.entries(bench.state?.units || {})) if (pins.Y) levels[unit] = 1;
+    for (const [unit, pins] of Object.entries(bench.state?.units || {})) {
+      if (pins.Y) levels[unit] = 1;
+      if (pins.input !== undefined) levels[unit] = pins.input;
+      pins.d?.forEach((level, i) => { if (level !== null) levels[`${unit}.D${i}`] = level; });
+    }
     const { files, missing } = wokwiProject(input, defs, chips, levels);
     const readme = [title(), "", tr("bb.wokwiReadme"), ...(missing.length ? ["", tr("bb.wokwiMissing", missing.join(", "))] : []), ""].join("\n");
     return { files: { "README.txt": readme, ...files }, missing };

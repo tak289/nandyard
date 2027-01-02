@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const content = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "content");
 const { wokwiProject } = await import("../src/bb/wokwi.ts");
-const { hasChip, wokwiChip } = await import("../src/bb/wokwi-chips.ts");
+const { assembly, hasChip, wokwiChip } = await import("../src/bb/wokwi-chips.ts");
 const { upgradeSetup } = await import("../src/legacy.ts");
 const { cleanModules } = await import("../src/own.ts");
 
@@ -31,6 +31,20 @@ if (input === "--chips") {
     fs.writeFileSync(path.join(output, type + ".chip.json"), chip.json);
   }
   fs.writeFileSync(path.join(output, "params.json"), JSON.stringify(params));
+  // The parts beside the breadboards: transistors, converter, microcontroller and displays
+  const row = (name, n) => Array.from({ length: n }, (_, i) => name + i), beside = {};
+  for (const [name, model, pins, parameters] of [
+    ["NMOS", "NMOS", ["S", "G", "D"]], ["PMOS", "PMOS", ["S", "G", "D"]], ["DAC", "DAC_COMPARATOR", [...row("D", 8), "Y"]], ["MCU", "BRIDGE", [...row("E", 8), ...row("D", 8)]],
+    ["HEX", "HEX_DISPLAY", row("B", 8), { order: row("B", 8) }], ["HEX4", "HEX_DISPLAY", row("D", 4), { order: row("D", 4).reverse(), active_low: ["D1"] }],
+    ["DEC", "DECIMAL_DISPLAY", row("D", 8), { order: row("D", 8) }], ["SIGNED", "DECIMAL_DISPLAY", [...row("D", 8), "SIGN"], { order: row("D", 8), sign: "SIGN" }],
+  ]) {
+    const inner = pins.map((pin) => ({ name: pin })), part = { type: name, model, params: parameters, pins: model.endsWith("MOS") ? inner : [{ name: "+5V" }, ...inner, { name: "GND" }] };
+    const found = assembly(part), chip = wokwiChip(found.title, found.chip, found.params, true);
+    beside[name] = { model, params: parameters || {}, pins: Object.fromEntries(pins.map((pin) => [pin, found.pin(pin)])) };
+    fs.writeFileSync(path.join(output, name + ".chip.c"), chip.c);
+    fs.writeFileSync(path.join(output, name + ".chip.json"), chip.json);
+  }
+  fs.writeFileSync(path.join(output, "beside.json"), JSON.stringify(beside));
 } else {
   const definitions = {}, directory = path.join(content, "catalog", "definitions");
   for (const file of fs.readdirSync(directory)) { const definition = readJson(path.join(directory, file)); definitions[definition.id] = definition; }

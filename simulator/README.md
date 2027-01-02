@@ -207,7 +207,8 @@ electronics programs read the format as well.
 **Wokwi** saves the build as a project for the simulator [Wokwi](https://wokwi.com), as a ZIP file with the
 breadboards (`diagram.json`), a description and a C program for every type of chip, and a `README.txt` that tells
 how to open it. Wokwi has no 74HC chips of its own, so each comes as a custom chip and is drawn there as a small
-green board. The clock generator runs at a speed that is set on its chip; its resistors and capacitors have no effect.
+green board. A hex display of an own board is a chip with a screen and stands beside the breadboards. A part that Wokwi
+cannot show is left out and named. The clock generator runs at a speed that is set on its chip; its resistors and capacitors have no effect.
 `tools/wokwi-project.mjs` makes the same files on the command line. `tests/test_wokwi_chips.py` compiles the C
 programs and compares them with the engine; it needs a C compiler and skips itself without one.
 

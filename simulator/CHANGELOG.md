@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.0
+
+- Wokwi export: boards made in the Creator are exported with their hex displays, which stand beside the breadboards as
+  chips with a screen
+- A hex display that is wired to a fixed 1 shows it in Wokwi
+- Fixed: two memories with the same contents shared their cells in Wokwi, so that writing to one changed the other
+
 ## 1.11.1
 
 - Fixed: at power-up a flip-flop could be set or cleared by a preset or clear line that had not reached its level yet
