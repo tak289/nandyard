@@ -5,7 +5,7 @@
  * created with the first command.
  */
 import { Calls, type Port } from "./calls.ts";
-import type { EngineCommand, EngineMessage } from "./types.ts";
+import type { EngineCommand, EngineMessage, EngineReply, EngineState } from "./types.ts";
 
 type Kind<T> = Extract<EngineMessage, { t: T }>;
 /** Commands that set the engine up. They reach the worker at once, which keeps them until the engine runs, and nobody waits for them. */
@@ -23,6 +23,13 @@ interface Waiting { resolve: (answer: Answer) => void; reject: (error: Error) =>
 const WANTED = ["step", "steps", "verify", "snapshot", "restore"];
 /** So many open commands count as busy. */
 const BUSY = 3;
+
+/** Reads the state that an answer of the worker carries as text; any other answer is complete as it is. */
+export function opened<T extends EngineMessage>(reply: T | EngineReply): T {
+  if (!("json" in reply)) return reply as T;
+  const { json, ...rest } = reply;
+  return { ...rest, state: JSON.parse(json) as EngineState } as unknown as T;
+}
 
 export class Engine {
   /** True once the engine has started. */
@@ -89,7 +96,8 @@ export class Engine {
 
   private pass(command: Action, waiting: Waiting[]): void {
     this.onSend(command);
-    this.port().ask<Answer>(command).then((answer) => {
+    this.port().ask<Answer | EngineReply>(command).then((reply) => {
+      const answer = opened<Answer>(reply);
       this.open--;
       this.problem = null;
       try { this.onAnswer(answer); } finally { for (const one of waiting) one.resolve(answer); }

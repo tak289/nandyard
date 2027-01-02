@@ -250,6 +250,8 @@ export type EngineMessage =
   | { t: "verified"; seq?: number; result: { error?: string; steps: StepResult[] } }
   | { t: "done"; seq?: number }
   | { t: "error"; text: string; seq?: number };
+/** What the worker sends. The state travels as the text that the engine has written, so that it is read only once, by the page. */
+export type EngineReply = Exclude<EngineMessage, { t: "state" }> | (Omit<Extract<EngineMessage, { t: "state" }>, "state"> & { json: string });
 /** Commands to the engine worker. */
 export type EngineCommand =
   | { t: "modules"; defs: Record<string, ModuleDef> }
