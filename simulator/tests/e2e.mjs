@@ -68,6 +68,60 @@ console.log("        engine ready after " + (Date.now() - t0) + " ms");
   await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
 }
 
+// Nandyard Creator: a board of one's own, out of parts, with wires, test steps and an entry for the library
+{
+  const press = async (text) => { // by the text in the language of the page
+    await page.evaluate((t) => [...document.querySelectorAll("#p-creator button")].find((b) => b.textContent.trim().startsWith(t)).click(), text); await idle(); };
+  const own = "bench.moduleDef(current.boards[0].module)", groups = () => js(`${own}.groups.map((g) => g.units.map((u) => u.ref).join(" "))`);
+  await js("bench.loadFresh({ boards: [] })"); await idle();
+  await click("b-creator"); await click("creator-new");
+  await page.waitForFunction("document.querySelectorAll('#p-creator .palette-part').length > 20");
+  for (const text of ["Clock", "D flip-flop", "+", "LED", "+"]) await press(text);
+  check("the Creator puts parts on a new board", await groups(), ["CLK", "FF1 FF2", "L0 L1"]);
+  await js("bench.undo()"); await idle();
+  check("undo takes back the last change of the board", await groups(), ["CLK", "FF1 FF2", "L0"]);
+  await js("bench.redo()"); await idle();
+  const [x, y] = await center(".part[data-index='2'] .group-title"), before = await js(`${own}.groups[2].at`), zoom = await js("document.querySelector('.part[data-index=\"2\"] .group').getBoundingClientRect().width / 184");
+  await page.touchscreen.touchStart(x, y); await page.touchscreen.touchMove(x, y + 60 * zoom); await page.touchscreen.touchMove(x + 3, y + 100 * zoom); await page.touchscreen.touchEnd(); await idle();
+  const after = await js(`${own}.groups[2].at`);
+  check("a dragged part snaps to the grid", [after[0] - before[0], after[1] - before[1]], [0, 4]);
+  await page.evaluate(() => [...document.querySelectorAll("#p-creator .check input")][0].click()); await idle();
+  check("a board without the bus strip", await js(`[${own}.strip, document.querySelectorAll("#l-boards .socket").length]`), [false, 0]);
+  await js("bench.addWires([['P.CLK.Y', 'P.FF1.CLK'], ['P.FF1.nQ', 'P.FF1.D'], ['P.FF1.nQ', 'P.FF2.CLK'], ['P.FF2.nQ', 'P.FF2.D'], ['P.FF1.Q', 'P.L0.A'], ['P.FF2.Q', 'P.L1.A']])"); await idle();
+  await click("creator-keep");
+  check("the board is kept with its wires", await js("creator.myBoards().map((b) => [b.groups.length, b.wires.length])"), [[3, 6]]);
+  await click("b-tests"); await click("tests-build");
+  for (let i = 0; i < 4; i++) { if (i) await click("b-step"); await click("tests-add"); await sleep(150); await idle(); }
+  check("what was done becomes test steps", await js("tests.steps().map((s) => [s.clock || 0, s.expect['P.L1'] * 2 + s.expect['P.L0']])"), [[0, 0], [1, 1], [1, 2], [1, 3]]);
+  await click("tests-build"); await js("tests.runAll()"); await idle();
+  check("and they pass", await js("tests.results.length === 4 && tests.results.every((r) => !r.error && r.checks.every((c) => c.ok))"), true);
+  const link = await js("bench.createLink()"), id = await js("current.boards[0].module");
+  await js("window.open = (address) => { window.opened = address; }");
+  await click("b-submit");
+  await page.evaluate(() => { const title = document.getElementById("submit-title"); title.value = "Two bits"; title.dispatchEvent(new Event("input")); document.getElementById("submit-listed").click(); });
+  await click("submit-github");
+  const address = new URL(await js("window.opened")), entry = JSON.parse(address.searchParams.get("value"));
+  check("submitting opens GitHub with the entry", [address.origin + address.pathname.split("/").slice(0, 4).join("/"), address.searchParams.get("filename") === entry.name + ".json", entry.listed, entry.steps.length, entry.modules.length, entry.code.length],
+    ["https://github.com/tak289/nandyard/new", true, false, 4, 1, 8]);
+  await js("document.querySelectorAll('dialog[open]').forEach((d) => d.close())");
+  await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+  await js(`creator.addMine(creator.myBoards()[0])`); await idle();
+  check("a kept board comes back with its wires, beside the main board", await js("[current.boards.map((b) => b.ref), current.wires.length]"), [["H", "P"], 6]);
+  const other = await browser.newPage();
+  await other.goto("about:blank"); await other.goto(link); await other.waitForFunction(READY, { timeout: 90000 });
+  check("a link carries the board, its wires and its test steps", await other.evaluate("[bitbench.current.boards[0].module, bitbench.current.wires.length, bitbench.tests.steps().length, bitbench.state.error]"), [id, 6, 4, null]);
+  await other.close();
+  await page.evaluate(() => localStorage.removeItem("nandyard-boards"));
+  await js("panes.show('creator', false); panes.show('tests', false); bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+}
+{
+  const other = await browser.newPage();
+  await other.goto(new URL("#GDYJ-RZXB", url).href); await other.waitForFunction(READY + " && bitbench.current.wires.length === 9", { timeout: 90000 });
+  await other.evaluate("bitbench.tests.runAll()"); await other.waitForFunction("bitbench.tests.results.length === 5");
+  check("an entry of the user library opens by its code and passes", await other.evaluate("bitbench.tests.results.every((r) => !r.error && r.checks.every((c) => c.ok))"), true);
+  await other.close();
+}
+
 // Plug a half adder: by tapping and by dragging
 for (const [a, b] of [["H|H.S0.Y", "H|H.XA1.A"], ["H|H.S1.Y", "H|H.XA1.B"], ["H|H.S0.Y", "H|H.AA1.A"], ["H|H.S1.Y", "H|H.AA1.B"], ["H|H.XA1.Y", "H|H.L0.A"]]) { await tap(pin(a)); await tap(pin(b)); }
 { // the last wire is dragged

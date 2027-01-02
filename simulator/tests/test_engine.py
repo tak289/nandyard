@@ -35,6 +35,9 @@ class Reference(modsim.Setup):
                 if unit["model"] in modsim.PASS_THROUGH:
                     pin, flag = modsim.PASS_THROUGH[unit["model"]]
                     unit["state"][flag] = self.net_of(ref + "." + pin) in driven
+                if self._starting:
+                    for name in modsim.EDGES.intersection(unit["state"]):
+                        del unit["state"][name]
                 result = modsim.MODELS[unit["model"]](inputs, unit["state"], unit["params"])
                 if result != unit["out"]:
                     unit["out"], changed = result, True
@@ -55,6 +58,23 @@ def examples():
     for path in sorted(glob.glob(os.path.join(CATALOG, "setups", "*.json"))):
         with open(path, encoding="utf8") as handle:
             yield os.path.basename(path), json.load(handle)
+
+
+class LibraryTest(unittest.TestCase):
+    """The circuits contributed by users do what their test steps say."""
+
+    def test_steps_pass(self):
+        for path in sorted(glob.glob(os.path.join(CATALOG, "..", "library", "*.json"))):
+            with open(path, encoding="utf8") as handle:
+                entry = json.load(handle)
+            with self.subTest(os.path.basename(path)):
+                self.assertTrue(entry["steps"])
+                self.assertTrue(any(step.get("expect") for step in entry["steps"]))
+                self.assertEqual(modsim.Setup(entry).run(), [])
+
+    def test_clock_of_a_board_without_mainboard(self):
+        board = {"id": "own_test", "groups": [{"title": "", "units": [{"ref": "CLK", "model": "CLOCK", "outputs": ["Y"]}]}]}
+        self.assertEqual(modsim.Setup({"modules": [board], "boards": [{"ref": "P", "module": "own_test"}]}).default_clock(), "P.CLK")
 
 
 class SettleTest(unittest.TestCase):

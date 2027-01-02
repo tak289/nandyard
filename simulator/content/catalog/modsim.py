@@ -129,7 +129,11 @@ def load_module(path):
         ``nets`` becomes the list of single connections.
     """
     with open(path, encoding="utf8") as handle:
-        module = json.load(handle)
+        return expand_module(json.load(handle))
+
+
+def expand_module(module):
+    """Resolves all shorthand notations of a module definition that has been read, see ``load_module``."""
     units = []
     for group in module["groups"]:
         for entry in group["units"]:
@@ -158,6 +162,10 @@ def rising(state, inputs, pin="CLK"):
     previous = state.get("_" + pin, inputs[pin])
     state["_" + pin] = inputs[pin]
     return previous == 0 and inputs[pin] == 1
+
+
+# Names under which the clock pins keep their last level in the state.
+EDGES = {"_CLK", "_RCLK", "_SRCLK", "_nTRIG"}
 
 
 def falling(state, inputs, pin="CLK"):
@@ -658,6 +666,7 @@ class Setup:
         self._parent = {}         # union-find over pins: pin -> representative of its net
         self._idle = {}           # pin -> idle level given by its pull resistor
         self._headers = set()     # pins that sit on a pin header and may take a wire
+        self._starting = False    # while settling at power-up, when no edge counts
         self._stimulus = {}       # net -> forced level, like a wire to fixed 0 or 1
         self.conflicts = set()
         self.oscillating = False
@@ -665,8 +674,12 @@ class Setup:
         for line in BUS:
             self._idle["BUS." + line] = BUS_IDLE[line]
             self._find("BUS." + line)
+        # Boards built by users come with the setup itself.
+        own = {module["id"]: module for module in description.get("modules", [])}
         for board in description["boards"]:
-            self._add_board(board["ref"], load_module(os.path.join(definitions, board["module"] + ".json")))
+            name = board["module"]
+            self._add_board(board["ref"], expand_module(dict(own[name])) if name in own
+                            else load_module(os.path.join(definitions, name + ".json")))
         for wire in description.get("wires", []):
             for pins in expand_bundle(wire):
                 for pin in pins:
@@ -676,7 +689,7 @@ class Setup:
                     self._connect(pins[0], pin)
         log.debug("setup built: %d boards, %d units", len(description["boards"]), len(self.units))
         self._index()
-        self.settle()
+        self.power_up()
 
     def _add_board(self, board_ref, module):
         """Adds the units, fixed traces and bus connections of one board to the netlist."""
@@ -705,6 +718,13 @@ class Setup:
                 self._connect(self._qualify(board_ref, net[0]), self._qualify(board_ref, pin))
         for pin, line in expand_bus_map(module.get("bus", {})).items():
             self._connect(board_ref + "." + pin, "BUS." + line)
+
+    def default_clock(self):
+        """Names the clock unit of a step that names none: that of the setup, of the mainboard, or the first there is."""
+        named = self.description.get("clock", "H.CLK")
+        if named in self.units:
+            return named
+        return next((ref for ref, unit in self.units.items() if unit["model"] == "CLOCK"), named)
 
     @staticmethod
     def _qualify(board_ref, pin):
@@ -823,6 +843,26 @@ class Setup:
                   if self._net_driven[net] or self._net_idle[net] is not None}
         return levels, {names[net] for net in range(len(names)) if self._net_driven[net]}
 
+    def power_up(self):
+        """Settles the circuit without counting any clock edge.
+
+        Right after power-up all nets are still low, and a net that only now
+        takes its level is no clock pulse: a flip-flop behind the inverted
+        output of another one would otherwise toggle before the first clock.
+        Afterwards states taken over from an earlier circuit see the edge that
+        a new wire really brings.
+        """
+        known = {ref: {name: value for name, value in unit["state"].items() if name in EDGES} for ref, unit in self.units.items()}
+        self._starting = True
+        try:
+            self.settle()
+        finally:
+            self._starting = False
+        if any(known.values()):
+            for ref, levels in known.items():
+                self.units[ref]["state"].update(levels)
+            self.settle()
+
     def settle(self, limit=400):
         """Evaluates the circuit until no output changes any more.
 
@@ -886,6 +926,9 @@ class Setup:
                 if passing[position]:
                     pin, flag = passing[position]
                     unit["state"][flag] = driven[self._unit_pins[position][pin][0]]
+                if self._starting:
+                    for name in EDGES.intersection(unit["state"]):
+                        del unit["state"][name]
                 result = models[position](inputs, unit["state"], unit["params"])
                 if result != unit["out"]:
                     nets = drive(position, unit["out"], result)
@@ -1056,7 +1099,7 @@ class Setup:
             oscillation count as failures.
         """
         failures = []
-        default_source = self.description.get("clock", "H.CLK")
+        default_source = self.default_clock()
         for index, step in enumerate(self.description.get("steps", []), 1):
             # actions, always in this order when a step combines several
             if "set" in step:

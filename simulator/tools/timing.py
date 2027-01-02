@@ -54,7 +54,6 @@ log = logging.getLogger("timing")
 INPUT_MODELS = ("SWITCH", "BUTTON", "CLOCK", "SENSOR", "ROTARY_ENCODER")
 OUTPUT_MODELS = ("LED", "DIGIT", "HEX_DISPLAY", "DECIMAL_DISPLAY", "BUZZER")
 NUMERIC_DISPLAYS = ("DIGIT", "HEX_DISPLAY", "DECIMAL_DISPLAY")
-DEFAULT_CLOCK = "H.CLK"
 
 
 def read_json(path):
@@ -265,7 +264,7 @@ def record(setup, definitions=None, signals=None, limit=12, plan=None):
     """
     view = CatalogView(setup, definitions or load_definitions())
     engine = modsim.Setup({key: setup[key] for key in ("boards", "wires", "params", "clock") if key in setup}, DEFINITIONS)
-    clock = setup.get("clock", DEFAULT_CLOCK)
+    clock = engine.default_clock()
     plan = setup.get("timing") or plan or {}
     steps = plan.get("steps") or shorten(setup.get("steps", []), limit)
     if signals:

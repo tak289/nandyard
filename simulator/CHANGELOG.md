@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.11.0
+
+- **Nandyard Creator**: build boards of your own out of switches, push buttons, clock, LEDs, digits and the chips of the
+  catalog. Parts are dragged into place and snap to a grid, so that a board holds only what the circuit needs. The bus
+  strip can be left out, clock and reset can feed the bus
+- The board lies on the bench while it is built, so it is wired, tried out and undone as usual. *Save board* stores it with
+  its wires in the browser, and *+ Module* offers it again
+- Export, import and links carry own boards together with the circuit
+- *Build steps* in the test pane turns what you do on the bench into test steps with their expected values
+- User library: *File*, *Submit* turns a bench into an entry and opens GitHub with it as a proposal. Entries appear under
+  *Examples*, or open only with their code if their author prefers that. The first one is a traffic light
+- Without the main board, test steps and the play button use the first clock on the bench
+- Fixed: clock edges were counted while the circuit took its first levels, so a counter out of flip-flops could start
+  with a wrong number, or jump when a wire was plugged in
+- Fixed: long headings of chips ran into the number of the chip, for example on the board M04
+
 ## 1.10.0
 
 - New mini board: a clock, two flip-flops, two LEDs and a digit, wired already. The first visit opens with it, and the

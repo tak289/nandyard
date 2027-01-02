@@ -23,6 +23,11 @@ One file per module in `content/catalog/definitions/`.
 | `bus` | fixed connections to the bus: unit pin (or range) to bus line (or range), e.g. `"RA.D[0:7]": "B[0:7]"` |
 | `nets` | fixed connections inside the module |
 | `wires` | wires that are plugged when the board is put on the bench, without the name of the board; they can be pulled out |
+| `strip` | `false`: the board has no bus strip |
+
+A group of a board built with the Creator also has `at`, its place as `[column, row]` in steps of 24 units, and the board
+has the `level` `own` and an `id` of the form `own_` and 4 to 16 small letters or digits. Without `at` Nandyard
+arranges the groups in columns.
 
 A unit has `ref`, `model` (the simulation model, e.g. `NAND`, `74161`, `RAM`, `SWITCH`, `LED`), `inputs`
 (pin to idle level), `outputs`, optional `io` (bidirectional pins), `internal`, `labels` (display names of
@@ -46,8 +51,9 @@ A setup describes a circuit: the examples in `content/catalog/setups/`, and the 
 | `name`, `title`, `folder` | identifier, visible title, folder in the list of examples (`A/B` for nesting) |
 | `boards` | list of `{ "ref": "H", "module": "mainboard" }` |
 | `wires` | list of rows; each row lists pins (or ranges) that are connected to each other |
+| `modules` | boards of the user that the setup needs, as module definitions. They are checked when a link or file is read |
 | `params` | settings per unit: `{ "S.ROM": { "contents": [...] } }` |
-| `clock` | the clock unit used by test steps, default `H.CLK` |
+| `clock` | the clock unit used by test steps; default is `H.CLK`, or the first clock on the bench if there is no main board |
 | `steps` | test steps, see below |
 | `checkpoints` | numbers of the steps (from 1) whose resulting states are offered as savepoints |
 | `target` | truth table the circuit is meant to have: `inputs` (switches and buttons), `outputs` (LED pins) and `rows`, the output levels for every input combination counted up, first input as the highest bit |
@@ -55,6 +61,7 @@ A setup describes a circuit: the examples in `content/catalog/setups/`, and the 
 | `layout` | arrangement of the boards as rows of board references from top to bottom, `null` for an empty place; without it Nandyard arranges the boards itself. With three columns the bus runs straight between the first and the last one |
 | `programs` | list of `{ name, text, params, steps }`: alternative memory contents with their own steps |
 | `sources` | list of `{ text, url }` |
+| `description`, `author`, `listed`, `code` | only in the user library (`content/library/`): what the circuit is about, who made it, `false` to leave it out of the menu, and its fixed code |
 | `timing` | optional own rows and sequence for `tools/timing.py`: `{ signals, steps }` |
 
 ### Test step

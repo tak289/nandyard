@@ -12,6 +12,8 @@ other: { url: /, lang: en, name: English }
 points:
   - title: Verdrahten
     text: Sechs Mini-Platinen für den Einstieg, eine Hauptplatine und neun Module, von NAND-Gattern und Flipflops bis zu Zählern, Schieberegistern und Addierern.
+  - title: Selbst entwerfen
+    text: Mit dem Nandyard Creator baust du eigene Platinen, nur mit den Teilen, die du brauchst, und teilst sie als Link.
   - title: Prüfen
     text: Einzelschritt, Wahrheitstabelle, Zeitdiagramm und Testschritte zeigen, ob die Schaltung tut, was sie soll.
   - title: Aufbauen

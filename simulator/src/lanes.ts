@@ -54,11 +54,11 @@ export function layCables(boards: PlacedBoard[], wires: { a: LaneEnd; b: LaneEnd
     // Horizontal lanes: above and below the board, over the bus strip, and between the groups of every column.
     fill(y - OUTSIDE, y - 8, ys, WIDE_LANE);
     fill(y + HEADER - 4, y + HEADER + GAP + GROUP_TITLE, ys);
-    fill(y + layout.h - BUS_H - 2, y + layout.h - 38, ys);
+    const pins = Object.values(layout.bus);
+    if (pins.length) fill(y + layout.h - BUS_H - 2, y + layout.h - 38, ys);
     fill(y + layout.h + 8, y + layout.h + OUTSIDE, ys, WIDE_LANE);
     blocks.push({ x1: x, y1: y, x2: x + layout.w, y2: y + HEADER - 6, price: OVER_TEXT });
-    const pins = Object.values(layout.bus);
-    blocks.push({ x1: x + pins[0].x - 12, y1: y + layout.h - 36, x2: x + pins[pins.length - 1].x + 12, y2: y + layout.h - 8, price: OVER_PARTS });
+    if (pins.length) blocks.push({ x1: x + pins[0].x - 12, y1: y + layout.h - 36, x2: x + pins[pins.length - 1].x + 12, y2: y + layout.h - 8, price: OVER_PARTS });
     for (const g of layout.groups) {
       blocks.push({ x1: x + g.x + 20 - CLEAR + 1, y1: y + g.y + GROUP_TITLE + 2, x2: x + g.x + GROUP_W - 20 + CLEAR - 1, y2: y + g.y + g.h - 6, price: OVER_PARTS });
       blocks.push({ x1: x + g.x, y1: y + g.y, x2: x + g.x + GROUP_W, y2: y + g.y + GROUP_TITLE, price: OVER_TEXT });

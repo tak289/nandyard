@@ -15,6 +15,9 @@ host it without asking; see [Licence](#licence).
 
 - Six mini boards, small circuits that are wired already: counter to 3 (it greets the first visit), two-way switch, full
   adder, memory for one bit, running light and counter to 9
+- Nandyard Creator: boards of your own out of switches, clock, LEDs, digits, bus and chips, placed on a grid, with their
+  wires in exports and links
+- A user library for circuits that others have built, with test steps recorded on the bench
 - The main board with switches, buttons, clock, gates, flip-flops and displays, and nine modules: NAND and NOR,
   basic gates, gates with many inputs, flip-flops, switches and displays, counters, decoders and multiplexers,
   shift registers, adding and comparing
@@ -150,6 +153,7 @@ Requirements: Node.js 22 or newer and Python 3.
     public/locales/   interface texts, one file per language
     public/py/        session layer between the worker and the simulator
     content/catalog/  module definitions, examples and the reference simulator
+    content/library/  circuits contributed by users
     content/i18n/     translations of the catalog texts
     src/bb/           breadboard planner and drawing, usable without a browser
     src/print/        print drawing of the bench, usable without a browser
@@ -164,7 +168,7 @@ Requirements: Node.js 22 or newer and Python 3.
     tests/            test_engine.py (engine), test_sim_live.py (engine session), breadboard.test.mjs (planner),
                       wokwi.test.mjs and test_wokwi_chips.py (export for Wokwi),
                       untrusted.test.mjs (limits for links), legacy.test.mjs (files of early versions),
-                      hint.test.mjs (hints for exercises), e2e.mjs (browser),
+                      hint.test.mjs (hints for exercises), own.test.mjs (own boards, library), e2e.mjs (browser),
                       pages.mjs (browser, as on GitHub Pages)
     deploy/           Quadlet unit
 

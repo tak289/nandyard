@@ -22,6 +22,9 @@ export function setState(next: EngineState | null): void {
 export let selectedPin: string | null = null;
 /** Index of the selected wire, or -1. */
 export let selectedWire = -1;
+/** The board whose parts are being arranged, and the index of its selected part, or -1; see creator.ts. */
+export let builtBoard: string | null = null, builtPart = -1;
+export function setBuilt(ref: string | null, part = -1): void { builtBoard = ref; builtPart = part; }
 /** Selects a pin or a wire, or nothing. */
 export function select(pin: string | null, wire = -1): void { selectedPin = pin; selectedWire = wire; }
 /** Every unit on the bench by its full reference "board.unit". */
@@ -47,6 +50,8 @@ export const ui = {
   info: (_ref: string): void => {},
   params: (_ref: string): void => {},
   keys: (_id: string): void => {},
+  /** A part of the board being built was tapped. */
+  part: (_index: number): void => {},
 };
 
 /** The pin name of a pin key "board|pin". */

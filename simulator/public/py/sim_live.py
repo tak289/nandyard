@@ -21,7 +21,7 @@ log = logging.getLogger("bitbench.session")
 #: Models that the user operates and that therefore keep their position on a restart.
 SOURCES = ("SWITCH", "BUTTON", "CLOCK", "SENSOR", "ROTARY_ENCODER", "OSCILLATOR")
 #: The fields of a setup that the engine needs.
-SETUP_FIELDS = ("boards", "wires", "params", "clock")
+SETUP_FIELDS = ("boards", "wires", "params", "clock", "modules")
 #: Unit that provides the clock when a setup names none.
 DEFAULT_CLOCK = "H.CLK"
 
@@ -200,13 +200,13 @@ class Session:
             self.error = str(error)
             return self.state(with_nets=True)
         self.error = None
-        self.clock_source = description.get("clock", DEFAULT_CLOCK)
+        self.clock_source = new.default_clock()
         if old is not None:
             for ref, unit in new.units.items():
                 before = old.units.get(ref)
                 if before and before["model"] == unit["model"] and before["params"] == unit["params"]:
                     unit["state"] = before["state"]
-            new.settle()
+            new.power_up()
         self.setup = new
         log.debug("setup loaded: %d boards, %d wires", len(description.get("boards", [])),
                   len(description.get("wires", [])))
@@ -266,7 +266,7 @@ class Session:
                     unit["state"] = {}
                 unit["out"] = {}
             setup.clear_stimuli()
-            setup.settle()
+            setup.power_up()
             log.info("restart")
         return self.state()
 
@@ -348,7 +348,7 @@ class Session:
         except Exception as error:
             log.warning("verification impossible: %s", error)
             return json.dumps({"error": str(error), "steps": []})
-        clock = description.get("clock", DEFAULT_CLOCK)
+        clock = setup.default_clock()
         steps = []
         for step in description.get("steps", []):
             try:

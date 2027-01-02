@@ -11,6 +11,7 @@ const content = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "c
 const { wokwiProject } = await import("../src/bb/wokwi.ts");
 const { hasChip, wokwiChip } = await import("../src/bb/wokwi-chips.ts");
 const { upgradeSetup } = await import("../src/legacy.ts");
+const { cleanModules } = await import("../src/own.ts");
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) { console.error("usage: wokwi-project.mjs <setup.json> <directory>"); process.exit(2); }
@@ -34,6 +35,8 @@ if (input === "--chips") {
   const definitions = {}, directory = path.join(content, "catalog", "definitions");
   for (const file of fs.readdirSync(directory)) { const definition = readJson(path.join(directory, file)); definitions[definition.id] = definition; }
   const setup = upgradeSetup(readJson(input));
+  // Boards built by users come with the setup.
+  for (const own of cleanModules(setup.modules)) definitions[own.id] = own;
   const project = wokwiProject({ boards: setup.boards, wires: setup.wires || [], params: setup.params }, definitions, chips);
   for (const name in project.files) fs.writeFileSync(path.join(output, name), project.files[name]);
   console.log(`${Object.keys(project.files).length} files, ${project.boards} breadboards` + (project.missing.length ? ", missing: " + project.missing.join("; ") : ""));

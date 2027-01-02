@@ -17,7 +17,9 @@ const keysOf = (setup, chosen = {}) => { const all = inputsOf(setup.boards, layo
 
 const without = [], twice = [], unusable = [];
 for (const file of readdirSync(new URL("examples/", folder)).sort()) {
-  const setup = read("examples/" + file), keys = keysOf(setup), list = Object.values(keys);
+  const setup = read("examples/" + file);
+  for (const own of setup.modules || []) layouts.set(own.id, computeLayout(own));
+  const keys = keysOf(setup), list = Object.values(keys);
   if (process.env.SHOW) console.log(file, JSON.stringify(keys));
   const used = [...usedInputs(setup, inputsOf(setup.boards, layout))];
   if (used.some((id) => !keys[id])) without.push(setup.name);

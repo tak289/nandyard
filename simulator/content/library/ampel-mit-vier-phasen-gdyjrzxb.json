@@ -1,0 +1,304 @@
+{
+ "name": "ampel-mit-vier-phasen-gdyjrzxb",
+ "title": "Ampel mit vier Phasen",
+ "description": "Eine eigene Platine aus dem Nandyard Creator: Zwei Flipflops zählen, drei Lampen leuchten.",
+ "code": "GDYJRZXB",
+ "boards": [
+  {
+   "ref": "P",
+   "module": "own_oruq4hp4lp"
+  }
+ ],
+ "modules": [
+  {
+   "id": "own_oruq4hp4lp",
+   "name": "Ampel",
+   "level": "own",
+   "groups": [
+    {
+     "title": "Takt",
+     "at": [
+      0,
+      0
+     ],
+     "units": [
+      {
+       "ref": "CLK",
+       "model": "CLOCK",
+       "outputs": [
+        "Y"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "2 × D-Flipflop",
+     "chip": "7474",
+     "at": [
+      8,
+      0
+     ],
+     "units": [
+      {
+       "ref": "FF1",
+       "model": "DFF",
+       "inputs": {
+        "D": 0,
+        "CLK": 0,
+        "nPRE": 1,
+        "nCLR": 1
+       },
+       "outputs": [
+        "Q",
+        "nQ"
+       ]
+      },
+      {
+       "ref": "FF2",
+       "model": "DFF",
+       "inputs": {
+        "D": 0,
+        "CLK": 0,
+        "nPRE": 1,
+        "nCLR": 1
+       },
+       "outputs": [
+        "Q",
+        "nQ"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "1 × AND",
+     "chip": "7408",
+     "at": [
+      8,
+      12
+     ],
+     "units": [
+      {
+       "ref": "AN1",
+       "model": "AND",
+       "inputs": {
+        "A": 0,
+        "B": 0
+       },
+       "outputs": [
+        "Y"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Rot (L0)",
+     "at": [
+      16,
+      0
+     ],
+     "units": [
+      {
+       "ref": "L0",
+       "model": "LED",
+       "inputs": {
+        "A": 0
+       }
+      }
+     ]
+    },
+    {
+     "title": "Gelb (L1)",
+     "at": [
+      16,
+      4
+     ],
+     "units": [
+      {
+       "ref": "L1",
+       "model": "LED",
+       "inputs": {
+        "A": 0
+       }
+      }
+     ]
+    },
+    {
+     "title": "Grün (L2)",
+     "at": [
+      16,
+      8
+     ],
+     "units": [
+      {
+       "ref": "L2",
+       "model": "LED",
+       "inputs": {
+        "A": 0
+       }
+      }
+     ]
+    }
+   ],
+   "purpose": "Zwei Flipflops zählen die vier Phasen, drei Gatter machen daraus Rot, Gelb und Grün.",
+   "strip": false
+  }
+ ],
+ "wires": [
+  [
+   "P.CLK.Y",
+   "P.FF1.CLK"
+  ],
+  [
+   "P.FF1.nQ",
+   "P.FF1.D"
+  ],
+  [
+   "P.FF1.nQ",
+   "P.FF2.CLK"
+  ],
+  [
+   "P.FF2.nQ",
+   "P.FF2.D"
+  ],
+  [
+   "P.FF2.nQ",
+   "P.L0.A"
+  ],
+  [
+   "P.FF1.Q",
+   "P.L1.A"
+  ],
+  [
+   "P.FF2.Q",
+   "P.AN1.A"
+  ],
+  [
+   "P.FF1.nQ",
+   "P.AN1.B"
+  ],
+  [
+   "P.AN1.Y",
+   "P.L2.A"
+  ]
+ ],
+ "steps": [
+  {
+   "expect": {
+    "P.L0": 1,
+    "P.L1": 0,
+    "P.L2": 0
+   },
+   "text": "Rot"
+  },
+  {
+   "clock": 1,
+   "expect": {
+    "P.L0": 1,
+    "P.L1": 1,
+    "P.L2": 0
+   },
+   "text": "Rot und Gelb: gleich wird es grün"
+  },
+  {
+   "clock": 1,
+   "expect": {
+    "P.L0": 0,
+    "P.L1": 0,
+    "P.L2": 1
+   },
+   "text": "Grün"
+  },
+  {
+   "clock": 1,
+   "expect": {
+    "P.L0": 0,
+    "P.L1": 1,
+    "P.L2": 0
+   },
+   "text": "Gelb"
+  },
+  {
+   "clock": 1,
+   "expect": {
+    "P.L0": 1,
+    "P.L1": 0,
+    "P.L2": 0
+   },
+   "text": "Und von vorn: Rot"
+  }
+ ],
+ "editor": {
+  "positions": {
+   "P": [
+    0,
+    0
+   ]
+  },
+  "wires": [
+   {
+    "boards": [
+     "P",
+     "P"
+    ],
+    "color": "#ff9f1c"
+   },
+   {
+    "boards": [
+     "P",
+     "P"
+    ],
+    "color": "#2ec4b6"
+   },
+   {
+    "boards": [
+     "P",
+     "P"
+    ],
+    "color": "#f15bb5"
+   },
+   {
+    "boards": [
+     "P",
+     "P"
+    ],
+    "color": "#fee440"
+   },
+   {
+    "boards": [
+     "P",
+     "P"
+    ],
+    "color": "#00bbf9"
+   },
+   {
+    "boards": [
+     "P",
+     "P"
+    ],
+    "color": "#9b5de5"
+   },
+   {
+    "boards": [
+     "P",
+     "P"
+    ],
+    "color": "#f3f3f3"
+   },
+   {
+    "boards": [
+     "P",
+     "P"
+    ],
+    "color": "#8ac926"
+   },
+   {
+    "boards": [
+     "P",
+     "P"
+    ],
+    "color": "#ff595e"
+   }
+  ],
+  "hidden": []
+ }
+}

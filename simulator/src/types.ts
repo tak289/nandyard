@@ -25,7 +25,11 @@ export interface UnitDef {
   note?: string;
 }
 /** A framed block of units on a board, usually one chip. */
-export interface GroupDef { title: string; chip?: string; note?: string; units: UnitDef[] }
+export interface GroupDef {
+  title: string; chip?: string; note?: string; units: UnitDef[];
+  /** Place on a board built by a user, in steps of the grid. */
+  at?: [number, number];
+}
 /** A complete module definition. */
 export interface ModuleDef {
   id: string; name: string; level: string; purpose?: string; simulation?: string; groups: GroupDef[];
@@ -35,6 +39,8 @@ export interface ModuleDef {
   wires?: string[][];
   /** Fixed connections to the bus cable: pin of the board -> bus line. */
   bus?: Record<string, string>;
+  /** false: the board has no bus strip; only on boards built by users. */
+  strip?: false;
   /** Drawing of a finished board, see content/panels. Without it the units stand in groups with header pins. */
   panel?: Panel;
 }
@@ -109,6 +115,12 @@ export interface Setup {
   folder?: string;
   sources?: Source[];
   programs?: Program[];
+  /** Boards built by users that this setup needs; see own.ts. */
+  modules?: ModuleDef[];
+  /** Who made an entry of the user library, what it is about, and false if only its code leads to it. */
+  author?: string;
+  description?: string;
+  listed?: boolean;
   boards: { ref: string; module: string }[];
   wires?: string[][];
   params?: Params;
@@ -135,6 +147,8 @@ export interface Setup {
 }
 /** Short entry of the example list. */
 export interface ExampleInfo {
+  /** Entries of the user library: who made them, and false if only the code leads to them. */
+  author?: string; listed?: boolean;
   id: string; title: string; folder: string; steps: number; code?: string; sources?: Source[];
   /** Where the example stands in the tree: names of the folders and the rank among all places. */
   places?: { folder: string[]; order: number }[];
@@ -172,6 +186,7 @@ export interface WireEnd { board: string; pin: string }
 export interface Wire { a: WireEnd; b: WireEnd; color: string; disabled?: boolean; via?: Point[] }
 /** Everything a setup carries besides boards, wires and parameters. */
 export interface Meta {
+  modules?: ModuleDef[]; author?: string; description?: string;
   name?: string; title?: string; folder?: string; sources?: Source[]; programs?: Program[]; steps?: Step[]; clock?: unknown; code?: string; task?: boolean; solution?: string[][];
   /** Numbers of the test steps (counted from 1) whose resulting states are offered as savepoints; without it Nandyard chooses. */
   checkpoints?: number[];

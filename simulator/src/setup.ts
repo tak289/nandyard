@@ -6,6 +6,7 @@ import { assignKeys, inputsOf, isKeyTable, usedInputs, type Input } from "./inpu
 import { wirePairs } from "./layout.ts";
 import { upgradeSetup } from "./legacy.ts";
 import { isPinName, setupProblem, withoutMalformed } from "./names.ts";
+import { cleanModules, isOwn } from "./own.ts";
 import type { Bench, Board, EditorData, EngineState, Layout, ModuleDef, Point, Savepoint, Setup, Unit, View, Wire } from "./types.ts";
 
 export const MAINBOARD = "mainboard";
@@ -46,7 +47,10 @@ export function readSetup(data: Setup): { setup: Setup; dropped: string[] } {
   }
   const problem = setupProblem(setup);
   if (problem !== null) throw problem ? new SetupError("import.badPin", problem) : new SetupError("import.tooLarge");
-  return { setup, dropped };
+  // Boards built by users come with the setup. One that has not the right form is missing below, like an unknown module.
+  const { modules, ...rest } = setup, own = cleanModules(modules);
+  if (Array.isArray(modules) && own.length < modules.length) dropped.push("modules");
+  return { setup: own.length ? { ...rest, modules: own } : rest, dropped };
 }
 
 /**
@@ -60,8 +64,8 @@ export function hiddenIn(d: Setup): Set<string> {
   return new Set(d.boards.filter((b) => b.module === MAINBOARD && !pins.some((pin) => String(pin).startsWith(b.ref + "."))).map((b) => b.ref));
 }
 
-/** What a board of this module is called on the bench: H for the main board, P for a mini board, otherwise the module. */
-export const baseRef = (module: string): string => (module === MAINBOARD ? "H" : module.startsWith(MINIBOARD) ? "P" : module);
+/** What a board of this module is called on the bench: H for the main board, P for a mini board and for one built by a user, otherwise the module. */
+export const baseRef = (module: string): string => (module === MAINBOARD ? "H" : module.startsWith(MINIBOARD) || isOwn(module) ? "P" : module);
 
 /** The wires that a board of this module brings along, with the names of the pins on the bench. */
 export function suppliedWires(def: ModuleDef, ref: string): [string, string][] {
@@ -128,13 +132,13 @@ export function benchOf(d: Setup, layout: (module: string) => Layout): Bench {
     boards.push({ ref: b.ref, module: b.module, x: Number(at[0]) || 0, y: Number(at[1]) || 0, ...(hidden.has(b.ref) ? { hidden: true } : {}) });
     x += layout(b.module).w + GAP;
   }
-  const { name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, target, breadboard } = d;
+  const { name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, target, breadboard, modules, author, description } = d;
   const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
   // Keys of the inputs: the stored ones, and for the others those that suit what the setup works with.
   const all = inputsOf(boards, layout), stored = d.editor?.keys;
   return {
     boards, wires: readWires(d, boards), params: copy(d.params || {}),
-    meta: copy({ name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, target, breadboard }),
+    meta: copy({ name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, target, breadboard, modules, author, description }),
     keys: assignKeys(all, isKeyTable(stored) ? stored as Record<string, string> : {}, usedInputs(d, all), isShown(boards)),
   };
 }
@@ -180,8 +184,10 @@ export function setupOf(bench: Bench, inputs: Record<string, number>, view: View
   if (Object.keys(bench.keys).length) editor.keys = bench.keys;
   // Always present, so that a bench on which everything is shown opens the same way.
   editor.hidden = bench.boards.filter((b) => b.hidden).map((b) => b.ref);
+  // Only the own boards that are in use travel along.
+  const modules = bench.meta.modules?.filter((def) => bench.boards.some((b) => b.module === def.id)), { modules: _all, ...meta } = bench.meta;
   return {
-    ...bench.meta,
+    ...meta, ...(modules?.length ? { modules } : {}),
     format: "bitbench", version: 2,
     boards: bench.boards.map((b) => ({ ref: b.ref, module: b.module })),
     wires: enabled.map((w) => [w.a.pin, w.b.pin]),
@@ -204,7 +210,7 @@ export function circuitOf(bench: Bench, without: Wire | null = null): Setup {
 
 /** Text that changes when circuit, test steps or savepoints do, but not with the language or the view. */
 export function fingerprint(s: Setup): string {
-  const text = JSON.stringify([s.boards, s.wires, s.params, s.savepoints, s.target, s.breadboard, s.steps?.map((step) => ({ ...step, text: undefined }))]);
+  const text = JSON.stringify([s.boards, s.wires, s.params, s.savepoints, s.target, s.breadboard, s.steps?.map((step) => ({ ...step, text: undefined })), ...(s.modules?.length ? [s.modules] : [])]);
   let hash = 0;
   for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
   return text.length + ":" + hash;

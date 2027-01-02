@@ -7,6 +7,7 @@ import {
   EMPTY_BENCH, addBoard, board, createLink, current, exportFile, importFile, keptBench, loadFresh, moduleDef, notify, recoverBench, remember,
   sendSetup, setHidden, ui as benchUi, unitInfo,
 } from "./bench";
+import { addMine, myBoards } from "./creator";
 import { showLinks } from "./about";
 import { benchShortcuts } from "./bench-keys";
 import { $, copyText, errorText, html } from "./dom";
@@ -21,7 +22,7 @@ import type { ExampleInfo, Savepoint } from "./types";
 import * as vector from "./vector";
 
 const log = logger("dialogs");
-export const VERSION = "1.10.0";
+export const VERSION = "1.11.0";
 const dialog = (id: string) => $<HTMLDialogElement>(id);
 
 // ---------------------------------------------------------------- lists
@@ -72,6 +73,9 @@ export function showList(title: string, entries: Entry[], kind = ""): void {
 async function showModules(): Promise<void> {
   const box = openList(tr("modules.title"));
   try {
+    const mine = myBoards();
+    if (mine.length) html("div", { class: "level-heading" }, box, tr("creator.mine"));
+    for (const def of mine) addEntry(box, { text: def.name || def.id, small: def.purpose, action: () => addMine(def) });
     let level = "";
     for (const m of await api.modules()) {
       if (m.level !== level) { level = m.level; html("div", { class: "level-heading" }, box, tr("level." + level)); }
@@ -163,7 +167,7 @@ function drawFolder(box: HTMLElement, folder: Folder, path: string): number {
     const sources = (example.sources || []).map((s) => s.text).join("; ");
     addEntry(box, {
       text: example.title, active: example.id === current.meta.name,
-      small: (example.code ? codeText(example.code) + " · " : "") + tr("examples.steps", example.steps) + (sources ? " · " + tr("source.label") + " " + sources : ""),
+      small: (example.code ? codeText(example.code) + " · " : "") + tr("examples.steps", example.steps) + (example.author ? " · " + example.author : "") + (sources ? " · " + tr("source.label") + " " + sources : ""),
       action: () => { void loadExample(example.id); },
       // An exercise needs test steps to tell when it is solved.
       side: example.steps ? { text: tr("task.button"), title: tr("task.hint"), action: () => { void loadTask(example.id); } } : undefined,
@@ -177,7 +181,7 @@ async function showExamples(): Promise<void> {
   const box = openList(tr("examples.title"), "tree");
   try {
     const root: Folder = { folders: new Map(), examples: [] };
-    const places = (await api.examples()).flatMap((example) =>
+    const places = (await api.examples()).filter((example) => example.listed !== false).flatMap((example) =>
       (example.places || [{ folder: (example.folder || "").split("/"), order: 0 }]).map((place) => ({ example, ...place })));
     for (const { example, folder: parts } of places.sort((a, b) => a.order - b.order)) {
       // Walk down the folder path of the example and create missing folders on the way.

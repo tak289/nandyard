@@ -186,6 +186,12 @@ function follow(command: EngineCommand): void {
 }
 bench.onSend.push(follow);
 
+/**
+ * What was done since the last of the test steps, or null if the bench is not at their end or was rewired on the way.
+ * @param after number of test steps that have to have run
+ */
+export const sinceStep = (after: number): Action[] | null => (unrepeatable || progress !== after ? null : actions);
+
 // ---------------------------------------------------------------- own states
 
 type Store = Record<string, Setup>;
@@ -251,6 +257,9 @@ export async function open(id: string, load: (setup: Setup) => Promise<void>): P
   try { name = (await api.codes())[id.slice(0, 8)]; } catch { /* treated as unknown */ }
   if (name) {
     const example = await api.example(name), state = (example.states || []).find((s) => s.id === id.slice(8));
+    // Entries of the user library bring the states along that their authors saved.
+    const saved = (example.savepoints || []).find((s) => s.id === id);
+    if (saved) { await load(example); openLinked({ ...example, savepoints: [saved] }); return "state"; }
     if (state || !own) await load(example);
     if (state) { await resolveOrigin(); await goTo(state); return "state"; }
     if (!own) return "start";

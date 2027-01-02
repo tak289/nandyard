@@ -5,17 +5,20 @@
  * Savepoints are states of the circuit that can be reached with one tap: the states after chosen test steps
  * (checkpoints of the setup) and states the user saved. From a savepoint the circuit is operated as usual.
  */
-import { ask, current, loadCircuit, notify, onBench, remember, save, send, sendSetup, setDisabledWires, setup } from "./bench";
+import { ask, current, loadCircuit, notify, onBench, remember, save, send, sendSetup, setDisabledWires, setup, state as engineState, unitInfo } from "./bench";
 import { $, html } from "./dom";
 import * as panes from "./panes";
 import { isolate, tr, trEngine } from "./i18n";
 import { logger } from "./log";
+import { stepsOf } from "./record";
 import * as states from "./states";
 import type { Action, Program, Savepoint, Step, StepResult } from "./types";
 
 const log = logger("tests");
 /** Most checkpoints offered as buttons; every step can still be reached from the list. */
 const MAX_CHECKPOINTS = 12;
+/** Models whose picture is what a test step expects. */
+const DISPLAYS = ["LED", "DIGIT", "HEX_DISPLAY", "DECIMAL_DISPLAY", "BUZZER"];
 
 /** The JSON text dialog, set by dialogs.ts; this avoids a circular import. */
 export const ui = { shareState: (_saved: Savepoint): void => {}, textDialog: (_title: string, _help: string, _value: unknown, _done: (value: unknown) => void): void => {} };
@@ -31,6 +34,8 @@ export const tests = {
   running: false,
   /** Number of the present run. What an earlier one gets as an answer comes too late and is not shown. */
   turn: 0,
+  /** True while the user puts test steps together by operating the circuit. */
+  building: false,
   /** Index of the chosen program of the setup, or -1. */
   program: -1,
 
@@ -244,6 +249,9 @@ export const tests = {
   /** Draws the list of steps with their results and the summary line. */
   draw(): void {
     if (!this.isOpen()) return;
+    $("tests-build").textContent = tr(this.building ? "build.done" : "build.button");
+    $("tests-build").classList.toggle("on", this.building);
+    $("tests-add").hidden = !this.building;
     const list = $("tests-list"), steps = this.steps();
     list.replaceChildren();
     $("tests-title").textContent = current.meta.title || current.meta.name || tr("test.title");
@@ -263,6 +271,7 @@ export const tests = {
       if (id) this.drawId(body, id);
       if (step.text) html("strong", {}, body, step.text);
       html("span", { class: "small" }, body, this.describe(step));
+      if (this.building) this.drawStepTools(body, step, i);
       if (result && result.error) html("span", { class: "error" }, body, trEngine(result.error));
       // A check that expected "false" and got "true" is a problem report of the engine (conflict, oscillation),
       // whose target is the message itself.
@@ -302,6 +311,14 @@ export const tests = {
         else p.append(source.text);
       });
     }
+  },
+
+  /** Draws what changes a step while steps are put together: its explanation and the button that removes it. */
+  drawStepTools(box: HTMLElement, step: Step, index: number): void {
+    const row = html("span", { class: "step-tools" }, box);
+    const field = html("input", { type: "text", value: step.text || "", maxlength: 200, placeholder: tr("build.explain"), "aria-label": tr("build.explain") }, row);
+    field.onchange = () => this.explainStep(index, field.value);
+    html("button", { title: tr("build.remove"), "aria-label": tr("build.remove") }, row, "✕").onclick = () => { void this.removeStep(index); };
   },
 
   /** Draws the last four characters of an ID as a button that copies the whole ID. */
@@ -347,6 +364,60 @@ export const tests = {
     html("button", { class: "savepoint add", id: "tests-save", title: tr("save.addHint") }, row, tr("save.add")).onclick = () => { void this.saveState(); };
   },
 
+  /** Starts or ends putting steps together. At the start the circuit goes to the end of the present steps. */
+  async build(on: boolean): Promise<void> {
+    this.building = on;
+    this.show(true);
+    if (on) { await this.play(this.steps().length, []); notify(tr("build.started")); }
+  },
+
+  /** What the displays with a wire show right now: the expectation of a new step. */
+  shown(): Record<string, number> {
+    const wired = new Set(current.wires.filter((w) => !w.disabled).flatMap((w) => [w.a.pin, w.b.pin])), result: Record<string, number> = {};
+    for (const [ref, unit] of unitInfo) {
+      const value = engineState?.units[ref]?.display;
+      if (value !== undefined && DISPLAYS.includes(unit.model) && unit.inputs.some((pin) => wired.has(ref + "." + pin))) result[ref] = value;
+    }
+    return result;
+  },
+
+  /** Turns what was done since the last step into further steps; the last one expects what the displays show. */
+  async addStep(): Promise<void> {
+    const actions = states.sinceStep(this.steps().length);
+    if (!actions) { notify(tr("build.restarted")); await this.play(this.steps().length, []); return; }
+    const expect = this.shown(), fresh = stepsOf(actions, (ref) => unitInfo.get(ref)?.model === "BUTTON");
+    if (!Object.keys(expect).length) return notify(tr("build.noDisplay"));
+    if (!fresh.length) fresh.push({});
+    // A pulse that had only begun is completed by the step, so the displays are read again below.
+    const last = fresh[fresh.length - 1];
+    last.expect = expect;
+    remember();
+    const steps = current.meta.steps = [...this.steps(), ...fresh];
+    save();
+    await this.play(steps.length, []);
+    const settled = this.shown();
+    if (steps === current.meta.steps && JSON.stringify(settled) !== JSON.stringify(expect)) { last.expect = settled; save(); await this.play(steps.length, []); }
+    notify(tr("build.added", steps.length));
+  },
+
+  /** Changes the explanation of a step; an empty one is removed. */
+  explainStep(index: number, text: string): void {
+    const step = this.steps()[index], clean = text.trim().slice(0, 200);
+    if (!step || clean === (step.text || "")) return this.draw();
+    remember();
+    const { text: _old, ...rest } = step;
+    current.meta.steps = this.steps().map((s, i) => (i === index ? { ...rest, ...(clean ? { text: clean } : {}) } : s));
+    save(); this.draw();
+  },
+
+  /** Takes a step away and goes to the end of the others. */
+  async removeStep(index: number): Promise<void> {
+    remember();
+    current.meta.steps = this.steps().filter((_, i) => i !== index);
+    save();
+    await this.play(this.steps().length, []);
+  },
+
   /** Opens the test steps as JSON for editing. */
   edit(): void {
     ui.textDialog(tr("test.edit"), tr("test.editHelp") + " " + isolate('[{"set": {"H.S0": 1}, "expect": {"H.L0": 1}}]'), this.steps(), (value) => {
@@ -363,5 +434,7 @@ $("tests-all").onclick = () => { void tests.runAll(); };
 $("tests-next").onclick = () => { void tests.runNext(); };
 $("tests-restart").onclick = () => { void tests.startOver(); };
 $("tests-edit").onclick = () => tests.edit();
+$("tests-build").onclick = () => { void tests.build(!tests.building); };
+$("tests-add").onclick = () => { void tests.addStep(); };
 panes.register({ id: "tests", title: "test.title", element: $("p-tests"), button: $("b-tests"), dock: "right", onToggle: () => tests.draw() });
-onBench.push((_setup, options) => { if (!options.keep) tests.program = -1; tests.reset(); });
+onBench.push((_setup, options) => { if (!options.keep) { tests.program = -1; tests.building = false; } tests.reset(); });

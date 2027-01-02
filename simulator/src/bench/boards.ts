@@ -1,15 +1,17 @@
 /** Drawing of the boards: body, groups, units with what they show and offer, header pins, bus strip. */
 import { $, el } from "../dom";
 import { tr } from "../i18n";
-import { GROUP_PAD, GROUP_W, HEADER, PITCH, UNIT_HEAD, UNIT_W, moduleTitle, pinLabel } from "../layout";
+import { GAP, GRID, GROUP_PAD, GROUP_W, HEADER, PITCH, UNIT_HEAD, UNIT_W, moduleTitle, pinLabel } from "../layout";
 import { drawPanel } from "../panel";
 import { MAINBOARD } from "../setup";
 import { shortKey } from "../shortcuts";
 import type { Board, Layout, Panel, Pin, Unit, UnitState } from "../types";
 import { layout } from "./modules";
-import { current, unitInfo } from "./state";
+import { builtBoard, builtPart, current, unitInfo } from "./state";
 
 /** Models that have parameters but no dialog for them. */
+/** Average width of a letter in the heading of a group. */
+const TITLE_LETTER = 5.9;
 const NO_PARAM_DIALOG = ["CONSTANT", "LED", "DIGIT", "HEX_DISPLAY", "DECIMAL_DISPLAY", "BUZZER"];
 /** Models that are drawn as a part of their own and not as a chip. */
 const NOT_A_CHIP = ["SWITCH", "BUTTON", "CLOCK", "LED", "CONSTANT", "DIGIT", "BUZZER", "EMPTY"];
@@ -52,15 +54,22 @@ function drawBoard(b: Board): void {
   el("text", { class: "t15 screen-only", x: L.w - 50, y: HEADER / 2 + 5, "text-anchor": "middle" }, g, "i");
   el("circle", { class: "close screen-only", cx: L.w - 80, cy: HEADER / 2, r: 12, "data-act": "hide", "data-ref": b.ref }, g);
   el("text", { class: "t15 screen-only", x: L.w - 80, y: HEADER / 2 + 5, "text-anchor": "middle" }, g, "–");
+  const strip = L.def.strip !== false, built = b.ref === builtBoard;
+  if (built) drawGrid(L, g);
   // Sockets of the bus cable on both edges.
-  el("rect", { class: "socket", x: -7, y: L.h - 52, width: 14, height: 44, rx: 2 }, g);
-  el("rect", { class: "socket", x: L.w - 7, y: L.h - 52, width: 14, height: 44, rx: 2 }, g);
+  if (strip) el("rect", { class: "socket", x: -7, y: L.h - 52, width: 14, height: 44, rx: 2 }, g);
+  if (strip) el("rect", { class: "socket", x: L.w - 7, y: L.h - 52, width: 14, height: 44, rx: 2 }, g);
   if (L.def.panel) drawFinishedBoard(b, L, g);
   else for (const group of L.groups) {
-    el("rect", { class: "group", x: group.x, y: group.y, width: GROUP_W, height: group.h, rx: 6 }, g);
-    el("text", { class: "group-title", x: group.x + GROUP_PAD, y: group.y + 15 }, g, group.title);
-    if (group.chip) el("text", { class: "group-sub", x: group.x + GROUP_W - GROUP_PAD, y: group.y + 15, "text-anchor": "end" }, g, group.chip);
-    for (const unit of group.units) drawUnit(b, unit, g);
+    // While the board is being built, a block is taken hold of anywhere but at its switches and buttons.
+    const box = built ? el("g", { class: "part" + (group.index === builtPart ? " selected" : ""), "data-act": "part", "data-ref": b.ref, "data-index": group.index }, g) : g;
+    el("rect", { class: "group", x: group.x, y: group.y, width: GROUP_W, height: group.h, rx: 6 }, box);
+    const heading = el("text", { class: "group-title", x: group.x + GROUP_PAD, y: group.y + 15 }, box, group.title);
+    // A long heading is set smaller, so that it ends before the number of the chip.
+    const size = (12 * (UNIT_W - 8 - 6 * (group.chip ?? "").length)) / (TITLE_LETTER * group.title.length);
+    if (size < 12) heading.style.fontSize = Math.max(8.5, size).toFixed(1) + "px";
+    if (group.chip) el("text", { class: "group-sub", x: group.x + GROUP_W - GROUP_PAD, y: group.y + 15, "text-anchor": "end" }, box, group.chip);
+    for (const unit of group.units) drawUnit(b, unit, box);
   }
   for (const p in L.pins) drawPin(b, b.ref + "." + p, L.pins[p], pinLayer);
   for (const p in L.bus) {
@@ -70,7 +79,14 @@ function drawBoard(b: Board): void {
     // A small arrow below the pin shows while a unit of this board drives the line.
     busMarkers.set(b.ref + "|" + p.slice(4), el("path", { class: "bus-marker screen-only", d: `M${pin.x - 6} ${pin.y + 10}h12l-6 8z` }, g));
   }
-  el("text", { class: "group-sub", x: 14, y: L.h - 48 }, g, "Bus");
+  if (strip) el("text", { class: "group-sub", x: 14, y: L.h - 48 }, g, "Bus");
+}
+
+/** Marks the points of the grid on a board that is being built. */
+function drawGrid(L: Layout, g: SVGElement): void {
+  let d = "";
+  for (let y = HEADER + GAP; y < L.h - 4; y += GRID) for (let x = GAP; x < L.w - 4; x += GRID) d += `M${x} ${y}h0`;
+  el("path", { class: "build-grid", d }, g);
 }
 
 /** Draws the panel of a finished board and connects its parts with the engine state. */

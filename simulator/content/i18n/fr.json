@@ -97,5 +97,6 @@
  "Mini-Platine: Ein Licht läuft über sechs Lampen": "Mini-carte : une lumière parcourt six lampes",
  "Mini-Platine: Zähler bis 9": "Mini-carte : compteur jusqu’à 9",
  "Ein Zählerbaustein zählt die Takte. Sobald er 9 zeigt, sorgt das NAND-Gatter dafür, dass er mit dem nächsten Takt wieder 0 lädt.": "Un compteur compte les impulsions d’horloge. Dès qu’il affiche 9, la porte NAND lui fait recharger 0 à l’impulsion suivante.",
- "Mini-Platine: Zähler von 0 bis 9": "Mini-carte : compteur de 0 à 9"
+ "Mini-Platine: Zähler von 0 bis 9": "Mini-carte : compteur de 0 à 9",
+ "Nutzer-Bibliothek": "Bibliothèque des utilisateurs"
 }

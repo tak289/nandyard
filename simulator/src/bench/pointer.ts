@@ -2,12 +2,14 @@
 import { dropCorner, moveCorner, movePiece } from "../cables";
 import { $, el } from "../dom";
 import { simplify } from "../route";
-import type { Board, Point } from "../types";
+import { fits, gridPoint, withPlace } from "../own";
+import type { Board, ModuleDef, Point } from "../types";
 import { putValue } from "./circuit";
 import { angled, courseOf, holdCourses, moveBoards, position } from "./courses";
-import { showWires } from "./draw";
-import { clearSelection, connect } from "./editing";
+import { draw, showWires } from "./draw";
+import { changeOwn, clearSelection, connect } from "./editing";
 import { remember } from "./loading";
+import { layout, moduleDef } from "./modules";
 import { tap } from "./operating";
 import { board, current, select, selectedPin, selectedWire, view, wireEnd } from "./state";
 import { save } from "./storage";
@@ -16,7 +18,7 @@ import { wirePath } from "./wiring";
 
 /** What the pointer is doing between press and release. */
 interface Drag {
-  kind: "pan" | "zoom" | "board" | "wire" | "button" | "cable";
+  kind: "pan" | "zoom" | "board" | "wire" | "button" | "cable" | "part";
   /** The action and element under the pointer at the start, if any. */
   act: string | null; target: SVGElement | null;
   startX: number; startY: number; moved: boolean; viewX: number; viewY: number;
@@ -24,6 +26,8 @@ interface Drag {
   board?: Board; boardX?: number; boardY?: number;
   /** Moving a cable: its course at the start, which part of it moves, and the piece or corner. */
   course?: Point[]; part?: string; index?: number;
+  /** Moving a part of a board that is being built: the board as it was, and the place of the part on it. */
+  def?: ModuleDef; partX?: number; partY?: number;
   /** Pulling a wire: position of the pin it starts from. */
   from?: Point | null;
   /** Zooming with two fingers: distance and centre of the fingers and the view at the start. */
@@ -59,6 +63,10 @@ svg.addEventListener("pointerdown", (e) => {
     const b = board(target.dataset.ref || "");
     if (b) { drag.kind = "board"; drag.board = b; drag.boardX = b.x; drag.boardY = b.y; }
   }
+  if (target && act === "part") {
+    const b = board(target.dataset.ref || ""), index = Number(target.dataset.index);
+    if (b) { const group = layout(b.module).groups[index]; drag.kind = "part"; drag.board = b; drag.index = index; drag.def = moduleDef(b.module); drag.partX = group.x; drag.partY = group.y; }
+  }
   if (target && act === "pin") { drag.kind = "wire"; drag.from = position(wireEnd(target.dataset.key || "")); }
   if (target && (act === "corner" || act === "piece")) {
     const course = courseOf(selectedWire);
@@ -82,7 +90,7 @@ svg.addEventListener("pointermove", (e) => {
   }
   // Small movements still count as a tap, which matters on touch screens.
   const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
-  if (!drag.moved && Math.hypot(dx, dy) > 7) { drag.moved = true; if (drag.kind === "board" || drag.kind === "cable") remember(); holdCourses(drag.kind === "board"); }
+  if (!drag.moved && Math.hypot(dx, dy) > 7) { drag.moved = true; if (drag.kind === "board" || drag.kind === "cable" || drag.kind === "part") remember(); holdCourses(drag.kind === "board" || drag.kind === "part"); }
   if (!drag.moved) return;
   if (drag.kind === "board" && drag.board) {
     // Boards snap to a grid of 10 units.
@@ -93,6 +101,13 @@ svg.addEventListener("pointermove", (e) => {
     const at = `translate(${b.x},${b.y})`;
     b.g?.setAttribute("transform", at); b.gs?.setAttribute("transform", at);
     showWires();
+  } else if (drag.kind === "part" && drag.board && drag.def) {
+    // A part only goes where it covers no other; until then it waits at the last free place.
+    const at = gridPoint((drag.partX as number) + dx / view.k, (drag.partY as number) + dy / view.k), index = drag.index as number;
+    const now = moduleDef(drag.board.module).groups[index].at || [0, 0], next = withPlace(drag.def, index, at);
+    if ((at[0] === now[0] && at[1] === now[1]) || !fits(next, index)) return;
+    moveBoards(() => changeOwn(next));
+    draw();
   } else if (drag.kind === "cable" && drag.course && current.wires[selectedWire]) {
     const to = { x: (e.clientX - view.x) / view.k, y: (e.clientY - view.y) / view.k };
     const points = (drag.part === "corner" ? moveCorner : movePiece)(drag.course, drag.index as number, to, angled);
@@ -118,6 +133,7 @@ function pointerEnd(e: PointerEvent): void {
   holdCourses(false);
   removeRubber();
   if (d.kind === "button" && d.target) return putValue(d.target.dataset.ref || "", 0);
+  if (d.kind === "part" && d.moved) { showWires(); return save(); }
   if (d.kind === "board" && d.moved) { showWires(); return save(); }
   const cable = current.wires[selectedWire];
   if (d.kind === "cable" && d.course && cable) {

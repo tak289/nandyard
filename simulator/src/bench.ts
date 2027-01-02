@@ -21,8 +21,8 @@ export { brokenWireNow, loadCircuit, send, sendSetup, setBrokenWire, setup } fro
 export { inputs } from "./bench/inputs";
 export { pressInputKey } from "./bench/operating";
 export {
-  addBoard, addWires, autoArrange, clearSelection, removeWire, resetCourse, resetInputKeys, selectWire, selectedWireIndex,
-  setAllWires, setAngled, setDisabledWires, setHidden, setInputKey, showHint, toggleWire,
+  addBoard, addOwn, addWires, autoArrange, clearSelection, removeWire, resetCourse, resetInputKeys, selectWire, selectedWireIndex,
+  rebuildOwn, setAllWires, setAngled, setDisabledWires, setHidden, setInputKey, showHint, toggleWire,
 } from "./bench/editing";
 export { createLink, exportFile, importBench, importFile, loadFresh, recoverBench, redo, remember, replaceBench, undo } from "./bench/loading";
 export { exportBench, keepBench, keptBench, markLoaded, save, savedBench } from "./bench/storage";

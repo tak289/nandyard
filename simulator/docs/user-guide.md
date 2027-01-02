@@ -78,6 +78,23 @@ A board is moved by dragging its header. **Arrange** places all boards automatic
 suit the window, with boards that share many wires close together. The bus cable follows the boards row by
 row. The step can be undone.
 
+## Nandyard Creator: boards of your own
+
+**Creator** in the tab *Circuit* builds boards that hold just what a circuit needs.
+
+1. *New board* puts an empty board on the bench. Give it a name.
+2. Tap a part to put it on the board: switch, push button, clock, reset, fixed levels, LED, digit, hex display, buzzer, or
+   a chip of the catalog. The search finds chips by name or number.
+3. Drag a part to where it should be. It snaps to the grid, and the board grows with it. Tap a part to change its label,
+   the number of its units, or to remove it.
+4. Wire the board as usual; it works all the while. *Undo* covers every change to the board too.
+
+*Bus strip* gives the board a connection to the bus cable. Without it the board stands alone and is smaller. A board with
+a clock or a reset button can put them on the bus for other boards.
+
+*Save board* stores the board and its wires in this browser. *+ Module* lists it under *My boards*, and every copy comes
+with its wires. To hand a board on, use *Export* or *Share*: both carry the boards and the circuit.
+
 ## Wiring
 
 - Tap two pins one after the other, or drag from pin to pin, to plug in a jumper wire. Inputs are yellow,
@@ -132,6 +149,8 @@ wait) with the values expected afterwards.
 
 - *Check all* runs every step on a fresh copy of the circuit and marks each as passed or failed.
 - *Next step* runs one step on the bench, so that you can watch its effect.
+- *Build steps* records steps: operate the circuit, then press *Add step*. The step holds what you did since the last
+  one and the levels of all LEDs and digits as the expected values. Each step can be given an explanation or removed.
 - *Edit* opens the steps as JSON.
 
 **Savepoints** put the circuit into a known state with one tap:
@@ -281,6 +300,15 @@ the page then starts with the main board alone.
 - **Share** makes a link that carries the whole bench in the address. Nothing is uploaded: the part after `#`
   never leaves the browser. Saved states are left out of links to keep them short.
 - The bench is also kept in the browser, so a reload brings it back.
+
+### The user library
+
+**File → Submit** offers the bench to everybody. Give it a title and say what it is about; a name is optional and becomes
+public. GitHub opens with the finished file, and you send it as a proposal (pull request) with your own account. Bigger
+circuits are saved as a file that you upload there. The bench needs test steps, because they show that the circuit works.
+
+Accepted circuits appear under *Examples*, folder *User library*, and open with their code. Without *Show in the menu* an
+entry is left out of the list, and only its code opens it. Everybody can read the files on GitHub, listed or not.
 
 ## Languages
 

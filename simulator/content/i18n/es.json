@@ -97,5 +97,6 @@
  "Mini-Platine: Ein Licht läuft über sechs Lampen": "Placa mini: una luz recorre seis lámparas",
  "Mini-Platine: Zähler bis 9": "Placa mini: contador hasta 9",
  "Ein Zählerbaustein zählt die Takte. Sobald er 9 zeigt, sorgt das NAND-Gatter dafür, dass er mit dem nächsten Takt wieder 0 lädt.": "Un contador cuenta los pulsos de reloj. En cuanto muestra 9, la puerta NAND hace que vuelva a cargar 0 con el siguiente pulso.",
- "Mini-Platine: Zähler von 0 bis 9": "Placa mini: contador de 0 a 9"
+ "Mini-Platine: Zähler von 0 bis 9": "Placa mini: contador de 0 a 9",
+ "Nutzer-Bibliothek": "Biblioteca de usuarios"
 }

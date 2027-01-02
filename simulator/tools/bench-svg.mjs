@@ -18,6 +18,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const definitionsDir = path.join(here, "..", "content", "catalog", "definitions");
 const { drawBench } = await import("../src/print/bench.ts");
 const { upgradeSetup } = await import("../src/legacy.ts");
+const { cleanModules } = await import("../src/own.ts");
 
 const args = process.argv.slice(2), options = {}, rest = [];
 for (let i = 0; i < args.length; i++) {
@@ -38,4 +39,7 @@ for (const file of fs.readdirSync(definitionsDir)) {
   const definition = readJson(path.join(definitionsDir, file));
   definitions[definition.id] = definition;
 }
-fs.writeFileSync(rest[1], '<?xml version="1.0" encoding="UTF-8"?>\n' + drawBench(upgradeSetup(readJson(rest[0])), definitions, options));
+const setup = upgradeSetup(readJson(rest[0]));
+// Boards built by users come with the setup.
+for (const own of cleanModules(setup.modules)) definitions[own.id] = own;
+fs.writeFileSync(rest[1], '<?xml version="1.0" encoding="UTF-8"?>\n' + drawBench(setup, definitions, options));

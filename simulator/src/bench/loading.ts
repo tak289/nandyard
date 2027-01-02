@@ -9,7 +9,7 @@ import type { Bench, Savepoint, Setup } from "../types";
 import { bringInputs, send, sendSetup } from "./circuit";
 import { draw } from "./draw";
 import { notify } from "./levels";
-import { layout, loadModules } from "./modules";
+import { layout, loadModules, useOwn } from "./modules";
 import { placeAutomatically, placeByLayout } from "./placing";
 import { current, onBench, select, setCurrent, setState, shown, type LoadOptions } from "./state";
 import { exportBench, keepIfOwn, keptBench, setLoaded } from "./storage";
@@ -29,9 +29,10 @@ export async function importBench(data: Setup, options: LoadOptions = {}): Promi
     const read = readSetup(data);
     d = read.setup;
     if (read.dropped.length) log.warn("left out, not in the right form:", read.dropped.join(", "));
+    useOwn(d.modules || []);
     await loadModules(d.boards.map((b) => String(b.module)));
     next = benchOf(d, layout);
-  } catch (error) { throw error instanceof SetupError ? new Error(tr(error.key, ...error.values)) : error; }
+  } catch (error) { useOwn(current.meta.modules || []); throw error instanceof SetupError ? new Error(tr(error.key, ...error.values)) : error; }
 
   // Everything was readable: make it the current bench.
   const previous = current;
@@ -42,7 +43,7 @@ export async function importBench(data: Setup, options: LoadOptions = {}): Promi
   if (!options.keep) { bringInputs(d.editor?.inputs || null); setState(null); }
   // Only a bench that can be drawn is stored. Otherwise a broken one would come back with every visit.
   try { draw(); }
-  catch (error) { setCurrent(previous); draw(); throw error; }
+  catch (error) { setCurrent(previous); useOwn(previous.meta.modules || []); draw(); throw error; }
   setLoaded();
   const view = viewOf(d);
   if (options.keep) { /* the view stays */ }

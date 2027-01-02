@@ -11,6 +11,9 @@ Writes public/py/modsim.py (the simulation engine) and the catalog API under pub
     <language>/examples.json       list of examples with folder and sources
     <language>/examples/<id>.json  one example
     codes.json                     fixed code of every example: code -> example
+
+The circuits contributed by users, content/library/*.json, join the examples in a folder of their own. They carry
+their code themselves, and their texts stay as they were written.
     parts.json                     chip library: packages and pinouts
 
 The visible texts of the catalog are German. content/i18n/<language>.json maps German text to its
@@ -44,6 +47,9 @@ LEVELS = {"basic": 0, "simple": 1, "intermediate": 2, "advanced": 3}
 DEFAULT_FOLDERS = ["Grundlagen", "Einfache Module", "Mittlere Module", "Komplexe Module"]
 MAINBOARD, MINIBOARD = "mainboard", "mini"
 SOURCE_LANGUAGE = "de"
+LIBRARY = os.path.join(HERE, "..", "content", "library")
+#: Folder of the user library in the list of examples. Catalog text, hence German.
+LIBRARY_FOLDER = "Nutzer-Bibliothek"
 
 
 def read_json(path):
@@ -154,6 +160,32 @@ def read_catalog(source):
     return modules, examples
 
 
+def read_library(codes):
+    """Reads the user library.
+
+    Args:
+        codes: Codes of the catalog examples, ``name -> code``.
+
+    Returns:
+        ``(entries, problems)``: the setups sorted by title, and what is wrong with the files.
+    """
+    entries, problems, taken = [], [], {code: name for name, code in codes.items()}
+    for path in sorted(glob.glob(os.path.join(LIBRARY, "*.json"))):
+        name = os.path.splitext(os.path.basename(path))[0]
+        entry = read_json(path)
+        code = str(entry.get("code"))
+        if entry.get("name") != name or name in codes:
+            problems.append("%s: the name inside differs from the file name or belongs to an example" % name)
+        if not re.fullmatch("[%s]{8}" % make_states.ALPHABET, code) or code in taken:
+            problems.append("%s: the code %s is invalid or taken" % (name, code))
+        taken[code] = name
+        for field in ("title", "boards", "wires", "steps"):
+            if not entry.get(field):
+                problems.append("%s: %s missing" % (name, field))
+        entries.append(entry)
+    return sorted(entries, key=lambda entry: str(entry.get("title", "")).lower()), problems
+
+
 def main():
     args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     check = "--check" in sys.argv
@@ -178,6 +210,10 @@ def main():
         return 1
     for example in examples:
         example["code"] = codes[example["name"]]
+    library, found = read_library(codes)
+    if found:
+        log.error("user library: %s", "; ".join(found[:10]))
+        return 1
     # Modules are listed by level, the mainboard and the mini board first within their level.
     order = sorted(modules, key=lambda module_id: (LEVELS.get(modules[module_id].get("level"), 9), module_id not in (MAINBOARD, MINIBOARD), module_id))
 
@@ -207,18 +243,23 @@ def main():
             if translated.get("sources"):
                 entry["sources"] = translated["sources"]
             entries.append(entry)
+        for own in library:
+            entry = {**own, "folder": translator.folder(LIBRARY_FOLDER), "states": []}
+            write_json(os.path.join(base, "examples", entry["name"] + ".json"), entry)
+            entries.append({"id": entry["name"], "title": entry["title"], "folder": entry["folder"], "steps": len(entry["steps"]), "code": entry["code"],
+                            **{key: entry[key] for key in ("author", "listed", "sources") if key in entry}})
         write_json(os.path.join(base, "examples.json"), entries)
         missing[language] = translator.missing
         log.debug("%s: %d modules, %d examples written", language, len(order), len(examples))
 
     write_json(os.path.join(api, "index.json"), {"api": 1, "languages": languages, "modules": len(modules), "examples": len(examples)})
-    write_json(os.path.join(api, "codes.json"), {example["code"]: example["name"] for example in examples})
+    write_json(os.path.join(api, "codes.json"), {example["code"]: example["name"] for example in examples + library})
     chips = os.path.join(HERE, "..", "content", "parts", "chips.json")
     if os.path.exists(chips):
         write_json(os.path.join(api, "parts.json"), read_json(chips))
     os.makedirs(os.path.join(target, "py"), exist_ok=True)
     shutil.copy(os.path.join(source, "modsim.py"), os.path.join(target, "py", "modsim.py"))
-    log.info("%d modules, %d examples, catalog languages: %s", len(modules), len(examples), ", ".join(languages))
+    log.info("%d modules, %d examples, %d library entries, catalog languages: %s", len(modules), len(examples), len(library), ", ".join(languages))
 
     untranslated = 0
     for language, texts in missing.items():

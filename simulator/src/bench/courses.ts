@@ -3,7 +3,7 @@ import { follow } from "../cables";
 import { layCables, type LaneEnd } from "../lanes";
 import { logger } from "../log";
 import type { Board, Pin, Point, Wire, WireEnd } from "../types";
-import { layout } from "./modules";
+import { layout, layoutVersion } from "./modules";
 import { board, current, shown } from "./state";
 
 const log = logger("bench");
@@ -44,7 +44,7 @@ export function holdCourses(on: boolean): void { held = on; }
 
 /** Computes the courses of all cables without support points of their own, if anything has changed. */
 export function updateCourses(): void {
-  const key = current.boards.map((b) => [b.ref, b.module, b.x, b.y, b.hidden ? "hidden" : ""].join()).join(";") + "|" + current.wires.map((w) => (w.via ? "" : w.a.board + w.a.pin + "=" + w.b.board + w.b.pin)).join();
+  const key = layoutVersion + "|" + current.boards.map((b) => [b.ref, b.module, b.x, b.y, b.hidden ? "hidden" : ""].join()).join(";") + "|" + current.wires.map((w) => (w.via ? "" : w.a.board + w.a.pin + "=" + w.b.board + w.b.pin)).join();
   if (key === coursesFor) return;
   if (held) return;
   coursesFor = key;
@@ -91,7 +91,8 @@ export function moveBoards(move: () => void): void {
  * second row from right to left, so that the cable never crosses the whole bench.
  */
 export function busChain(): Board[] {
-  const byHeight = shown().sort((p, q) => p.y - q.y || p.x - q.x);
+  // A board without a bus strip has nothing to plug the cable into.
+  const byHeight = shown().filter((b) => layout(b.module).def.strip !== false).sort((p, q) => p.y - q.y || p.x - q.x);
   const rows: Board[][] = [];
   let bottom = -Infinity;
   for (const b of byHeight) {
@@ -122,7 +123,7 @@ export function busSpine(): { x: number; taps: { x: number | null; y: number }[]
   // The bus needs room between the columns.
   if (rightEdge - leftEdge < 100) return null;
   const x = (leftEdge + rightEdge) / 2;
-  const taps = shown().map((b) => {
+  const taps = shown().filter((b) => layout(b.module).def.strip !== false).map((b) => {
     const L = layout(b.module), y = b.y + L.h - 30;
     if (b.x + L.w + 7 < x - 22) return { x: b.x + L.w + 7, y };
     if (b.x - 7 > x + 22) return { x: b.x - 7, y };

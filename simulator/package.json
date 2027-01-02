@@ -1,6 +1,6 @@
 {
   "name": "nandyard",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "private": true,
   "description": "Nandyard: plug digital logic boards and modules together in the browser and simulate them",
   "license": "AGPL-3.0-or-later",

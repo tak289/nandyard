@@ -19,6 +19,8 @@ import { showTab } from "./ribbon";
 import * as vector from "./vector";
 import { breadboard } from "./breadboard";
 import { VERSION, openCode } from "./dialogs";
+import * as creator from "./creator";
+import "./library";
 import { hint } from "./hint";
 import "./keys";
 import { benchShortcuts } from "./bench-keys";
@@ -195,7 +197,7 @@ window.addEventListener("hashchange", () => {
 // The former name of the application stays available, scripts may use it.
 declare global { interface Window { nandyard: unknown; bitbench: unknown } }
 window.nandyard = window.bitbench = {
-  bench, tests, timing, api, panes, breadboard, vector, log, setClock, hint, truth, showTab, formula, states, dom,
+  bench, tests, timing, api, panes, breadboard, vector, log, setClock, hint, truth, showTab, formula, states, dom, creator,
   get current() { return bench.current; }, get state() { return bench.state; }, get ready() { return bench.isReady(); },
   get pending() { return bench.pendingCommands(); },
 };

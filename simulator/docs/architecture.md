@@ -48,7 +48,9 @@ a checksum of the library in its name, which `vite.config.ts` passes to the work
 | `lanes.ts`, `bb/courses.ts` | where the lanes lie on the bench and on the breadboards |
 | `cables.ts` | changing the course of a cable by hand |
 | `panes.ts`, `tabs.ts` | docks and tabs; rows of tabs by keyboard |
-| `tests.ts` | test steps and savepoints |
+| `creator.ts`, `own.ts` | Nandyard Creator: pane and kept boards; checks, parts, grid and places of own boards |
+| `library.ts`, `entry.ts` | submitting to the user library: dialog; the entry and the address at GitHub |
+| `tests.ts`, `record.ts` | test steps and savepoints; what was done on the bench as test steps |
 | `states.ts` | reference IDs: follows the run, finds, opens and saves states |
 | `timing.ts` | timing diagram |
 | `wires.ts` | wire list |
@@ -90,7 +92,7 @@ The parts of the bench in `bench/`:
 | `editing.ts` | changes: boards, wires, hints, keys |
 | `loading.ts`, `storage.ts` | setups, files, links and undo; the storage of the browser |
 
-`bb/plan.ts`, `bb/svg.ts`, `bb/netlist.ts`, `bb/wokwi.ts`, `bb/wokwi-chips.ts`, `zip.ts`, `bb/courses.ts`, `route.ts`, `lanes.ts`, `cables.ts`, `layout.ts`, `arrange.ts`, `names.ts`, `packing.ts`, `setup.ts`, `link.ts`, `history.ts`, `engine.ts`, `calls.ts`, `marks.ts`, `logic.ts`, `synth.ts`, `solution.ts`, `bench-keys.ts`, `input-keys.ts`, `print/bench.ts` and `legacy.ts` use no browser API. The tools in `tools/` run them
+`bb/plan.ts`, `bb/svg.ts`, `bb/netlist.ts`, `bb/wokwi.ts`, `bb/wokwi-chips.ts`, `zip.ts`, `bb/courses.ts`, `route.ts`, `lanes.ts`, `cables.ts`, `layout.ts`, `arrange.ts`, `names.ts`, `packing.ts`, `setup.ts`, `link.ts`, `history.ts`, `engine.ts`, `calls.ts`, `marks.ts`, `logic.ts`, `synth.ts`, `solution.ts`, `bench-keys.ts`, `input-keys.ts`, `own.ts`, `entry.ts`, `record.ts`, `print/bench.ts` and `legacy.ts` use no browser API. The tools in `tools/` run them
 with Node to produce drawings without a browser.
 
 ## Engine protocol
@@ -134,6 +136,7 @@ Content Security Policy. The page loads nothing from other hosts.
 | `tests/breadboard.test.mjs` | breadboard planner and print drawing for every example |
 | `tests/untrusted.test.mjs` | limits for names, sizes and packed data that come from links and files |
 | `tests/setup.test.mjs` | every example from setup to bench and back, data from outside, links, undo and redo |
+| `tests/own.test.mjs` | own boards: checks, places, parts; recorded steps; the form of every entry in the user library |
 | `tests/calls.test.mjs`, `tests/engine.test.mjs` | questions and answers by number; start, order, errors and loss of the engine |
 | `tests/page.test.mjs` | tabs by keyboard, flags that are touched only when they change |
 | `tools/check_locales.py --strict` | every language file has every key and placeholder |

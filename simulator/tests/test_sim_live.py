@@ -76,6 +76,29 @@ class SessionTest(unittest.TestCase):
         self.assertNotEqual(nets["H.S0.Y"], nets["H.S1.Y"])
         self.assertNotIn("nets", json.loads(self.session.clock()))
 
+    def test_no_clock_edge_at_power_up_or_while_rewiring(self):
+        flipflop = {"model": "DFF", "inputs": {"D": 0, "CLK": 0, "nPRE": 1, "nCLR": 1}, "outputs": ["Q", "nQ"]}
+        board = {"id": "own_ripple", "name": "Ripple", "level": "own", "groups": [
+            {"title": "Clock", "units": [{"ref": "CLK", "model": "CLOCK", "outputs": ["Y"]}]},
+            {"title": "D", "units": [dict(flipflop, ref="FF1"), dict(flipflop, ref="FF2")]}]}
+        with open(os.path.join(self.tmp.name, "own_ripple.json"), "w", encoding="utf8") as file:
+            json.dump(board, file)
+        setup = {"boards": [{"ref": "P", "module": "own_ripple"}], "wires": [
+            ["P.CLK.Y", "P.FF1.CLK"], ["P.FF1.nQ", "P.FF1.D"], ["P.FF1.nQ", "P.FF2.CLK"], ["P.FF2.nQ", "P.FF2.D"]]}
+
+        def count(_state):
+            units = self.session.setup.units
+            return units["P.FF1"]["out"]["Q"] + 2 * units["P.FF2"]["out"]["Q"]
+
+        self.assertIsNone(self.load(setup)["error"])
+        self.assertEqual(count(None), 0)
+        for expected in (1, 2, 3, 0, 1):
+            json.loads(self.session.clock())
+            state = json.loads(self.session.clock())
+            self.assertEqual(count(state), expected)
+            self.assertEqual(count(self.load(setup)), expected)
+        self.assertEqual(count(json.loads(self.session.restart())), 0)
+
     def test_state_survives_rewiring(self):
         setup = {"boards": [{"ref": "H", "module": "mainboard"}, {"ref": "Z", "module": "M06"}],
                  "wires": [["BUS.CLK", "Z.Z1.CLK"]]}

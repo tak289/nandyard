@@ -20,6 +20,7 @@ export function tap(act: string, target: SVGElement): void {
   if (act === "info") return ui.info(ref);
   if (act === "params") return ui.params(ref);
   if (act === "key") return ui.keys(ref);
+  if (act === "part") return ui.part(Number(target.dataset.index));
   operate(act, ref, target.dataset.pin, Number(target.dataset.bit));
 }
 

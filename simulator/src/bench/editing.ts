@@ -2,14 +2,14 @@
 import { tr } from "../i18n";
 import { logger } from "../log";
 import { baseRef, suppliedWires, wireColor } from "../setup";
-import type { Point, WireEnd } from "../types";
+import type { ModuleDef, Point, WireEnd } from "../types";
 import { sendSetup } from "./circuit";
 import * as courses from "./courses";
 import { draw, showWires } from "./draw";
 import { completeKeys } from "./inputs";
 import { notify } from "./levels";
 import { remember } from "./loading";
-import { layout, loadModules, moduleDef } from "./modules";
+import { layout, loadModules, moduleDef, useOwn } from "./modules";
 import { placeAutomatically, reveal } from "./placing";
 import { board, current, select, selectedPin, selectedWire, shown, wireEnd } from "./state";
 import { save } from "./storage";
@@ -36,9 +36,50 @@ export async function addBoard(module: string): Promise<void> {
   for (const b of shown()) x = Math.max(x, b.x + layout(b.module).w + 90);
   const ref = newRef(module);
   current.boards.push({ ref, module, x, y: 0 });
-  for (const [a, b] of suppliedWires(moduleDef(module), ref)) current.wires.push({ a: { board: ref, pin: a }, b: { board: ref, pin: b }, color: wireColor(current.wires.length) });
+  plugSupplied(moduleDef(module), ref);
   log.info("board added", module);
   draw(); showAll(); sendSetup();
+}
+
+/** Puts another version of a board built by the user in place of the present one, without drawing. */
+export function changeOwn(def: ModuleDef): void {
+  const others = (current.meta.modules || []).filter((known) => known.id !== def.id);
+  current.meta.modules = [...others, def];
+  useOwn([def]);
+}
+
+/** Puts a board built by the user on the bench, with the wires it brings along. */
+export function addOwn(def: ModuleDef): string {
+  // The bench keeps the wires, not the board: they may be changed there.
+  const { wires, ...bare } = def;
+  remember();
+  changeOwn(bare);
+  let x = 0;
+  for (const b of shown()) x = Math.max(x, b.x + layout(b.module).w + 90);
+  const ref = newRef(def.id);
+  current.boards.push({ ref, module: def.id, x, y: 0 });
+  plugSupplied({ ...bare, wires }, ref);
+  log.info("own board added", def.id);
+  draw(); showAll(); sendSetup();
+  return ref;
+}
+
+/** Plugs the wires that a new board brings along. */
+function plugSupplied(def: ModuleDef, ref: string): void {
+  for (const [a, b] of suppliedWires(def, ref)) current.wires.push({ a: { board: ref, pin: a }, b: { board: ref, pin: b }, color: wireColor(current.wires.length) });
+}
+
+/**
+ * Changes a board built by the user, as one step that can be undone. Wires to pins that are gone are pulled out.
+ */
+export function rebuildOwn(def: ModuleDef): void {
+  remember();
+  changeOwn(def);
+  const boards = current.boards.filter((b) => b.module === def.id).map((b) => b.ref), pins = layout(def.id).pins;
+  const gone = (end: WireEnd): boolean => boards.includes(end.board) && (end.pin.startsWith("BUS.") ? def.strip === false : !pins[end.pin.slice(end.board.length + 1)]);
+  current.wires = current.wires.filter((w) => !gone(w.a) && !gone(w.b));
+  select(null);
+  draw(); sendSetup();
 }
 
 /** Removes a board together with its wires and parameters. */

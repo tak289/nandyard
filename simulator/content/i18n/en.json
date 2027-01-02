@@ -97,5 +97,6 @@
  "Mini-Platine: Ein Licht läuft über sechs Lampen": "Mini board: a light runs across six lamps",
  "Mini-Platine: Zähler bis 9": "Mini board: counter to 9",
  "Ein Zählerbaustein zählt die Takte. Sobald er 9 zeigt, sorgt das NAND-Gatter dafür, dass er mit dem nächsten Takt wieder 0 lädt.": "A counter chip counts the clock pulses. As soon as it shows 9, the NAND gate makes it load 0 again with the next pulse.",
- "Mini-Platine: Zähler von 0 bis 9": "Mini board: counter from 0 to 9"
+ "Mini-Platine: Zähler von 0 bis 9": "Mini board: counter from 0 to 9",
+ "Nutzer-Bibliothek": "User library"
 }

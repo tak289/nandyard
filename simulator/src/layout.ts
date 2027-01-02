@@ -7,6 +7,8 @@ export const BUS_LINES = ["CLK", "NCLK", "RESET", "B0", "B1", "B2", "B3", "B4", 
 /** Dimensions in drawing units: pin pitch, unit width and header, group padding, width and title, board header, bus strip. */
 export const PITCH = 24, UNIT_W = 170, UNIT_HEAD = 16, GROUP_PAD = 7, GROUP_W = UNIT_W + 2 * GROUP_PAD, GROUP_TITLE = 22,
   HEADER = 38, BUS_H = 60, GAP = 10, BUS_PITCH = 36;
+/** Step of the grid on which users place the parts of their own boards. */
+export const GRID = 24;
 /** Models that the user operates, and models that only show something. */
 export const INPUT_MODELS = ["SWITCH", "BUTTON", "CLOCK", "CONSTANT", "SENSOR", "ROTARY_ENCODER"];
 export const OUTPUT_MODELS = ["LED", "DIGIT", "HEX_DISPLAY", "DECIMAL_DISPLAY", "BUZZER"];
@@ -104,6 +106,8 @@ export function computeLayout(def: ModuleDef): Layout {
     return { title: groupDef.title, chip: groupDef.chip, note: groupDef.note, units, h, x: 0, y: 0, side: sideOf(units), index };
   });
 
+  if (groups.length ? def.groups.every((group) => group.at) : def.level === "own") return placedLayout(def, groups);
+
   // Inputs (switches, buttons, clock) go to the left, displays to the right, logic in between.
   groups.sort((p, q) => p.side - q.side || p.index - q.index);
 
@@ -124,14 +128,29 @@ export function computeLayout(def: ModuleDef): Layout {
   }
   const w = Math.max((column + 1) * (GROUP_W + GAP) + GAP, 13 * BUS_PITCH + 60);
   const h = HEADER + GAP + maxH + BUS_H;
+  return { def, groups, w, h, pins: headerPins(groups), bus: busStrip(w, h) };
+}
 
-  // Header pins: inputs on the left edge of a unit, outputs on the right edge.
+/** Header pins: inputs on the left edge of a unit, outputs on the right edge. Also gives the units their places. */
+function headerPins(groups: Group[]): Record<string, Pin> {
   const pins: Record<string, Pin> = {};
   for (const group of groups) for (const unit of group.units) {
     unit.x = group.x + unit.gx; unit.y = group.y + unit.gy;
     unit.inputs.forEach((p, i) => (pins[unit.ref + "." + p] = { x: unit.x + 13, y: unit.y + UNIT_HEAD + PITCH / 2 + i * PITCH, kind: "in" }));
     unit.outputs.forEach((p, i) => (pins[unit.ref + "." + p] = { x: unit.x + UNIT_W - 13, y: unit.y + UNIT_HEAD + PITCH / 2 + i * PITCH, kind: "out" }));
   }
+  return pins;
+}
 
-  return { def, groups, w, h, pins, bus: busStrip(w, h) };
+/** The layout of a board built by a user: every block sits where it was put. The blocks keep their order. */
+function placedLayout(def: ModuleDef, groups: Group[]): Layout {
+  let right = 0, bottom = 0;
+  def.groups.forEach((group, i) => {
+    const [x, y] = group.at as [number, number];
+    groups[i].x = GAP + x * GRID; groups[i].y = HEADER + GAP + y * GRID;
+    right = Math.max(right, groups[i].x + GROUP_W); bottom = Math.max(bottom, groups[i].y + groups[i].h);
+  });
+  const strip = def.strip !== false;
+  const w = Math.max(right + GAP, strip ? 13 * BUS_PITCH + 60 : 2 * (GROUP_W + GAP) + GAP), h = Math.max(bottom, HEADER + GAP + 4 * GRID) + GAP + (strip ? BUS_H : 0);
+  return { def, groups, w, h, pins: headerPins(groups), bus: strip ? busStrip(w, h) : {} };
 }

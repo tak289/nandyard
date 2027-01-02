@@ -41,6 +41,12 @@ and somebody will add the German text.
 Draw circuits and write explanations yourself. Naming a book or video as a source is right; copying its text,
 drawings or exercises is not.
 
+## User library
+
+Circuits of users are in `simulator/content/library`, one file each. The easiest way to add one is *File*, *Submit* in
+Nandyard: it writes the file with a code of its own and opens GitHub with it. `simulator/content/library/README.md` lists what an
+entry needs. Texts may be in any language, and boards built with the Creator travel in the same file.
+
 ## Licence of contributions
 
 By contributing you agree that your contribution is published under the licences of this project: program code
