@@ -24,7 +24,7 @@ The page does not wait for these megabytes:
 1. Texts, catalog and bench are loaded and drawn. Until then the worker of the engine requests nothing.
 2. The first message, usually the module definitions, makes the worker load Pyodide. `fetchAhead()` in `worker.ts`
    requests all its files at once; Pyodide itself would ask for them one after the other.
-3. Meanwhile the bench can be operated. `send()` in `bench.ts` keeps the commands, and switches and buttons show the
+3. Meanwhile the bench can be operated. `Engine` in `engine.ts` keeps the commands, and switches and buttons show the
    position they will have. With `ready` the commands go to the engine in their order.
 
 `tools/prepare_pyodide.mjs` makes the standard library of Python smaller: it runs the engine with a few examples,
@@ -38,12 +38,16 @@ a checksum of the library in its name, which `vite.config.ts` passes to the work
 | File | Task |
 |---|---|
 | `main.ts` | start-up, toolbar, clock timer, the global `nandyard` object for tests and tools |
-| `bench.ts` | the bench: data, drawing, pointer handling, wires, undo, import and export, link, engine messages |
+| `bench.ts` | the bench as the other files see it; its parts are in `bench/`, see below |
+| `setup.ts` | from a setup to a bench and back, checks of data from outside, what travels in a link |
+| `link.ts`, `history.ts` | a setup as part of an address; undo and redo |
+| `engine.ts`, `calls.ts` | connection to the engine: every question gets its own answer |
+| `marks.ts` | flags of drawn elements, touched only when they change |
 | `layout.ts` | arrangement of a board derived from its module definition |
 | `route.ts` | router for right-angled cables: cheapest way (A*) on a grid of lanes, around parts and other cables |
 | `lanes.ts`, `bb/courses.ts` | where the lanes lie on the bench and on the breadboards |
 | `cables.ts` | changing the course of a cable by hand |
-| `panes.ts` | docks and tabs |
+| `panes.ts`, `tabs.ts` | docks and tabs; rows of tabs by keyboard |
 | `tests.ts` | test steps and savepoints |
 | `states.ts` | reference IDs: follows the run, finds, opens and saves states |
 | `timing.ts` | timing diagram |
@@ -72,13 +76,28 @@ The bench is drawn as one SVG with layers for bus cables, boards, wires and pins
 redraws it; a new state from the engine only toggles classes and updates the few elements that show values,
 so that a running clock stays cheap.
 
-`bb/plan.ts`, `bb/svg.ts`, `bb/netlist.ts`, `bb/wokwi.ts`, `bb/wokwi-chips.ts`, `zip.ts`, `bb/courses.ts`, `route.ts`, `lanes.ts`, `cables.ts`, `layout.ts`, `arrange.ts`, `names.ts`, `packing.ts`, `logic.ts`, `synth.ts`, `solution.ts`, `bench-keys.ts`, `input-keys.ts`, `print/bench.ts` and `legacy.ts` use no browser API. The tools in `tools/` run them
+The parts of the bench in `bench/`:
+
+| File | Task |
+|---|---|
+| `state.ts` | the circuit, view, selection and last engine state; the callbacks for the other parts of the program |
+| `connection.ts`, `circuit.ts` | the engine of this page; the circuit on its way there and the answers on their way to the picture |
+| `modules.ts` | module definitions and their layouts |
+| `boards.ts`, `courses.ts`, `wiring.ts` | drawing of boards and units; where cables run; drawing of wires and bus cable |
+| `levels.ts`, `draw.ts` | the state in the picture and in the status line; the whole bench |
+| `view.ts`, `placing.ts` | pan and zoom; places for the boards |
+| `inputs.ts`, `operating.ts`, `pointer.ts` | keys and values of the inputs; switches and buttons; mouse and finger |
+| `editing.ts` | changes: boards, wires, hints, keys |
+| `loading.ts`, `storage.ts` | setups, files, links and undo; the storage of the browser |
+
+`bb/plan.ts`, `bb/svg.ts`, `bb/netlist.ts`, `bb/wokwi.ts`, `bb/wokwi-chips.ts`, `zip.ts`, `bb/courses.ts`, `route.ts`, `lanes.ts`, `cables.ts`, `layout.ts`, `arrange.ts`, `names.ts`, `packing.ts`, `setup.ts`, `link.ts`, `history.ts`, `engine.ts`, `calls.ts`, `marks.ts`, `logic.ts`, `synth.ts`, `solution.ts`, `bench-keys.ts`, `input-keys.ts`, `print/bench.ts` and `legacy.ts` use no browser API. The tools in `tools/` run them
 with Node to produce drawings without a browser.
 
 ## Engine protocol
 
-The main thread sends commands to the worker and receives messages. A command that waits for its answer
-carries a sequence number (`seq`), which the answer repeats. `modules` and `logLevel` have no answer.
+The main thread sends commands to the worker. Every command carries a sequence number (`seq`) and is answered once, with a
+message that repeats the number. Whoever asks with `ask()` gets the answer to this question and to no other; an `error`
+rejects it. Only two messages come without a number: `ready`, and `error` if the engine could not start.
 
 | Command | Effect |
 |---|---|
@@ -93,8 +112,9 @@ carries a sequence number (`seq`), which the answer repeats. `modules` and `logL
 | `snapshot`, `restore` | save and restore the inner state |
 | `logLevel` | level of the Python loggers |
 
-Messages: `ready`, `state` (levels per pin, unit displays, conflicts, oscillation, bus activity, optionally
-net numbers and step results), `verified`, `snapshot`, `error`.
+Messages: `ready`, `state` (levels per pin, unit displays, conflicts as lists of pins, oscillation, bus activity, optionally
+net numbers and step results), `verified`, `snapshot`, `done` (to `modules` and `logLevel`), `error`. The state travels as
+the JSON text that Python has written (`json`), so that it is read once, by the page.
 
 The session layer `sim_live.py` only uses the public interface of `modsim.Setup`.
 
@@ -113,6 +133,9 @@ Content Security Policy. The page loads nothing from other hosts.
 | `tests/test_sim_live.py` | session layer, savepoints, limits, timing tool |
 | `tests/breadboard.test.mjs` | breadboard planner and print drawing for every example |
 | `tests/untrusted.test.mjs` | limits for names, sizes and packed data that come from links and files |
+| `tests/setup.test.mjs` | every example from setup to bench and back, data from outside, links, undo and redo |
+| `tests/calls.test.mjs`, `tests/engine.test.mjs` | questions and answers by number; start, order, errors and loss of the engine |
+| `tests/page.test.mjs` | tabs by keyboard, flags that are touched only when they change |
 | `tools/check_locales.py --strict` | every language file has every key and placeholder |
 | `tests/e2e.mjs` | the application in Chrome: wiring by touch, examples, files of old versions, panes, languages, bus display, savepoints, logging |
 | `tests/pages.mjs` | the finished site as GitHub Pages serves it: under a path, without headers, short addresses, then all of `e2e.mjs` |
