@@ -59,6 +59,13 @@ $("b-wire-disable").onclick = () => bench.toggleWire();
 $("b-wire-reset").onclick = bench.resetCourse;
 $("b-angled").onclick = () => bench.setAngled(!bench.angled);
 $("b-showall").onclick = bench.showAll;
+/** Says on the button how many boards are shown, if not all of them are. */
+function updateBoardsButton(): void {
+  const all = bench.current.boards.length, seen = bench.current.boards.filter((b) => !b.hidden).length;
+  $("b-boards").textContent = tr("toolbar.boards") + (seen < all ? ` ${seen}/${all}` : "");
+  $("b-boards").classList.toggle("on", seen < all);
+}
+bench.onWires.push(updateBoardsButton);
 $("b-arrange").onclick = bench.autoArrange;
 $("b-undo").onclick = () => { void bench.undo(); };
 $("b-redo").onclick = () => { void bench.redo(); };
@@ -106,6 +113,7 @@ onLanguageChange(() => {
   for (const option of $<HTMLSelectElement>("s-speed").options) option.textContent = formatNumber(Number(option.value)) + " Hz";
   $("b-language").replaceChildren(flag(language()));
   updateClock();
+  updateBoardsButton();
   if (!started) return;
   bench.reloadModules().then(updateExampleTexts).catch(() => { /* the texts stay in the old language */ }).finally(() => {
     bench.showStatus();

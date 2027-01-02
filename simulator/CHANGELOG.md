@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0
+
+- “–” in the header of a board hides it, “Boards” in the toolbar lists all boards and brings them back. A hidden board stays
+  in the circuit: clock, bus, test steps, keys, export and share links work with it as before
+- Examples and exercises in which no wire touches the mainboard open without showing it
+- A wire to a hidden board is drawn as a short end at its visible pin
+- The keys 0 to 7 and Shift+1 to 4 take the switches and buttons of a visible board first
+
 ## 1.5.0
 
 - The first visit loads 4.6 instead of 6.4 megabytes. With 10 Mbit/s the engine is ready after 4.7 instead of 7.3 seconds,

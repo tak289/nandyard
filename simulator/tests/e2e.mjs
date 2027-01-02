@@ -326,6 +326,38 @@ check("selected language stays after a reload", await js("document.documentEleme
   await js("log.setLevel('info')");
 }
 
+// Hidden boards: not drawn, but still part of the circuit
+{
+await js("api.example('05-register-175').then(bench.loadFresh)"); await idle();
+const seen = "current.boards.filter((b) => !b.hidden).map((b) => b.ref)", drawn = "document.querySelectorAll('#l-boards > .board').length";
+check("example without wires on the mainboard opens without it", await js(`[${seen}, ${drawn}]`), [["F", "E"], 2]);
+await js("bench.flipSwitch('S0')"); await idle();
+check("the keys take the switches of a visible board first", await js("[state.units['E.S0'].Y, state.units['H.S0'].Y]"), [1, 0]);
+await js("(async () => { await tests.runAll(); })()"); await idle();
+check("its test steps pass", await js("tests.results.every((r) => r && !r.error && r.checks.every((c) => c.ok))"), true);
+await js("bench.loadFresh({ boards: [{ ref: 'H', module: 'mainboard' }, { ref: 'Z', module: 'M06' }, { ref: 'F', module: 'M04' }, { ref: 'E', module: 'M05' }], wires: [['BUS.CLK', 'Z.Z1.CLK'], ['BUS.RESET', 'Z.Z1.nCLR']] })"); await idle();
+check("circuit that takes only the clock from the bus opens without the mainboard", await js(seen), ["Z", "F", "E"]);
+const count = "state.levels['Z.Z1.Q0'] + 2 * state.levels['Z.Z1.Q1']", before = await js(count);
+await click("b-step");
+check("the clock of the hidden mainboard drives the counter", await js(count), (before + 1) % 4);
+await js("bench.loadFresh(JSON.parse(JSON.stringify(bench.exportBench())))"); await idle();
+check("hidden boards survive export and import", await js(`[${seen}, current.boards.length]`), [["Z", "F", "E"], 4]);
+await click("b-boards"); await js("document.querySelector('[data-board=H]').click()");
+check("the list shows the board again, on a free place", await js(`[${seen}.length, ${drawn}, bench.looseWires(), document.getElementById('b-boards').textContent.includes('/')]`), [4, 4, 0, false]);
+await js("document.getElementById('d-list').close()");
+check("shown boards do not overlap", await js("(() => { const r = current.boards.map((b) => ({ x: b.x, y: b.y, w: bench.layout(b.module).w, h: bench.layout(b.module).h })); return r.some((p) => r.some((q) => p !== q && p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h)); })()"), false);
+await js("api.example('50-dice').then(bench.loadFresh)"); await idle();
+check("example with wires on the mainboard shows it", await js(seen + ".includes('H')"), true);
+await js("bench.showAll()"); await tap('[data-act="hide"][data-ref="H"]'); await idle();
+check("hiding by hand: wires end at the visible pin", await js(`[${drawn}, document.querySelectorAll('.wire.stub').length > 0, bench.looseWires()]`), [1, true, 0]);
+await js("bench.flipSwitch('S0')"); await idle();
+check("keys reach the switches of a hidden board", await js("state.units['H.S0'].Y"), 1);
+await js("bench.undo()"); await idle();
+check("undo shows the board again", await js(`[${drawn}, document.querySelectorAll('.wire.stub').length]`), [2, 0]);
+await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+check("the empty bench shows the mainboard", await js(seen), ["H"]);
+}
+
 // Arrangement of the boards: prescribed layout, automatic arrangement, bus cable, netlist
 await load(WIDE);
 const at = (ref) => `current.boards.find((b) => b.ref === "${ref}")`;

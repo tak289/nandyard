@@ -331,3 +331,7 @@ a:visited { color: #b9a6ff; }
 .ic-leg { fill: #c3c7cf; }
 .ic-notch { fill: #4d5058; }
 .ic-dot { fill: #8d9098; }
+
+/* The list of boards, which shows hidden ones again */
+.board-row { display: flex; gap: 10px; align-items: center; padding: 9px 4px; cursor: pointer; }
+.board-row input { width: 20px; height: 20px; flex: none; }

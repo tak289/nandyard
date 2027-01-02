@@ -90,6 +90,8 @@ export interface EditorData {
   /** Positions of switches and other inputs. */
   inputs?: Record<string, number>;
   view?: View;
+  /** Boards that are on the bench but not shown. */
+  hidden?: string[];
   timing?: string[];
   timingHidden?: string[];
   timingOpen?: boolean;
@@ -152,8 +154,11 @@ export interface Layout { def: ModuleDef; groups: Group[]; w: number; h: number;
 
 // ---------------------------------------------------------------- bench
 
-/** A board on the bench; g and gs are its drawing and the layer of its pins. */
-export interface Board { ref: string; module: string; x: number; y: number; g?: SVGElement; gs?: SVGElement }
+/**
+ * A board on the bench; g and gs are its drawing and the layer of its pins. A hidden board is not drawn, but
+ * stays part of the circuit in every other respect.
+ */
+export interface Board { ref: string; module: string; x: number; y: number; hidden?: boolean; g?: SVGElement; gs?: SVGElement }
 /** One end of a wire: the board that owns the pin and the full pin name. */
 export interface WireEnd { board: string; pin: string }
 /**

@@ -22,6 +22,7 @@ export function describePart(target: Element): Tip | null {
     case "switch": return { at, title: ref + level(ref + ".Y"), text: tr("tip.switch") };
     case "button": return { at, title: ref, text: tr("tip.button") };
     case "params": return { at, text: tr("param.title", ref, unit?.model || "") };
+    case "hide": return { at, text: tr("tip.hide") };
     case "info": return { at, text: tr("tip.info") };
     case "close": return { at, text: tr("tip.close") };
     case "head": return { at, text: tr("tip.board") };

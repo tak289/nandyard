@@ -91,6 +91,8 @@ export const ui = {
 
 /** The pin name of a pin key "board|pin". */
 export const pinOf = (key: string): string => key.slice(key.indexOf("|") + 1);
+/** The boards that are shown. */
+const shown = (): Board[] => current.boards.filter((b) => !b.hidden);
 /** The board with the given reference. */
 export function board(ref: string): Board | undefined { return current.boards.find((b) => b.ref === ref); }
 
@@ -142,7 +144,11 @@ export function moduleDef(module: string): ModuleDef { return layout(module).def
 export function draw(): void {
   for (const id of ["l-bus", "l-boards", "l-wires", "l-pins"]) $(id).replaceChildren();
   pinElements.clear(); unitUpdaters.clear(); unitInfo.clear(); busBadges.clear(); busMarkers.clear(); busTracks = [];
-  for (const b of current.boards) drawBoard(b);
+  for (const b of current.boards) {
+    if (!b.hidden) drawBoard(b);
+    // Its units stay known: clock, test steps, timing diagram and keyboard work with them as before.
+    else for (const group of layout(b.module).groups) for (const unit of group.units) unitInfo.set(b.ref + "." + unit.ref, unit);
+  }
   drawWires();
   applyView();
   applyState();
@@ -164,6 +170,8 @@ function drawBoard(b: Board): void {
   el("text", { class: "t15 screen-only", x: L.w - 20, y: HEADER / 2 + 5, "text-anchor": "middle" }, g, "✕");
   el("circle", { class: "close screen-only", cx: L.w - 50, cy: HEADER / 2, r: 12, "data-act": "info", "data-ref": b.ref }, g);
   el("text", { class: "t15 screen-only", x: L.w - 50, y: HEADER / 2 + 5, "text-anchor": "middle" }, g, "i");
+  el("circle", { class: "close screen-only", cx: L.w - 80, cy: HEADER / 2, r: 12, "data-act": "hide", "data-ref": b.ref }, g);
+  el("text", { class: "t15 screen-only", x: L.w - 80, y: HEADER / 2 + 5, "text-anchor": "middle" }, g, "–");
   // Sockets of the bus cable on both edges.
   el("rect", { class: "socket", x: -7, y: L.h - 52, width: 14, height: 44, rx: 2 }, g);
   el("rect", { class: "socket", x: L.w - 7, y: L.h - 52, width: 14, height: 44, rx: 2 }, g);
@@ -328,8 +336,10 @@ function chipPicture(g: SVGElement, cx: number, cy: number, pinCount: number): v
   el("circle", { class: "ic-dot", cx: cx - width / 2 + 2.6, cy: y0 + 5, r: 0.9 }, picture);
 }
 
-/** Position of a wire end on the bench, or null if its board or pin does not exist. */
-function position(end: WireEnd): Point | null {
+/** Position of a wire end on the bench, or null if it is not to be seen: no such board or pin, or a hidden board. */
+const position = (end: WireEnd): Point | null => (board(end.board)?.hidden ? null : place(end));
+/** Position of a wire end, also on a hidden board; null if the board or pin does not exist. */
+function place(end: WireEnd): Point | null {
   const b = board(end.board);
   if (!b) return null;
   const L = layout(b.module);
@@ -338,7 +348,7 @@ function position(end: WireEnd): Point | null {
 }
 
 /** Number of wires with an end that lies on no pin (used by the tests). */
-export function looseWires(): number { return current.wires.filter((w) => !position(w.a) || !position(w.b)).length; }
+export function looseWires(): number { return current.wires.filter((w) => !place(w.a) || !place(w.b)).length; }
 
 /** The kind of pin a wire end is plugged into, which decides on which side the cable leaves it. */
 function pinKind(end: WireEnd): Pin["kind"] {
@@ -362,7 +372,7 @@ let courses: (Point[] | null)[] = [], coursesFor = "";
 
 /** Computes the courses of all cables without support points of their own, if anything has changed. */
 function updateCourses(): void {
-  const key = current.boards.map((b) => [b.ref, b.module, b.x, b.y].join()).join(";") + "|" + current.wires.map((w) => (w.via ? "" : w.a.board + w.a.pin + "=" + w.b.board + w.b.pin)).join();
+  const key = current.boards.map((b) => [b.ref, b.module, b.x, b.y, b.hidden ? "hidden" : ""].join()).join(";") + "|" + current.wires.map((w) => (w.via ? "" : w.a.board + w.a.pin + "=" + w.b.board + w.b.pin)).join();
   if (key === coursesFor) return;
   // While a board is being moved the cables only stretch; they are laid again when it is dropped.
   if (drag && drag.kind === "board") return;
@@ -381,7 +391,7 @@ function updateCourses(): void {
   const blocks = spine ? [{ x1: spine.x - 24, x2: spine.x + 24, y1: Math.min(...spine.taps.map((t) => t.y)) - 30, y2: Math.max(...spine.taps.map((t) => t.y)) + 30, price: 5 }] : [];
   // Cables may cross the short bus cables to the boards, but should not run along them.
   if (spine) for (const tap of spine.taps) if (tap.x !== null) blocks.push({ x1: Math.min(tap.x, spine.x), x2: Math.max(tap.x, spine.x), y1: tap.y - 22, y2: tap.y + 22, price: 2.5 });
-  const found = layCables(current.boards.map((b) => ({ x: b.x, y: b.y, layout: layout(b.module) })), list, blocks);
+  const found = layCables(shown().map((b) => ({ x: b.x, y: b.y, layout: layout(b.module) })), list, blocks);
   list.forEach((entry, i) => { courses[entry.index] = found[i]; });
   log.debug("cables laid:", list.length, "in", Math.round(performance.now() - started), "ms");
 }
@@ -394,7 +404,7 @@ export function courseOf(index: number): Point[] | null {
 
 /** Remembers where all cables with support points end, moves boards, and lets the cables follow. */
 function moveBoards(move: () => void): void {
-  const ends = (w: Wire): [Point, Point] | null => { const a = position(w.a), b = position(w.b); return a && b ? [a, b] : null; };
+  const ends = (w: Wire): [Point, Point] | null => { const a = place(w.a), b = place(w.b); return a && b ? [a, b] : null; };
   const before = current.wires.map(ends), chosen = courses;
   move();
   current.wires.forEach((w, i) => {
@@ -444,7 +454,7 @@ function wirePath(a: Point, b: Point): string {
  * second row from right to left, so that the cable never crosses the whole bench.
  */
 function busChain(): Board[] {
-  const byHeight = [...current.boards].sort((p, q) => p.y - q.y || p.x - q.x);
+  const byHeight = shown().sort((p, q) => p.y - q.y || p.x - q.x);
   const rows: Board[][] = [];
   let bottom = -Infinity;
   for (const b of byHeight) {
@@ -461,7 +471,7 @@ function busChain(): Board[] {
  * wires close together. Can be undone.
  */
 export function autoArrange(): void {
-  if (current.boards.length < 2) return;
+  if (shown().length < 2) return;
   remember();
   // Support points belong to the old places.
   for (const w of current.wires) delete w.via;
@@ -505,7 +515,7 @@ function placeByLayout(grid: unknown): boolean {
 /** Computes the automatic arrangement and moves the boards there, without drawing. */
 function placeAutomatically(): void {
   const area = freeArea();
-  const boxes = current.boards.map((b) => { const L = layout(b.module); return { ref: b.ref, w: L.w, h: L.h }; });
+  const boxes = shown().map((b) => { const L = layout(b.module); return { ref: b.ref, w: L.w, h: L.h }; });
   const weights = connectionWeights(current.wires.map((w) => [w.a.board, w.b.board]));
   const result = arrange(boxes, weights, area.w / area.h);
   for (const b of current.boards) { const at = result.positions[b.ref]; if (at) { b.x = at.x; b.y = at.y; } }
@@ -521,7 +531,7 @@ function placeAutomatically(): void {
 function busSpine(): { x: number; taps: { x: number | null; y: number }[] } | null {
   const grid = current.meta.layout;
   if (!Array.isArray(grid) || !grid.some((row) => Array.isArray(row) && row.length >= 3)) return null;
-  const byRef = new Map(current.boards.map((b) => [b.ref, b] as [string, Board]));
+  const byRef = new Map(shown().map((b) => [b.ref, b] as [string, Board]));
   const column = (pick: (row: (string | null)[]) => string | null | undefined): Board[] =>
     grid.map((row) => byRef.get(String(pick(row)))).filter((b): b is Board => !!b);
   const left = column((row) => row[0]), right = column((row) => (row.length >= 3 ? row[row.length - 1] : null));
@@ -530,7 +540,7 @@ function busSpine(): { x: number; taps: { x: number | null; y: number }[] } | nu
   // The bus needs room between the columns.
   if (rightEdge - leftEdge < 100) return null;
   const x = (leftEdge + rightEdge) / 2;
-  const taps = current.boards.map((b) => {
+  const taps = shown().map((b) => {
     const L = layout(b.module), y = b.y + L.h - 30;
     if (b.x + L.w + 7 < x - 22) return { x: b.x + L.w + 7, y };
     if (b.x - 7 > x + 22) return { x: b.x - 7, y };
@@ -588,7 +598,7 @@ function drawWires(): void {
   // Each wire is drawn twice: the visible line and a wide transparent one that is easy to hit.
   current.wires.forEach((wire, i) => {
     const a = position(wire.a), b = position(wire.b);
-    if (!a || !b) { wireElements.push(null); return; }
+    if (!a || !b) { wireElements.push(a || b ? drawStub(wire, i, a ? wire.a : wire.b, wireLayer) : null); return; }
     const course = courseOf(i), d = course ? roundedPath(course) : wirePath(a, b);
     wireElements.push(el("path", { class: "wire" + (i === selectedWire ? " selected" : "") + (wire.disabled ? " disabled" : ""), d, stroke: wire.color }, wireLayer));
     el("path", { class: "wire-hit", d, "data-act": "wire", "data-index": i }, wireLayer);
@@ -604,6 +614,66 @@ function drawWires(): void {
   for (const listener of onWires) listener();
 }
 
+/** Draws the beginning of a wire whose other end lies on a hidden board, so that the pin does not look free. */
+function drawStub(wire: Wire, index: number, end: WireEnd, layer: Element): SVGElement {
+  const at = position(end) as Point, kind = pinKind(end), dx = kind === "in" ? -20 : kind === "out" ? 20 : 0, dy = kind === "bus" ? 20 : 0;
+  const d = `M${at.x} ${at.y}l${dx} ${dy}`;
+  const line = el("path", { class: "wire stub" + (index === selectedWire ? " selected" : "") + (wire.disabled ? " disabled" : ""), d, stroke: wire.color }, layer);
+  el("path", { class: "wire-hit", d, "data-act": "wire", "data-index": index }, layer);
+  return line;
+}
+
+// ---------------------------------------------------------------- hidden boards
+
+/** True if the two boards cover each other at least in part. */
+function overlap(a: Board, b: Board): boolean {
+  const A = layout(a.module), B = layout(b.module);
+  return a.x < b.x + B.w && b.x < a.x + A.w && a.y < b.y + B.h && b.y < a.y + A.h;
+}
+
+/** Marks boards as shown. One whose place has been taken meanwhile goes to the right of the others. */
+function reveal(refs: string[]): boolean {
+  const back = current.boards.filter((b) => b.hidden && refs.includes(b.ref));
+  for (const b of back) {
+    const others = shown();
+    if (others.some((other) => overlap(b, other))) moveBoards(() => { b.x = Math.max(...others.map((other) => other.x + layout(other.module).w + 90)); b.y = Math.min(...others.map((other) => other.y)); });
+    delete b.hidden;
+  }
+  return back.length > 0;
+}
+
+/**
+ * Hides a board or shows it again. Only the picture changes: the board stays in the circuit, and the engine is
+ * not told, so clock and levels go on undisturbed.
+ */
+export function setHidden(ref: string, hidden: boolean): void {
+  const b = board(ref);
+  if (!b || !!b.hidden === hidden) return;
+  remember();
+  if (hidden) {
+    b.hidden = true;
+    if (selectedPin && wireEnd(selectedPin).board === ref) selectedPin = null;
+    notify(tr("boards.hidden", ref, tr("toolbar.boards")));
+  } else {
+    reveal([ref]);
+    const L = layout(b.module);
+    bringIntoView([{ x: b.x, y: b.y }, { x: b.x + L.w, y: b.y + L.h }]);
+  }
+  log.info(hidden ? "board hidden" : "board shown", ref);
+  draw(); save();
+}
+
+/**
+ * The boards a setup opens without showing: those it names, or, if it has never been on a bench (an example or an
+ * exercise made from one), a mainboard that no wire touches.
+ */
+function hiddenIn(d: Setup): Set<string> {
+  if (d.editor) return new Set(Array.isArray(d.editor.hidden) ? d.editor.hidden : []);
+  const pins = [...(d.wires || []), ...(d.solution || [])].flat();
+  if (!pins.length) return new Set();
+  return new Set(d.boards.filter((b) => b.module === MAINBOARD && !pins.some((pin) => String(pin).startsWith(b.ref + "."))).map((b) => b.ref));
+}
+
 // ---------------------------------------------------------------- hints
 
 /** Pins (keys "board|pin") and the wire that a hint highlights. */
@@ -616,9 +686,11 @@ let hintKeys: string[] = [], hintWire = -1;
  */
 export function showHint(pins: string[], wire = -1): void {
   if (!pins.length && !hintKeys.length && wire < 0 && hintWire < 0) return;
-  const home = pins.find((pin) => !pin.startsWith("BUS."))?.split(".")[0] ?? current.boards[0]?.ref;
+  const home = pins.find((pin) => !pin.startsWith("BUS."))?.split(".")[0] ?? (shown()[0] ?? current.boards[0])?.ref;
   hintKeys = pins.map((pin) => (pin.startsWith("BUS.") ? home : pin.split(".")[0]) + "|" + pin);
   hintWire = wire;
+  const ends = wire >= 0 && current.wires[wire] ? [current.wires[wire].a.board, current.wires[wire].b.board] : [];
+  if (reveal([...hintKeys.map((key) => wireEnd(key).board), ...ends])) { draw(); save(); }
   const points = hintKeys.map((key) => position(wireEnd(key))).filter((p): p is Point => !!p);
   if (points.length) bringIntoView(points);
   drawWires(); applyState();
@@ -656,9 +728,9 @@ function freeArea(): { x: number; y: number; w: number; h: number } {
 
 /** Chooses pan and zoom so that all boards fit into the free area. */
 export function showAll(): void {
-  if (!current.boards.length) { view = { x: 30, y: 80, k: 0.6 }; return applyView(); }
+  if (!shown().length) { view = { x: 30, y: 80, k: 0.6 }; return applyView(); }
   let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
-  for (const b of current.boards) {
+  for (const b of shown()) {
     const L = layout(b.module);
     // 60 units below each board leave room for hanging wires.
     x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y); x2 = Math.max(x2, b.x + L.w); y2 = Math.max(y2, b.y + L.h + 60);
@@ -898,6 +970,8 @@ export function addWires(pairs: [string, string][]): number {
   if (!fresh.length) return 0;
   remember();
   for (const [p, q] of fresh) current.wires.push({ a: end(p), b: end(q), color: COLORS[current.wires.length % COLORS.length] });
+  // What was wired should be seen.
+  reveal(fresh.flat().map((pin) => end(pin).board));
   log.info("wires added", fresh.length);
   draw(); sendSetup();
   return fresh.length;
@@ -959,7 +1033,7 @@ export async function addBoard(module: string): Promise<void> {
   await loadModules([module]);
   remember();
   let x = 0;
-  for (const b of current.boards) x = Math.max(x, b.x + layout(b.module).w + 90);
+  for (const b of shown()) x = Math.max(x, b.x + layout(b.module).w + 90);
   current.boards.push({ ref: newRef(module), module, x, y: 0 });
   log.info("board added", module);
   draw(); showAll(); sendSetup();
@@ -1050,6 +1124,11 @@ export const selectedWireIndex = (): number => selectedWire;
 /** Nothing is selected any more. */
 export function clearSelection(): void { selectedPin = null; selectedWire = -1; drawWires(); applyState(); }
 
+/** The value a unit has or will have once the engine has answered. */
+const valueNow = (ref: string, level: number | undefined): number => sent.get(ref) ?? level ?? importedInputs?.[ref] ?? 0;
+function putValue(ref: string, value: number): void { sent.set(ref, value); send({ t: "set", ref, value }); }
+function flip(ref: string): void { putValue(ref, valueNow(ref, state?.units[ref]?.Y) ? 0 : 1); }
+
 /**
  * Handles a tap on something with a data-act attribute.
  * @param act the action named by the element
@@ -1060,11 +1139,10 @@ function tap(act: string, target: SVGElement): void {
   if (act === "pin") return tapPin(target.dataset.key || "");
   if (act === "wire") { const index = Number(target.dataset.index); selectedWire = selectedWire === index ? -1 : index; selectedPin = null; drawWires(); return applyState(); }
   if (act === "close") return removeBoard(ref);
+  if (act === "hide") return setHidden(ref, true);
   if (act === "info") return ui.info(ref);
-  /** The value a unit has or will have once the engine has answered. */
-  const now = (level: number | undefined): number => sent.get(ref) ?? level ?? importedInputs?.[ref] ?? 0;
-  const put = (value: number): void => { sent.set(ref, value); send({ t: "set", ref, value }); };
-  if (act === "switch") return put(now(unit?.Y) ? 0 : 1);
+  const now = (level: number | undefined): number => valueNow(ref, level), put = (value: number): void => putValue(ref, value);
+  if (act === "switch") return flip(ref);
   // The rotary encoder has four positions; turning back is the same as three steps forward.
   if (act === "turn+" || act === "turn-") return put((now(unit?.Y) + (act === "turn+" ? 1 : 3)) % 4);
   if (act === "dac+" || act === "dac-") return put(Math.max(0, Math.min(255, now(unit?.input) + (act === "dac+" ? 8 : -8))));
@@ -1222,15 +1300,15 @@ svg.addEventListener("wheel", (e) => {
 
 // ---------------------------------------------------------------- operation by keyboard
 
-/** The switch or push button of a name such as "S0", on the first board that has one. */
+/** The switch or push button of a name such as "S0", on the first board that has one; boards that are shown come first. */
 function controlNamed(name: string, model: string): string | null {
-  for (const [ref, unit] of unitInfo) if (unit.model === model && unit.ref === name) return ref;
-  return null;
+  const found = [...unitInfo].filter(([, unit]) => unit.model === model && unit.ref === name).map(([ref]) => ref);
+  return found.find((ref) => !board(ref.split(".")[0])?.hidden) ?? found[0] ?? null;
 }
 /** Flips the switch with the given name. */
 export function flipSwitch(name: string): void {
-  const ref = controlNamed(name, "SWITCH"), element = ref && document.querySelector<SVGElement>(`[data-act="switch"][data-ref="${ref}"]`);
-  if (element) tap("switch", element);
+  const ref = controlNamed(name, "SWITCH");
+  if (ref) flip(ref);
 }
 /** Presses the push button with the given name. Returns the function that lets it go, or null if there is no such button. */
 export function pressButton(name: string): (() => void) | null {
@@ -1282,6 +1360,8 @@ export function exportBench(): Setup {
   const disabled = current.wires.flatMap((w, index) => (w.disabled
     ? [{ index, boards: [w.a.board, w.b.board] as [string, string], pins: [w.a.pin, w.b.pin] as [string, string], color: w.color, ...viaOf(w) }] : []));
   if (disabled.length) editor.disabledWires = disabled;
+  // Always present, so that a bench on which everything is shown opens the same way.
+  editor.hidden = current.boards.filter((b) => b.hidden).map((b) => b.ref);
   for (const listener of onExport) listener(editor);
   return {
     ...current.meta,
@@ -1317,9 +1397,10 @@ export async function importBench(data: Setup, options: LoadOptions = {}): Promi
 
   // Boards: at their stored positions, otherwise side by side.
   let x = 0;
+  const hidden = hiddenIn(d);
   for (const b of d.boards) {
     const at = (editor.positions || {})[b.ref] || [x, 0];
-    next.boards.push({ ref: b.ref, module: b.module, x: Number(at[0]) || 0, y: Number(at[1]) || 0 });
+    next.boards.push({ ref: b.ref, module: b.module, x: Number(at[0]) || 0, y: Number(at[1]) || 0, ...(hidden.has(b.ref) ? { hidden: true } : {}) });
     x += layout(b.module).w + 90;
   }
 
@@ -1363,7 +1444,7 @@ export async function importBench(data: Setup, options: LoadOptions = {}): Promi
   const previous = current;
   current = next;
   // A setup without stored positions, such as an example, is placed as its layout says, otherwise automatically.
-  if (!editor.positions && !placeByLayout(d.layout) && current.boards.length > 2) placeAutomatically();
+  if (!editor.positions && !placeByLayout(d.layout) && shown().length > 2) placeAutomatically();
   selectedPin = null; selectedWire = -1;
   if (!options.keep) { inputsAfterLoad = importedInputs = editor.inputs || null; state = null; nets = {}; }
   // Only a bench that can be drawn is stored. Otherwise a broken one would come back with every visit.

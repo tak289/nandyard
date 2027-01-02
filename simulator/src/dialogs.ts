@@ -5,7 +5,7 @@ import { onTab } from "./ribbon";
 import * as api from "./api";
 import {
   EMPTY_BENCH, addBoard, board, createLink, current, exportFile, importFile, keptBench, loadFresh, moduleDef, notify, recoverBench, remember,
-  sendSetup, ui as benchUi, unitInfo,
+  sendSetup, setHidden, ui as benchUi, unitInfo,
 } from "./bench";
 import { showLinks } from "./about";
 import { benchShortcuts } from "./bench-keys";
@@ -20,7 +20,7 @@ import type { ExampleInfo, Savepoint } from "./types";
 import * as vector from "./vector";
 
 const log = logger("dialogs");
-export const VERSION = "1.5.0";
+export const VERSION = "1.6.0";
 const dialog = (id: string) => $<HTMLDialogElement>(id);
 
 // ---------------------------------------------------------------- lists
@@ -80,6 +80,18 @@ async function showModules(): Promise<void> {
 /** Examples form a folder tree. An example may stand in several folders. */
 interface Folder { folders: Map<string, Folder>; examples: ExampleInfo[] }
 const openFolders = new Set<string>();
+
+/** Shows the boards on the bench, each with a tick that hides it or shows it again. */
+function showBoards(): void {
+  const box = openList(tr("toolbar.boards"));
+  html("p", { class: "small" }, box, tr("toolbar.boardsHint"));
+  for (const b of current.boards) {
+    const row = html("label", { class: "board-row" }, box), tick = html("input", { type: "checkbox", "data-board": b.ref }, row);
+    tick.checked = !b.hidden;
+    tick.onchange = () => setHidden(b.ref, !tick.checked);
+    html("span", {}, row, `${b.ref} · ${moduleDef(b.module).name}`);
+  }
+}
 
 /** Loads an example onto the bench and opens its test steps. */
 async function loadExample(id: string): Promise<void> {
@@ -271,6 +283,7 @@ states.ui.open = (text) => {
 
 // ---------------------------------------------------------------- buttons
 
+$("b-boards").onclick = showBoards;
 $("b-module").onclick = () => { void showModules(); };
 $("b-examples").onclick = () => { void showExamples(); };
 $("b-share").onclick = () => { void shareLink(); };

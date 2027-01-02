@@ -128,6 +128,10 @@ export function toSvg(source: SVGSVGElement, light: boolean, content?: SVGGraphi
  */
 export function benchPrint(crop = false): string {
   const setup = bench.exportBench(), defs: Record<string, ModuleDef> = {}, state: Record<string, number> = {};
+  // As on screen: without the hidden boards and the wires that end on them.
+  const hidden = new Set(setup.editor?.hidden), seen = setup.editor?.wires?.map((w) => !w.boards.some((ref) => hidden.has(ref)));
+  setup.boards = setup.boards.filter((b) => !hidden.has(b.ref));
+  if (seen && setup.editor) { setup.wires = setup.wires?.filter((_, i) => seen[i]); setup.editor.wires = setup.editor.wires?.filter((_, i) => seen[i]); }
   for (const b of setup.boards) defs[b.module] = bench.moduleDef(b.module);
   if (bench.state) for (const ref of bench.unitInfo.keys()) {
     const unit = bench.state.units[ref];
