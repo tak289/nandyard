@@ -42,7 +42,6 @@ export class Engine {
   private calls: Calls<EngineCommand> | null = null;
   private early: { command: Action; waiting: Waiting[] }[] = [];
   private open = 0;
-  private idle: (() => void)[] = [];
 
   constructor(create: () => Port) { this.create = create; }
 
@@ -85,12 +84,6 @@ export class Engine {
     }) as Promise<AnswerTo<C>>;
   }
 
-  /** Resolves when no command is open any more; rejects if the engine is gone. */
-  async settled(): Promise<void> {
-    while (this.open && !this.problem?.lost) await new Promise<void>((resolve) => { this.idle.push(resolve); });
-    if (this.problem?.lost) throw new Error(this.problem.text);
-  }
-
   /** Sends a command whose answer only onAnswer hears of. */
   send(command: Action): void { this.ask(command).catch(() => { /* onAnswer has reported it */ }); }
 
@@ -104,7 +97,7 @@ export class Engine {
       this.open--;
       this.fail(error);
       for (const one of waiting) one.reject(error);
-    }).finally(() => { if (!this.open) { this.onIdle(); for (const resolve of this.idle.splice(0)) resolve(); } });
+    }).finally(() => { if (!this.open) this.onIdle(); });
   }
 
   private start(): void {
@@ -128,6 +121,5 @@ export class Engine {
     this.early = []; this.open -= early.length;
     for (const { waiting } of early) for (const one of waiting) one.reject(new Error(text));
     this.onAnswer({ t: "error", text });
-    for (const resolve of this.idle.splice(0)) resolve();
   }
 }

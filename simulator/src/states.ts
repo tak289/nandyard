@@ -139,6 +139,9 @@ function startRecords(): void {
   if (lastOff !== "[]") actions.push({ off: disabledPairs() });
 }
 
+/** Saved states on their way to the engine, by the command that restores them. */
+const restoring = new WeakMap<EngineCommand, Savepoint>();
+
 /** Follows a command on its way to the engine. */
 function follow(command: EngineCommand): void {
   switch (command.t) {
@@ -148,6 +151,15 @@ function follow(command: EngineCommand): void {
       if (wiring === lastWiring && off === lastOff) return;
       if (wiring !== lastWiring) unrepeatable = true; else record({ off: disabledPairs() });
       lastWiring = wiring; lastOff = off; loadedId = null;
+      break;
+    }
+    case "restore": {
+      const saved = restoring.get(command);
+      if (!saved) return;
+      progress = saved.step || 0;
+      actions = saved.actions ? (JSON.parse(JSON.stringify(saved.actions)) as Action[]) : [];
+      unrepeatable = !saved.actions;
+      loadedId = saved.id || null;
       break;
     }
     case "set": record({ set: { [command.ref]: command.value } }); loadedId = null; break;
@@ -209,12 +221,10 @@ export function complete(saved: Savepoint): void {
 /** Puts the bench into a saved state: configuration first, then the inner state of the circuit. */
 export function restore(saved: Savepoint): void {
   if (saved.off) bench.setDisabledWires(saved.off);
-  bench.send({ t: "restore", data: saved.data });
-  progress = saved.step || 0;
-  actions = saved.actions ? (JSON.parse(JSON.stringify(saved.actions)) as Action[]) : [];
-  unrepeatable = !saved.actions;
-  loadedId = saved.id || null;
-  showId();
+  const command: EngineCommand & { t: "restore" } = { t: "restore", data: saved.data };
+  // The records follow when the command goes out: before the engine has started, others are still ahead of it.
+  restoring.set(command, saved);
+  bench.send(command);
 }
 
 // ---------------------------------------------------------------- going to a state
@@ -222,12 +232,11 @@ export function restore(saved: Savepoint): void {
 /** Runs the circuit from the start to a state of the catalog. */
 export async function goTo(state: CatalogState): Promise<void> {
   const id = fullId(state);
-  await bench.settled();
   const program = state.program ?? -1;
-  if (program >= 0 && tests.program !== program) { tests.selectProgram(program); await bench.settled(); }
-  if (state.step !== undefined) { if (state.step > 0) tests.goTo(state.step - 1); else tests.startOver(); }
-  else tests.play(state.after || 0, state.actions || []);
-  await bench.settled();
+  if (program >= 0 && tests.program !== program) tests.selectProgram(program);
+  const arrived = await (state.step === undefined ? tests.play(state.after || 0, state.actions || []) : state.step > 0 ? tests.goTo(state.step - 1) : tests.startOver());
+  // Somebody may have gone elsewhere in the meantime.
+  if (!arrived) return;
   loadedId = id;
   showId();
 }
@@ -248,15 +257,14 @@ export async function open(id: string, load: (setup: Setup) => Promise<void>): P
   }
   if (!own) return "unknown";
   await load(own);
-  await openLinked(own);
+  openLinked(own);
   return "state";
 }
 
 /** After loading a bench that is meant to be opened at its savepoint (own state or link), goes there. */
-export async function openLinked(setup: Setup): Promise<void> {
+export function openLinked(setup: Setup): void {
   const saved = (setup.savepoints || [])[0];
   if (!saved) return;
-  await bench.settled();
   const program = saved.program ?? -1;
   if (program >= 0) tests.program = program;
   restore(saved);

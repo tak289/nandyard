@@ -422,7 +422,8 @@ class Session:
 
         Returns:
             JSON with ``error``, ``levels`` (per pin), ``units`` (what displays,
-            switches and so on show), ``conflicts``, ``oscillating``, ``bus``
+            switches and so on show), ``conflicts`` (one list of pins per net on
+            which outputs drive against each other), ``oscillating``, ``bus``
             (who drives and who listens, see ``_bus_activity``) and optionally
             ``nets`` (net number per pin).
         """
@@ -453,7 +454,7 @@ class Session:
             if shown:
                 units[ref] = shown
         result = {"error": self.error, "levels": levels, "units": units,
-                  "conflicts": sorted(setup.conflicts), "oscillating": setup.oscillating,
+                  "conflicts": [text.split(" vs ") for text in sorted(setup.conflicts)], "oscillating": setup.oscillating,
                   "bus": self._bus_activity(levels)}
         if with_nets:
             result["nets"] = nets

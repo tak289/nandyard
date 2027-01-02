@@ -99,14 +99,6 @@ function showButton(): void {
   $("b-fault").classList.toggle("on", on);
 }
 
-/** Resolves when the engine has worked off all commands. */
-function settled(): Promise<void> {
-  return new Promise((resolve) => {
-    const check = () => (bench.pendingCommands() ? setTimeout(check, 15) : resolve());
-    setTimeout(check, 15);
-  });
-}
-
 /**
  * Hides a fault: one of the wires stops conducting, although it looks the same. A wire is preferred whose
  * failure shows at once in some level, so that there is something to find.
@@ -115,15 +107,12 @@ export async function startHunt(): Promise<void> {
   const candidates = bench.current.wires.filter((w) => !w.disabled);
   if (candidates.length < 2) return bench.notify(tr("fault.needWires"));
   for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [candidates[i], candidates[j]] = [candidates[j], candidates[i]]; }
-  await settled();
-  const before = JSON.stringify(bench.state?.levels ?? {});
+  const before = JSON.stringify((await bench.setBrokenWire(null)).levels);
   let chosen = candidates[0];
   for (const wire of candidates.slice(0, 12)) {
-    bench.setBrokenWire(wire);
-    await settled();
-    if (JSON.stringify(bench.state?.levels ?? {}) !== before) { chosen = wire; break; }
+    if (JSON.stringify((await bench.setBrokenWire(wire)).levels) !== before) { chosen = wire; break; }
   }
-  bench.setBrokenWire(chosen);
+  await bench.setBrokenWire(chosen);
   bench.selectWire(-1);
   attempts = 0;
   log.info("fault hunt started");
@@ -134,7 +123,7 @@ export async function startHunt(): Promise<void> {
 /** Ends the hunt and repairs the wire; with reveal the broken wire is selected so that it can be seen. */
 export function endHunt(reveal: boolean): void {
   const broken = bench.brokenWireNow();
-  bench.setBrokenWire(null);
+  bench.setBrokenWire(null).catch(() => { /* reported in the status line */ });
   if (reveal && broken) { bench.selectWire(bench.current.wires.indexOf(broken)); bench.notify(tr("fault.revealed")); }
   showButton();
 }
@@ -156,7 +145,7 @@ export function checkWire(): void {
   else bench.notify(tr("fault.wrong"));
 }
 
-$("b-fault").onclick = () => { if (hunting()) checkWire(); else void startHunt(); };
+$("b-fault").onclick = () => { if (hunting()) checkWire(); else startHunt().catch((error) => log.warn("no fault hunt without the engine", error)); };
 // Loading another bench or undoing removes the broken wire from the bench; the hunt is over then.
 bench.onBench.push(showButton);
 bench.onWires.push(showButton);

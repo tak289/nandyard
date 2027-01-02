@@ -227,8 +227,8 @@ export interface EngineState {
   /** Level of every pin: "board.unit.pin" -> 0 or 1. */
   levels: Record<string, number>;
   units: Record<string, UnitState>;
-  /** Nets on which outputs drive against each other. */
-  conflicts: string[];
+  /** The pins of every net on which outputs drive against each other. */
+  conflicts: string[][];
   oscillating: boolean;
   /** Who uses the bus right now. */
   bus?: BusActivity;

@@ -41,9 +41,7 @@ function findPins(): { inputs: string[]; outputs: string[] } {
 
 /** Sets all inputs to the bits of a row number (first input = highest bit) and returns the output levels. */
 async function measure(inputs: string[], outputs: string[], row: number): Promise<number[]> {
-  bench.send({ t: "inputs", values: Object.fromEntries(inputs.map((ref, i) => [ref, (row >> (inputs.length - 1 - i)) & 1])) });
-  await bench.settled();
-  const levels = bench.state?.levels ?? {};
+  const { levels } = (await bench.ask({ t: "inputs", values: Object.fromEntries(inputs.map((ref, i) => [ref, (row >> (inputs.length - 1 - i)) & 1])) })).state;
   return outputs.map((pin) => (levels[pin] ? 1 : 0));
 }
 
@@ -61,7 +59,8 @@ export const truth = {
     if (inputs.length > MAX_INPUTS) return this.draw(tr("truth.tooMany", MAX_INPUTS, inputs.length));
     running = true;
     try {
-      const before = inputs.map((ref) => (bench.state?.units[ref]?.Y ? 1 : 0));
+      // What the switches show once everything sent before has been worked off.
+      const { units } = (await bench.ask({ t: "inputs", values: {} })).state, before = inputs.map((ref) => (units[ref]?.Y ? 1 : 0));
       const count = 1 << inputs.length, rows: number[][] = [];
       for (let row = 0; row < count; row++) rows.push(await measure(inputs, outputs, row));
       // A circuit that remembers something answers differently when a combination follows another one. So
@@ -77,8 +76,7 @@ export const truth = {
         }
         if (memory) break;
       }
-      bench.send({ t: "inputs", values: Object.fromEntries(inputs.map((ref, i) => [ref, before[i]])) });
-      await bench.settled();
+      await bench.ask({ t: "inputs", values: Object.fromEntries(inputs.map((ref, i) => [ref, before[i]])) });
       table = { inputs, outputs, rows, memory };
       log.info("truth table:", inputs.length, "inputs,", outputs.length, "outputs", memory ? "(circuit has memory)" : "");
     } catch (error) { log.warn("truth table not determined", error); } finally { running = false; }

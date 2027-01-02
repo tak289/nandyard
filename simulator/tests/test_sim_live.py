@@ -98,7 +98,11 @@ class SessionTest(unittest.TestCase):
 
     def test_conflict(self):
         state = self.load({"boards": [{"ref": "H", "module": "mainboard"}], "wires": [["H.K0.Y", "H.K1.Y"]]})
-        self.assertEqual(state["conflicts"], ["H.K0.Y vs H.K1.Y"])
+        self.assertEqual(state["conflicts"], [["H.K0.Y", "H.K1.Y"]])
+        # two nets at once, one of them with three outputs
+        state = self.load({"boards": [{"ref": "H", "module": "mainboard"}],
+                           "wires": [["H.K0.Y", "H.K1.Y"], ["H.NT1.Y", "H.NT2.Y"], ["H.NT2.Y", "H.K0.Y"]]})
+        self.assertEqual(state["conflicts"], [["H.K0.Y", "H.K1.Y", "H.NT1.Y", "H.NT2.Y"]])
 
     def test_set_ignores_foreign_targets(self):
         self.load(HALF_ADDER)

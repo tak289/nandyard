@@ -162,7 +162,7 @@ async function start(): Promise<void> {
     }
     const setup = linked;
     // Going to a state needs the running engine, which starts below.
-    openAddress = () => (setup && setup.atSavepoint ? states.openLinked(setup) : hash === "#new" ? Promise.resolve() : openCode(hash).then(() => undefined));
+    openAddress = async () => { if (setup?.atSavepoint) states.openLinked(setup); else if (hash !== "#new") await openCode(hash); };
   } catch (e) { mainLog.error("catalog not available", e); bench.notify(tr("status.catalogFailed", errorText(e))); }
   bench.start();
   started = true;
@@ -181,7 +181,7 @@ window.addEventListener("hashchange", () => {
       if (setup) {
         try { if (await bench.replaceBench(setup, bench.exportBench())) bench.notify(tr("file.kept", tr("file.recover"))); }
         catch (e) { mainLog.warn("shared bench unusable", e); bench.notify(tr("import.failed", errorText(e))); return; }
-        if (setup.atSavepoint) await states.openLinked(setup);
+        if (setup.atSavepoint) states.openLinked(setup);
       } else if (hash === "#new") await bench.loadFresh(bench.EMPTY_BENCH);
       else await openCode(hash);
     } catch (e) { mainLog.warn("share link unreadable", e); bench.notify(tr("share.unreadable")); }

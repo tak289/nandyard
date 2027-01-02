@@ -16,7 +16,7 @@ export { draw, reloadModules } from "./bench/draw";
 export { angled, courseOf, looseWires } from "./bench/courses";
 export { applyState, notify, showStatus } from "./bench/levels";
 export { pan, showAll, zoom } from "./bench/view";
-export { brokenWireNow, send, sendSetup, setBrokenWire, setup } from "./bench/circuit";
+export { brokenWireNow, loadCircuit, send, sendSetup, setBrokenWire, setup } from "./bench/circuit";
 export { inputs } from "./bench/inputs";
 export { pressInputKey } from "./bench/operating";
 export {
@@ -33,8 +33,6 @@ export const isReady = (): boolean => engine.ready;
 export const engineBusy = (): boolean => engine.busy;
 /** Number of commands that have not been answered yet. */
 export const pendingCommands = (): number => engine.pending;
-/** Resolves when the engine has worked off all commands. */
-export const settled = (): Promise<void> => engine.settled();
 /** Sends a command to the engine and waits for its answer. */
 export const ask: typeof engine.ask = (command) => engine.ask(command);
 

@@ -5,13 +5,13 @@
  * Savepoints are states of the circuit that can be reached with one tap: the states after chosen test steps
  * (checkpoints of the setup) and states the user saved. From a savepoint the circuit is operated as usual.
  */
-import { current, notify, onBench, onState, remember, save, send, sendSetup, setDisabledWires, setup } from "./bench";
+import { ask, current, loadCircuit, notify, onBench, remember, save, send, sendSetup, setDisabledWires, setup } from "./bench";
 import { $, html } from "./dom";
 import * as panes from "./panes";
 import { tr, trEngine } from "./i18n";
 import { logger } from "./log";
 import * as states from "./states";
-import type { Action, EngineMessage, Program, Savepoint, Step, StepResult } from "./types";
+import type { Action, Program, Savepoint, Step, StepResult } from "./types";
 
 const log = logger("tests");
 /** Most checkpoints offered as buttons; every step can still be reached from the list. */
@@ -29,8 +29,8 @@ export const tests = {
   waiting: null as number | null,
   /** True while a check of all steps is under way. */
   running: false,
-  /** Answers to "steps" that belong to recorded actions and not to the test steps. */
-  ignoredAnswers: 0,
+  /** Number of the present run. What an earlier one gets as an answer comes too late and is not shown. */
+  turn: 0,
   /** Index of the chosen program of the setup, or -1. */
   program: -1,
 
@@ -43,7 +43,26 @@ export const tests = {
   },
 
   /** Forgets all results. */
-  reset(): void { this.results = []; this.next = 0; this.waiting = null; this.running = false; this.draw(); },
+  reset(): void { this.begin(); this.draw(); },
+  /** Forgets all results for a new run and returns its number. */
+  begin(): number { this.results = []; this.next = 0; this.waiting = null; this.running = false; return ++this.turn; },
+  /** True while the engine works on a run: the buttons then wait for its end. */
+  get busy(): boolean { return this.waiting !== null || this.running; },
+
+  /**
+   * Waits for the answer to a question of a run.
+   * @returns the answer, or null if it failed or another run has begun since
+   */
+  async answer<T>(turn: number, question: Promise<T>): Promise<T | null> {
+    try {
+      const answer = await question;
+      return turn === this.turn ? answer : null;
+    } catch (error) {
+      log.warn("no answer", error);
+      if (turn === this.turn) { this.waiting = null; this.running = false; this.draw(); }
+      return null;
+    }
+  },
 
   /** Describes a step in words: what it sets, presses and clocks, and what it expects. */
   describe(step: Step): string {
@@ -58,62 +77,84 @@ export const tests = {
   },
 
   /** Checks all steps on a fresh copy of the circuit inside the engine. The bench itself is not touched. */
-  runAll(): void {
+  async runAll(): Promise<void> {
     if (!this.steps().length) return;
-    this.results = []; this.next = 0; this.running = true;
+    const turn = this.begin();
+    this.running = true;
     this.draw();
     log.info("verifying", this.steps().length, "steps");
-    send({ t: "verify", setup: { ...setup(), steps: this.steps() } });
+    const answer = await this.answer(turn, ask({ t: "verify", setup: { ...setup(), steps: this.steps() } }));
+    if (!answer) return;
+    this.running = false;
+    if (answer.result.error) notify(tr("test.impossible", trEngine(answer.result.error)));
+    else { this.results = answer.result.steps; this.next = this.results.length; }
+    this.draw();
   },
 
-  /** Starts over with a fresh circuit: switches off, flip-flops and counters empty. */
-  startOver(): void {
-    this.reset();
+  /**
+   * Starts over with a fresh circuit: switches off, flip-flops and counters empty.
+   * @returns true once it is there, false if it failed or something else came in between
+   */
+  async startOver(): Promise<boolean> {
+    const turn = this.begin();
+    this.draw();
     send({ t: "clear" });
-    sendSetup();
+    return !!await this.answer(turn, loadCircuit());
   },
 
   /** Runs the next step on the bench, so that its effect can be watched. */
-  runNext(): void {
+  async runNext(): Promise<void> {
     const steps = this.steps();
     if (this.waiting !== null) return;
     if (this.next >= steps.length) return notify(tr("test.allDone"));
-    if (this.next === 0) { this.results = []; send({ t: "clear" }); sendSetup(); }
-    this.waiting = this.next;
-    send({ t: "step", step: steps[this.next] });
+    if (this.next === 0) { this.begin(); send({ t: "clear" }); sendSetup(); }
+    const turn = this.turn, index = this.waiting = this.next;
+    const answer = await this.answer(turn, ask({ t: "step", step: steps[index] }));
+    if (!answer) return;
+    this.results[index] = answer.step;
+    this.next = index + 1;
+    this.waiting = null;
+    this.draw();
   },
 
   /**
    * Puts the circuit into the state after a step: starts over and runs all steps up to it in one go.
    * @param index index of the step, counted from 0
+   * @returns true once it is there, false if it failed or something else came in between
    */
-  goTo(index: number): void {
-    const steps = this.steps();
-    if (this.waiting !== null || this.running || index < 0 || index >= steps.length) return;
-    this.results = []; this.next = 0; this.running = true;
-    this.draw();
+  async goTo(index: number): Promise<boolean> {
+    if (index < 0 || index >= this.steps().length) return false;
     log.info("jumping to the state after step", index + 1);
-    send({ t: "clear" }); sendSetup();
-    send({ t: "steps", steps: steps.slice(0, index + 1) });
+    return this.play(index + 1, []);
   },
 
   /**
    * Starts over, runs the first test steps and then recorded actions, all in one go.
    * @param after number of test steps to run
+   * @returns true once it is there, false if it failed or something else came in between
    */
-  play(after: number, actions: Action[]): void {
-    const steps = this.steps().slice(0, after);
-    this.results = []; this.next = 0; this.running = after > 0;
+  async play(after: number, actions: Action[]): Promise<boolean> {
+    const steps = this.steps().slice(0, after), turn = this.begin();
+    this.running = steps.length > 0;
     this.draw();
-    send({ t: "clear" }); sendSetup();
-    if (steps.length) send({ t: "steps", steps });
+    send({ t: "clear" });
+    let last: Promise<unknown> = this.answer(turn, loadCircuit());
+    if (steps.length) last = this.answer(turn, ask({ t: "steps", steps })).then((answer) => {
+      if (!answer) return null;
+      this.running = false;
+      this.results = answer.steps || []; this.next = this.results.length;
+      this.draw();
+      return answer;
+    });
     let batch: Action[] = [];
-    const flush = (): void => { if (batch.length) { this.ignoredAnswers++; send({ t: "steps", steps: batch }); batch = []; } };
+    // What the recorded actions answer is not part of the test steps.
+    const flush = (): void => { if (batch.length) { last = this.answer(turn, ask({ t: "steps", steps: batch })); batch = []; } };
     for (const action of actions) {
       // The wiring changes on the bench, everything else in the engine.
       if (action.off) { flush(); setDisabledWires(action.off); } else batch.push(action);
     }
     flush();
+    return !!await last;
   },
 
   /**
@@ -139,14 +180,31 @@ export const tests = {
   savepoints(): Savepoint[] { return Array.isArray(current.meta.savepoints) ? current.meta.savepoints : []; },
 
   /** Asks the engine for the present state; the answer becomes a new savepoint. */
-  saveState(): void { send({ t: "snapshot" }); },
+  async saveState(): Promise<void> {
+    const bench = current;
+    let data = "";
+    try { data = (await ask({ t: "snapshot" })).data; } catch (error) { log.warn("state not saved", error); }
+    // Nothing to save, or it belongs to a bench that is gone.
+    if (!data || bench !== current) return;
+    remember();
+    const list = this.savepoints();
+    // Number new savepoints onwards from the highest number in use.
+    const number = list.reduce((n, s) => Math.max(n, Number(/(\d+)$/.exec(s.name)?.[1] || 0)), 0) + 1;
+    const saved: Savepoint = { name: tr("save.name", number), data, step: this.next };
+    states.complete(saved);
+    list.push(saved);
+    current.meta.savepoints = list;
+    save();
+    notify(tr("save.saved", saved.name));
+    this.draw();
+  },
 
   /** Puts the circuit back into a saved state. */
   restoreState(index: number): void {
     const saved = this.savepoints()[index];
     if (!saved) return;
     log.info("restoring savepoint", saved.name);
-    this.results = []; this.next = Math.min(saved.step || 0, this.steps().length); this.waiting = null;
+    this.begin(); this.next = Math.min(saved.step || 0, this.steps().length);
     if (saved.program !== undefined) this.program = saved.program;
     states.restore(saved);
     this.draw();
@@ -176,43 +234,12 @@ export const tests = {
     if (Array.isArray(program.steps)) current.meta.steps = program.steps;
     this.program = index;
     log.info("program", program.name);
-    this.startOver();
+    void this.startOver();
     save();
   },
 
-  /** Takes the engine's answers to a verification or to a single step. */
-  onMessage(message: EngineMessage): void {
-    if (message.t === "verified") {
-      this.running = false;
-      if (message.result.error) { this.results = []; notify(tr("test.impossible", trEngine(message.result.error))); }
-      else { this.results = message.result.steps; this.next = this.results.length; }
-      this.draw();
-    } else if (message.t === "state" && message.kind === "steps" && message.steps) {
-      if (this.ignoredAnswers && !this.running) { this.ignoredAnswers--; return; }
-      // Answer to a jump: the steps up to the checkpoint have run on the bench.
-      this.running = false;
-      this.results = message.steps; this.next = message.steps.length;
-      this.draw();
-    } else if (message.t === "snapshot") {
-      if (!message.data) return;
-      remember();
-      const list = this.savepoints();
-      // Number new savepoints onwards from the highest number in use.
-      const number = list.reduce((n, s) => Math.max(n, Number(/(\d+)$/.exec(s.name)?.[1] || 0)), 0) + 1;
-      const saved: Savepoint = { name: tr("save.name", number), data: message.data, step: this.next };
-      states.complete(saved);
-      list.push(saved);
-      current.meta.savepoints = list;
-      save();
-      notify(tr("save.saved", list[list.length - 1].name));
-      this.draw();
-    } else if (message.t === "state" && message.kind === "step" && this.waiting !== null) {
-      this.results[this.waiting] = message.step;
-      this.next = this.waiting + 1;
-      this.waiting = null;
-      this.draw();
-    } else if (message.t === "error") { this.waiting = null; this.running = false; this.draw(); }
-  },
+  /** A tap on a step: goes there, unless the engine is still busy with another run. */
+  jump(index: number): void { if (!this.busy) void this.goTo(index); },
 
   /** Draws the list of steps with their results and the summary line. */
   draw(): void {
@@ -230,7 +257,7 @@ export const tests = {
       if (ok === false) failed++;
       const item = html("li", { class: ok === null ? (i === this.next ? "current" : "") : ok ? "pass" : "fail" }, list);
       const badge = html("button", { class: "step-badge", title: tr("save.jump", i + 1) }, item, ok === null ? String(i + 1) : ok ? "✓" : "✗");
-      badge.onclick = () => this.goTo(i);
+      badge.onclick = () => this.jump(i);
       const body = html("div", {}, item);
       const id = states.stepId(i + 1);
       if (id) this.drawId(body, id);
@@ -291,7 +318,7 @@ export const tests = {
       const chip = html("button", { class: "savepoint" + (this.next === i + 1 ? " active" : ""), title: tr("save.jump", i + 1) + ": " + text }, pair);
       html("b", {}, chip, String(i + 1));
       chip.append(" " + (text.length > 26 ? text.slice(0, 25) + "…" : text));
-      chip.onclick = () => this.goTo(i);
+      chip.onclick = () => this.jump(i);
       if (id) this.drawId(pair, id);
     }
     for (const state of states.namedStates()) {
@@ -317,7 +344,7 @@ export const tests = {
       };
       html("button", { class: "savepoint own remove", title: tr("save.delete"), "aria-label": tr("save.delete") }, pair, "✕").onclick = () => this.deleteState(i);
     });
-    html("button", { class: "savepoint add", id: "tests-save", title: tr("save.addHint") }, row, tr("save.add")).onclick = () => this.saveState();
+    html("button", { class: "savepoint add", id: "tests-save", title: tr("save.addHint") }, row, tr("save.add")).onclick = () => { void this.saveState(); };
   },
 
   /** Opens the test steps as JSON for editing. */
@@ -332,10 +359,9 @@ export const tests = {
   },
 };
 
-$("tests-all").onclick = () => tests.runAll();
-$("tests-next").onclick = () => tests.runNext();
-$("tests-restart").onclick = () => tests.startOver();
+$("tests-all").onclick = () => { void tests.runAll(); };
+$("tests-next").onclick = () => { void tests.runNext(); };
+$("tests-restart").onclick = () => { void tests.startOver(); };
 $("tests-edit").onclick = () => tests.edit();
 panes.register({ id: "tests", title: "test.title", element: $("p-tests"), button: $("b-tests"), dock: "right", onToggle: () => tests.draw() });
-onState.push((message) => tests.onMessage(message));
 onBench.push((_setup, options) => { if (!options.keep) tests.program = -1; tests.reset(); });

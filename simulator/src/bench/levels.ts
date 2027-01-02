@@ -18,8 +18,7 @@ const BUS_BADGE_TEXT: Record<BusRole, string> = { drive: "→ BUS", listen: "←
 export function applyState(): void {
   const s = state;
   const selectedNet = selectedPin ? nets[pinOf(selectedPin)] : undefined;
-  const fighting = new Set<string>();
-  if (s) for (const conflict of s.conflicts) for (const p of conflict.split(/ vs | gegen /)) fighting.add(p);
+  const fighting = new Set(s?.conflicts.flat());
   for (const [key, circle] of pinElements) {
     const pin = pinOf(key);
     circle.classList.toggle("high", !!(s && s.levels[pin]));
@@ -93,7 +92,7 @@ export function showStatus(): void {
   const problem = engine.problem, starting = !engine.ready && !problem;
   if (starting) parts.push(tr("status.loadingEngine"));
   if (s && s.error) { warn = true; parts.push(tr("status.error", trEngine(s.error))); }
-  if (s && s.conflicts.length) { warn = true; parts.push(tr("status.conflict", s.conflicts.map(trEngine).join("; "))); }
+  if (s && s.conflicts.length) { warn = true; parts.push(tr("status.conflict", s.conflicts.map((pins) => pins.join(tr("engine.against"))).join("; "))); }
   if (s && s.oscillating) { warn = true; parts.push(tr("status.oscillates")); }
   if (problem) { warn = true; parts.push(problem.lost ? tr("status.engineFailed", problem.text ? trEngine(problem.text) : tr("status.unknownError")) : trEngine(problem.text)); }
   if (notice) parts.push(notice);

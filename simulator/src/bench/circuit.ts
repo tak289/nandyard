@@ -1,6 +1,6 @@
 /** The circuit on its way to the engine, and the answers on their way to the picture. */
 import { circuitOf } from "../setup";
-import type { Setup, Wire } from "../types";
+import type { EngineState, Setup, Wire } from "../types";
 import { unitUpdaters } from "./boards";
 import { engine, engineLog } from "./connection";
 import { expected, sent, setImportedInputs } from "./inputs";
@@ -28,17 +28,29 @@ export function putValue(ref: string, value: number): void {
 export const setup = (): Setup => circuitOf(current);
 /** A wire that looks plugged in but does not conduct: the hidden fault of a fault hunt. */
 let brokenWire: Wire | null = null;
-/** Hides a fault in the given wire, or repairs it with null. Only the engine knows; nothing is drawn or saved. */
-export function setBrokenWire(wire: Wire | null): void { brokenWire = wire; sendSetup(); }
+/**
+ * Hides a fault in the given wire, or repairs it with null. Only the engine knows; nothing is drawn or saved.
+ * @returns the state of the circuit with it
+ */
+export function setBrokenWire(wire: Wire | null): Promise<EngineState> { brokenWire = wire; return loadCircuit(); }
 /** The wire with the hidden fault, if it is still on the bench. */
 export const brokenWireNow = (): Wire | null => (brokenWire && current.wires.includes(brokenWire) ? brokenWire : null);
 
-/** Sends the current wiring to the engine and stores the bench in the browser. */
-export function sendSetup(): void {
-  send({ t: "load", setup: circuitOf(current, brokenWireNow()) });
-  if (inputsAfterLoad) { send({ t: "inputs", values: inputsAfterLoad }); inputsAfterLoad = null; }
+/**
+ * Sends the current wiring to the engine and stores the bench in the browser.
+ * @returns the state of the circuit afterwards
+ */
+export async function loadCircuit(): Promise<EngineState> {
+  let answer = engine.ask({ t: "load", setup: circuitOf(current, brokenWireNow()) });
+  if (inputsAfterLoad) {
+    answer.catch(() => { /* then the inputs fail as well */ });
+    answer = engine.ask({ t: "inputs", values: inputsAfterLoad }); inputsAfterLoad = null;
+  }
   save();
+  return (await answer).state;
 }
+/** Like loadCircuit, for those who do not need the answer: the picture shows it, and an error as well. */
+export function sendSetup(): void { loadCircuit().catch(() => { /* reported in the status line */ }); }
 
 engine.onReady = () => {
   engineLog.info("ready");

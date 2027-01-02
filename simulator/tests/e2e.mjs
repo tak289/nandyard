@@ -112,7 +112,7 @@ await tap(pin("H|H.S0.Y"));
 
 // Conflict and undo
 await tap(pin("H|H.K0.Y")); await tap(pin("H|H.K1.Y")); await idle();
-check("conflict reported", await js("state.conflicts"), ["H.K0.Y vs H.K1.Y"]);
+check("conflict reported", await js("state.conflicts"), [["H.K0.Y", "H.K1.Y"]]);
 check("conflict pins marked", await js("document.querySelectorAll('.pin.conflict').length"), 2);
 await click("b-undo");
 check("undo removes the wire", await js("[current.wires.length, state.conflicts.length]"), [6, 0]);
@@ -245,6 +245,11 @@ await js("tests.show(false)"); await idle();
   check("without them a long list is thinned out", await js("[tests.checkpoints().length, tests.checkpoints().at(-1)]"), [12, 36]);
   await js("tests.goTo(36)"); await idle();
   check("jumping to the end of a long list passes all steps", await js("[tests.next, tests.results.every((r) => !r.error && r.checks.every((c) => c.ok))]"), [37, true]);
+  // Two questions under way: only the newest run is shown, and none of them belongs to a bench loaded meanwhile.
+  await js("tests.goTo(36); tests.goTo(2)"); await idle();
+  check("of two jumps the last one counts", await js("[tests.next, tests.results.length, tests.running]"), [3, 3, false]);
+  await js("tests.runAll(); void 0"); await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+  check("results that come after another bench was loaded are not shown", await js("[tests.results.length, tests.next, tests.running]"), [0, 0, false]);
   await js("tests.show(false)"); await idle();
 }
 
