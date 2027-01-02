@@ -7,11 +7,11 @@ description: Stell Platinen auf die Werkbank, steck die Kabel und sieh zu, was d
 headline: Digitaltechnik zum Zusammenstecken
 open: Nandyard öffnen
 note: Läuft im Browser. Ohne Konto, ohne Installation.
-shot: Die Werkbank von Nandyard mit Hauptplatine und Zählermodul, verdrahtet als elektronischer Würfel. Öffnet dieses Beispiel.
+shot: Zwei Platinen von Nandyard, mit bunten Kabeln verbunden. Ein Register speichert die Zahl, die an drei Schaltern eingestellt ist, und die Ziffer zeigt 7. Öffnet dieses Beispiel.
 other: { url: /, lang: en, name: English }
 points:
   - title: Verdrahten
-    text: Eine Hauptplatine und neun Module, von NAND-Gattern und Flipflops bis zu Zählern, Schieberegistern und Addierern.
+    text: Sechs Mini-Platinen für den Einstieg, eine Hauptplatine und neun Module, von NAND-Gattern und Flipflops bis zu Zählern, Schieberegistern und Addierern.
   - title: Prüfen
     text: Einzelschritt, Wahrheitstabelle, Zeitdiagramm und Testschritte zeigen, ob die Schaltung tut, was sie soll.
   - title: Aufbauen

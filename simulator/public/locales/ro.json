@@ -136,7 +136,7 @@
  "help.privacy": "Simularea rulează în acest browser cu simulatorul de referință modsim.py pe Pyodide. Nu se trimit date către server.",
  "help.removeWire": "<b>Scoaterea unui fir:</b> atingeți firul, apoi „Scoate firul” sau tasta Delete.",
  "help.save": "<b>Puncte de salvare:</b> în „Test”, butoanele numerotate aduc circuitul în starea de după pasul respectiv; de acolo continuați manual, cu ceasul sau cu „Pasul următor”. „+ Salvează starea” păstrează starea actuală, inclusiv conținutul memoriei; stările salvate se păstrează împreună cu masa de lucru și fișierul de export.",
- "help.start1": "Încărcați un circuit gata făcut din <b>Exemple</b> sau conectați doi pini ai plăcii principale: atingeți unul, apoi pe celălalt.",
+ "help.start1": "Încărcați un circuit gata făcut din <b>Exemple</b> sau conectați doi pini: atingeți unul, apoi pe celălalt.",
  "help.start2": "Porniți ceasul cu butonul ▶ din dreapta sus. Același buton îl oprește.",
  "help.start3": "Atingeți comutatoarele și butoanele de pe placă și urmăriți LED-urile.",
  "help.start4": "<b>Test</b> din fila <b>Rulare</b> verifică dacă circuitul face ce trebuie.",

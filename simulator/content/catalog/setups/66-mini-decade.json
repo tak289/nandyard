@@ -1,0 +1,20 @@
+{
+  "name": "66-mini-decade",
+  "title": "Mini-Platine: Zähler von 0 bis 9",
+  "folder": "Mini-Platinen",
+  "boards": [{"ref": "P", "module": "mini_decade"}],
+  "wires": [
+    ["P.CLK.Y", "P.C.CLK"],
+    ["P.RST.nY", "P.C.nCLR"],
+    ["P.C.Q[0:3]", "P.Z.D[0:3]"],
+    ["P.C.Q0", "P.N1.A"],
+    ["P.C.Q3", "P.N1.B"],
+    ["P.N1.Y", "P.C.nLOAD"]
+  ],
+  "steps": [
+    {"press": "P.RST", "expect": {"P.Z": 0}},
+    {"clock": 5, "source": "P.CLK", "expect": {"P.Z": 5}},
+    {"clock": 4, "source": "P.CLK", "expect": {"P.Z": 9}},
+    {"clock": 1, "source": "P.CLK", "expect": {"P.Z": 0}}
+  ]
+}

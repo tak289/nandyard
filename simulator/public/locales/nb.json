@@ -136,7 +136,7 @@
  "help.privacy": "Simuleringen kjører i denne nettleseren med referansesimulatoren modsim.py på Pyodide. Ingen data sendes til serveren.",
  "help.removeWire": "<b>Fjerne en ledning:</b> trykk på ledningen, deretter «Fjern ledning» eller Delete-tasten.",
  "help.save": "<b>Lagringspunkter:</b> under «Test» setter de nummererte knappene kretsen i tilstanden etter det trinnet; derfra fortsetter du for hånd, med klokken eller med «Neste trinn». «+ Lagre tilstand» tar vare på den nåværende tilstanden med minneinnhold; lagrede tilstander oppbevares med benken og eksportfilen.",
- "help.start1": "Last inn en ferdig krets under <b>Eksempler</b>, eller koble sammen to pinner på hovedkortet: Trykk på den ene og så på den andre.",
+ "help.start1": "Last inn en ferdig krets under <b>Eksempler</b>, eller koble sammen to pinner: Trykk på den ene og så på den andre.",
  "help.start2": "Start klokken med knappen ▶ øverst til høyre. Den samme knappen stopper den.",
  "help.start3": "Trykk på brytere og trykknapper på kortet, og følg med på lysdiodene.",
  "help.start4": "<b>Test</b> i fanen <b>Forløp</b> kontrollerer om kretsen gjør det den skal.",

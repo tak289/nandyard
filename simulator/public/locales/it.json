@@ -136,7 +136,7 @@
  "help.privacy": "La simulazione gira in questo browser con il simulatore di riferimento modsim.py su Pyodide. Nessun dato viene inviato al server.",
  "help.removeWire": "<b>Togliere un filo:</b> tocca il filo, poi «Togli filo» o il tasto Canc.",
  "help.save": "<b>Punti di salvataggio:</b> in «Prova» i pulsanti numerati portano il circuito nello stato successivo a quel passo; da lì si prosegue a mano, con il clock o con «Passo successivo». «+ Salva stato» conserva lo stato attuale, contenuto della memoria compreso; gli stati salvati sono conservati con il banco e il file di esportazione.",
- "help.start1": "Carica un circuito pronto da <b>Esempi</b> oppure collega due pin della scheda principale: tocca il primo, poi l’altro.",
+ "help.start1": "Carica un circuito pronto da <b>Esempi</b> oppure collega due pin: tocca il primo, poi l’altro.",
  "help.start2": "Avvia il clock con il pulsante ▶ in alto a destra. Lo stesso pulsante lo ferma.",
  "help.start3": "Tocca interruttori e pulsanti sulla scheda e osserva i LED.",
  "help.start4": "<b>Prova</b> nella scheda <b>Esecuzione</b> controlla se il circuito fa ciò che deve.",

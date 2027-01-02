@@ -136,7 +136,7 @@
  "help.privacy": "A simulação corre neste navegador com o simulador de referência modsim.py sobre Pyodide. Nenhum dado é enviado para o servidor.",
  "help.removeWire": "<b>Retirar um fio:</b> toque no fio e depois em «Retirar fio» ou na tecla Delete.",
  "help.save": "<b>Pontos de gravação:</b> em «Testar», os botões numerados colocam o circuito no estado após esse passo; a partir daí continua-se à mão, com o relógio ou com «Passo seguinte». «+ Guardar estado» conserva o estado atual, incluindo o conteúdo da memória; os estados guardados ficam com a bancada e o ficheiro de exportação.",
- "help.start1": "Carregue um circuito pronto em <b>Exemplos</b> ou ligue dois pinos da placa principal: toque num e depois no outro.",
+ "help.start1": "Carregue um circuito pronto em <b>Exemplos</b> ou ligue dois pinos: toque num e depois no outro.",
  "help.start2": "Inicie o relógio com o botão ▶ em cima à direita. O mesmo botão para-o.",
  "help.start3": "Toque nos interruptores e botões da placa e observe os LED.",
  "help.start4": "<b>Testar</b> no separador <b>Execução</b> verifica se o circuito faz o que deve.",

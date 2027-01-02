@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.10.0
+
+- New mini board: a clock, two flip-flops, two LEDs and a digit, wired already. The first visit opens with it, and the
+  play button is enough to make it count from 0 to 3. Its wires are ordinary ones and can be moved
+- Five more mini boards: two-way light switch, full adder, memory for one bit, running light and counter to 9. All six
+  are examples as well, with test steps and a code
+- A module can bring wires along (`wires` in its definition); they are plugged when the board is added
+- The first steps in the help no longer presuppose the main board
+- Website: new title picture, the register of the example 2QEQ-UEA3
+
 ## 1.9.0
 
 - *From formula* works with numbers: adding, subtracting, multiplying, comparing, selecting and registers, for example

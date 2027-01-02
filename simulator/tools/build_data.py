@@ -42,7 +42,7 @@ DATA_FIELDS = ("params", "editor", "expect", "set", "inputs", "internal", "wires
 LEVELS = {"basic": 0, "simple": 1, "intermediate": 2, "advanced": 3}
 #: Folder of an example that names none, by the highest level among its modules. Catalog text, hence German.
 DEFAULT_FOLDERS = ["Grundlagen", "Einfache Module", "Mittlere Module", "Komplexe Module"]
-MAINBOARD = "mainboard"
+MAINBOARD, MINIBOARD = "mainboard", "mini"
 SOURCE_LANGUAGE = "de"
 
 
@@ -178,8 +178,8 @@ def main():
         return 1
     for example in examples:
         example["code"] = codes[example["name"]]
-    # Modules are listed by level, the mainboard first within its level.
-    order = sorted(modules, key=lambda module_id: (LEVELS.get(modules[module_id].get("level"), 9), module_id != MAINBOARD, module_id))
+    # Modules are listed by level, the mainboard and the mini board first within their level.
+    order = sorted(modules, key=lambda module_id: (LEVELS.get(modules[module_id].get("level"), 9), module_id not in (MAINBOARD, MINIBOARD), module_id))
 
     i18n = os.path.join(HERE, "..", "content", "i18n")
     languages = [SOURCE_LANGUAGE] + sorted(os.path.splitext(name)[0] for name in os.listdir(i18n) if name.endswith(".json"))

@@ -1,8 +1,91 @@
 {
- "02-basic-gates": [{"id": "9DCH", "step": 1, "print": "e10808d439"}, {"id": "YVGX", "step": 2, "print": "36a3409079"}, {"id": "XFAW", "step": 3, "print": "fb7647301a"}, {"id": "44JF", "step": 4, "print": "35e108c2dd"}, {"id": "4HEQ", "step": 5, "print": "2d5eb4107b"}],
- "03-wide-gates": [{"id": "JAM2", "step": 1, "print": "e10808d439"}, {"id": "4TJS", "step": 2, "print": "03c4744436"}, {"id": "V4J7", "step": 3, "print": "8bc649ea6c"}],
- "05-register-175": [{"id": "W2NM", "step": 1, "print": "a961a6f640"}, {"id": "KC8P", "step": 2, "print": "4aa82ec5ca"}, {"id": "NDR7", "step": 3, "print": "d85d3e2103"}, {"id": "VHX6", "step": 4, "print": "34280681a8"}],
- "43-majority": [{"id": "6N2U", "step": 1, "print": "4abb530566"}, {"id": "CUYQ", "step": 2, "print": "f26df1ab4e"}, {"id": "B95C", "step": 3, "print": "7baf0cdb15"}, {"id": "3KJU", "step": 4, "print": "dabda9fc0a"}, {"id": "FK5X", "step": 5, "print": "750fe6982f"}, {"id": "CK6V", "step": 6, "print": "691ec35a59"}, {"id": "UV6U", "step": 7, "print": "2858cb440a"}, {"id": "692Q", "step": 8, "print": "e8a7a46928"}],
- "49-stopwatch": [{"id": "W4GF", "step": 1, "print": "71b962462b"}, {"id": "SG2Z", "step": 2, "print": "7efe54bfe5"}, {"id": "A7F4", "step": 3, "print": "5b0ee57cb7"}, {"id": "CEZ9", "step": 4, "print": "8f0bf96d1a"}, {"id": "G9UC", "step": 5, "print": "fab1a3cadd"}],
- "50-dice": [{"id": "AP2W", "step": 1, "print": "926193ecbb"}, {"id": "ZJDV", "step": 2, "print": "a78dadfc7a"}, {"id": "UQ9W", "step": 3, "print": "fb741826fa"}, {"id": "SMMX", "step": 4, "print": "f28f8c98f0"}, {"id": "DGJ2", "step": 5, "print": "d693889fac"}, {"id": "YBVH", "step": 6, "print": "4829e43a73"}, {"id": "5PJA", "step": 7, "print": "d45d67d162"}, {"id": "CPTP", "step": 8, "print": "5f2ad40d7d"}, {"id": "KHWW", "step": 9, "print": "23c9f5970c"}]
+  "02-basic-gates": [
+    {"id": "9DCH", "step": 1, "print": "e10808d439"},
+    {"id": "YVGX", "step": 2, "print": "36a3409079"},
+    {"id": "XFAW", "step": 3, "print": "fb7647301a"},
+    {"id": "44JF", "step": 4, "print": "35e108c2dd"},
+    {"id": "4HEQ", "step": 5, "print": "2d5eb4107b"}
+  ],
+  "03-wide-gates": [
+    {"id": "JAM2", "step": 1, "print": "e10808d439"},
+    {"id": "4TJS", "step": 2, "print": "03c4744436"},
+    {"id": "V4J7", "step": 3, "print": "8bc649ea6c"}
+  ],
+  "05-register-175": [
+    {"id": "W2NM", "step": 1, "print": "a961a6f640"},
+    {"id": "KC8P", "step": 2, "print": "4aa82ec5ca"},
+    {"id": "NDR7", "step": 3, "print": "d85d3e2103"},
+    {"id": "VHX6", "step": 4, "print": "34280681a8"}
+  ],
+  "43-majority": [
+    {"id": "6N2U", "step": 1, "print": "4abb530566"},
+    {"id": "CUYQ", "step": 2, "print": "f26df1ab4e"},
+    {"id": "B95C", "step": 3, "print": "7baf0cdb15"},
+    {"id": "3KJU", "step": 4, "print": "dabda9fc0a"},
+    {"id": "FK5X", "step": 5, "print": "750fe6982f"},
+    {"id": "CK6V", "step": 6, "print": "691ec35a59"},
+    {"id": "UV6U", "step": 7, "print": "2858cb440a"},
+    {"id": "692Q", "step": 8, "print": "e8a7a46928"}
+  ],
+  "49-stopwatch": [
+    {"id": "W4GF", "step": 1, "print": "71b962462b"},
+    {"id": "SG2Z", "step": 2, "print": "7efe54bfe5"},
+    {"id": "A7F4", "step": 3, "print": "5b0ee57cb7"},
+    {"id": "CEZ9", "step": 4, "print": "8f0bf96d1a"},
+    {"id": "G9UC", "step": 5, "print": "fab1a3cadd"}
+  ],
+  "50-dice": [
+    {"id": "AP2W", "step": 1, "print": "926193ecbb"},
+    {"id": "ZJDV", "step": 2, "print": "a78dadfc7a"},
+    {"id": "UQ9W", "step": 3, "print": "fb741826fa"},
+    {"id": "SMMX", "step": 4, "print": "f28f8c98f0"},
+    {"id": "DGJ2", "step": 5, "print": "d693889fac"},
+    {"id": "YBVH", "step": 6, "print": "4829e43a73"},
+    {"id": "5PJA", "step": 7, "print": "d45d67d162"},
+    {"id": "CPTP", "step": 8, "print": "5f2ad40d7d"},
+    {"id": "KHWW", "step": 9, "print": "23c9f5970c"}
+  ],
+  "61-mini-counter": [
+    {"id": "6E79", "step": 1, "print": "1e257229c1"},
+    {"id": "D8G7", "step": 2, "print": "f3a7e17474"},
+    {"id": "ZYFB", "step": 3, "print": "fb6199d89e"},
+    {"id": "95FS", "step": 4, "print": "44823cd5ce"},
+    {"id": "KVAT", "step": 5, "print": "781291d496"}
+  ],
+  "62-mini-stairs": [
+    {"id": "PS8R", "step": 1, "print": "45f4227df9"},
+    {"id": "YJ33", "step": 2, "print": "9117e603f2"},
+    {"id": "6KHD", "step": 3, "print": "fc2dfe6e8f"},
+    {"id": "7R4M", "step": 4, "print": "c527853346"}
+  ],
+  "63-mini-adder": [
+    {"id": "F4AK", "step": 1, "print": "c79ae6c81b"},
+    {"id": "MECT", "step": 2, "print": "7da71f8ca2"},
+    {"id": "AVR4", "step": 3, "print": "90a2925158"},
+    {"id": "RVUK", "step": 4, "print": "e7a851fa01"},
+    {"id": "U4RT", "step": 5, "print": "446a0550ec"},
+    {"id": "5STG", "step": 6, "print": "44afb44ce0"},
+    {"id": "THK4", "step": 7, "print": "87e95c68ae"},
+    {"id": "2MQ8", "step": 8, "print": "57aac3119e"}
+  ],
+  "64-mini-latch": [
+    {"id": "AVGT", "step": 1, "print": "34f3572087"},
+    {"id": "V7JX", "step": 2, "print": "844707a5dd"},
+    {"id": "AD9P", "step": 3, "print": "aeba9daae2"},
+    {"id": "7YEX", "step": 4, "print": "dfa0104858"}
+  ],
+  "65-mini-light": [
+    {"id": "VUGW", "step": 1, "print": "e9b201d7c5"},
+    {"id": "W69Y", "step": 2, "print": "727979f23f"},
+    {"id": "UPPX", "step": 3, "print": "9775848215"},
+    {"id": "5B6P", "step": 4, "print": "52e7466322"},
+    {"id": "MQSJ", "step": 5, "print": "bb70cbe7c6"},
+    {"id": "34SQ", "step": 6, "print": "6b54924b77"}
+  ],
+  "66-mini-decade": [
+    {"id": "44WG", "step": 1, "print": "1e257229c1"},
+    {"id": "DTCU", "step": 2, "print": "b6c4f60064"},
+    {"id": "VYPT", "step": 3, "print": "12878f83cf"},
+    {"id": "UHRD", "step": 4, "print": "d8aba0dbe3"}
+  ]
 }

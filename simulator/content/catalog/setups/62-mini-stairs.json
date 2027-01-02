@@ -1,0 +1,17 @@
+{
+  "name": "62-mini-stairs",
+  "title": "Mini-Platine: Zwei Schalter für eine Lampe",
+  "folder": "Mini-Platinen",
+  "boards": [{"ref": "P", "module": "mini_stairs"}],
+  "wires": [
+    ["P.S0.Y", "P.X1.A"],
+    ["P.S1.Y", "P.X1.B"],
+    ["P.X1.Y", "P.L0.A"]
+  ],
+  "steps": [
+    {"set": {"P.S0": 0, "P.S1": 0}, "expect": {"P.L0": 0}},
+    {"set": {"P.S0": 1, "P.S1": 0}, "expect": {"P.L0": 1}},
+    {"set": {"P.S0": 1, "P.S1": 1}, "expect": {"P.L0": 0}},
+    {"set": {"P.S0": 0, "P.S1": 1}, "expect": {"P.L0": 1}}
+  ]
+}

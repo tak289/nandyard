@@ -1,7 +1,7 @@
 /** Drawing of the boards: body, groups, units with what they show and offer, header pins, bus strip. */
 import { $, el } from "../dom";
 import { tr } from "../i18n";
-import { GROUP_PAD, GROUP_W, HEADER, PITCH, UNIT_HEAD, UNIT_W, pinLabel } from "../layout";
+import { GROUP_PAD, GROUP_W, HEADER, PITCH, UNIT_HEAD, UNIT_W, moduleTitle, pinLabel } from "../layout";
 import { drawPanel } from "../panel";
 import { MAINBOARD } from "../setup";
 import { shortKey } from "../shortcuts";
@@ -45,8 +45,7 @@ function drawBoard(b: Board): void {
   b.g = g; b.gs = pinLayer;
   el("rect", { class: "body", width: L.w, height: L.h, rx: 12 }, g);
   el("rect", { class: "head", width: L.w, height: HEADER, rx: 12, "data-act": "head", "data-ref": b.ref }, g);
-  const name = (L.def.id === MAINBOARD ? "" : L.def.id + " · ") + L.def.name;
-  el("text", { class: "title", x: 14, y: 25 }, g, name + "   [" + b.ref + "]");
+  el("text", { class: "title", x: 14, y: 25 }, g, moduleTitle(L.def) + "   [" + b.ref + "]");
   el("circle", { class: "close screen-only", cx: L.w - 20, cy: HEADER / 2, r: 12, "data-act": "close", "data-ref": b.ref }, g);
   el("text", { class: "t15 screen-only", x: L.w - 20, y: HEADER / 2 + 5, "text-anchor": "middle" }, g, "✕");
   el("circle", { class: "close screen-only", cx: L.w - 50, cy: HEADER / 2, r: 12, "data-act": "info", "data-ref": b.ref }, g);

@@ -16,12 +16,13 @@ One file per module in `content/catalog/definitions/`.
 
 | Field | Meaning |
 |---|---|
-| `id`, `name` | identifier (`mainboard`, `M01` ...) and visible name |
+| `id`, `name` | identifier (`mainboard`, `mini`, `M01` ...) and visible name |
 | `level` | `basic`, `simple`, `intermediate` or `advanced` |
 | `purpose`, `note`, `simulation` | texts shown in the module information |
 | `groups` | list of groups, each with `title`, optional `chip` and `note`, and `units` |
 | `bus` | fixed connections to the bus: unit pin (or range) to bus line (or range), e.g. `"RA.D[0:7]": "B[0:7]"` |
 | `nets` | fixed connections inside the module |
+| `wires` | wires that are plugged when the board is put on the bench, without the name of the board; they can be pulled out |
 
 A unit has `ref`, `model` (the simulation model, e.g. `NAND`, `74161`, `RAM`, `SWITCH`, `LED`), `inputs`
 (pin to idle level), `outputs`, optional `io` (bidirectional pins), `internal`, `labels` (display names of

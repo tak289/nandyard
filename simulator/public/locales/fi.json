@@ -136,7 +136,7 @@
  "help.privacy": "Simulointi tapahtuu tässä selaimessa vertailusimulaattorilla modsim.py Pyodiden päällä. Palvelimelle ei lähetetä tietoja.",
  "help.removeWire": "<b>Johtimen poisto:</b> napauta johdinta ja sitten ”Poista johdin” tai Delete-näppäintä.",
  "help.save": "<b>Tallennuspisteet:</b> ”Testaa”-kohdassa numeroidut painikkeet asettavat piirin kyseisen vaiheen jälkeiseen tilaan; siitä jatketaan käsin, kellolla tai ”Seuraava vaihe”-painikkeella. ”+ Tallenna tila” säilyttää nykyisen tilan muistin sisältöineen; tallennetut tilat säilyvät pöydän ja vientitiedoston mukana.",
- "help.start1": "Lataa valmis piiri kohdasta <b>Esimerkit</b> tai yhdistä kaksi päälevyn nastaa: napauta ensin yhtä ja sitten toista.",
+ "help.start1": "Lataa valmis piiri kohdasta <b>Esimerkit</b> tai yhdistä kaksi nastaa: napauta ensin yhtä ja sitten toista.",
  "help.start2": "Käynnistä kello oikean yläkulman painikkeella ▶. Sama painike pysäyttää sen.",
  "help.start3": "Napauta levyn kytkimiä ja painikkeita ja seuraa ledejä.",
  "help.start4": "<b>Testaa</b> välilehdellä <b>Ajo</b> tarkistaa, toimiiko piiri niin kuin pitää.",

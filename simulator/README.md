@@ -13,11 +13,13 @@ host it without asking; see [Licence](#licence).
 
 ## Features
 
+- Six mini boards, small circuits that are wired already: counter to 3 (it greets the first visit), two-way switch, full
+  adder, memory for one bit, running light and counter to 9
 - The main board with switches, buttons, clock, gates, flip-flops and displays, and nine modules: NAND and NOR,
   basic gates, gates with many inputs, flip-flops, switches and displays, counters, decoders and multiplexers,
   shift registers, adding and comparing
-- Six examples to start with, each with test steps that verify the circuit: equality checker, NAND with eight
-  inputs, 4-bit register, majority circuit, counter from 00 to 99, electronic dice
+- Twelve examples to start with, each with test steps that verify the circuit: the six mini boards, equality checker,
+  NAND with eight inputs, 4-bit register, majority circuit, counter from 00 to 99, electronic dice
 - Breadboard view: the same circuit as a build of individual chips on breadboards, with parts list and
   wiring list, as PDF through the print dialog, as SVG, as a netlist in the KiCad format, and as a project
   for the Wokwi simulator

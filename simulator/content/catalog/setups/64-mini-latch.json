@@ -1,0 +1,19 @@
+{
+  "name": "64-mini-latch",
+  "title": "Mini-Platine: Zwei Gatter merken sich einen Tastendruck",
+  "folder": "Mini-Platinen",
+  "boards": [{"ref": "P", "module": "mini_latch"}],
+  "wires": [
+    ["P.T1.nY", "P.N1.A"],
+    ["P.N2.Y", "P.N1.B"],
+    ["P.T2.nY", "P.N2.B"],
+    ["P.N1.Y", "P.N2.A", "P.L0.A"],
+    ["P.N2.Y", "P.L1.A"]
+  ],
+  "steps": [
+    {"press": "P.T1", "expect": {"P.L0": 1, "P.L1": 0}},
+    {"press": "P.T2", "expect": {"P.L0": 0, "P.L1": 1}},
+    {"press": "P.T2", "expect": {"P.L0": 0, "P.L1": 1}},
+    {"press": "P.T1", "expect": {"P.L0": 1, "P.L1": 0}}
+  ]
+}

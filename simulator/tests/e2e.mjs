@@ -42,11 +42,31 @@ const WIDE = { boards: [MAIN, ...["M01", "M02", "M03", "M04", "M05", "M06", "M07
 const READY = "window.bitbench && bitbench.ready && bitbench.state";
 
 await page.goto(url);
-await js("localStorage.clear()");
+// The page stores the bench when it is left; without that the next visit is the first one.
+await js("localStorage.clear(); Storage.prototype.setItem = () => {}");
 await page.reload();
 const t0 = Date.now();
 await page.waitForFunction(READY + " && Object.keys(bitbench.state.levels).length > 10", { timeout: 90000 });
 console.log("        engine ready after " + (Date.now() - t0) + " ms");
+
+// The first visit: the mini board with a finished circuit, for which the play button is enough
+{
+  const count = () => js("state.units['P.Z'].display");
+  check("first visit shows the mini board, wired", await js("[current.boards.map((b) => b.module), current.wires.length]"), [["mini"], 10]);
+  check("its title has no id in front", (await js("document.querySelector('#l-boards .title').textContent")).includes("·"), false);
+  check("the play button asks to be pressed", await js("document.getElementById('b-play').classList.contains('invite')"), true);
+  await js("document.getElementById('s-speed').value = '20'; document.getElementById('b-play').click()");
+  const seen = new Set();
+  for (let i = 0; i < 40 && seen.size < 4; i++) { await sleep(25); seen.add(await count()); }
+  await js("document.getElementById('b-play').click(); document.getElementById('s-speed').value = '1'"); await idle();
+  check("play makes it count from 0 to 3", [...seen].sort(), [0, 1, 2, 3]);
+  check("and the invitation is gone", await js("document.getElementById('b-play').classList.contains('invite')"), false);
+  await js("bench.addBoard('mini')"); await idle();
+  check("another mini board brings its wires along", await js("[current.boards.map((b) => b.ref), current.wires.length]"), [["P", "P_2"], 20]);
+  await js("bench.undo()"); await idle();
+  check("undo takes board and wires away", await js("[current.boards.length, current.wires.length]"), [1, 10]);
+  await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+}
 
 // Plug a half adder: by tapping and by dragging
 for (const [a, b] of [["H|H.S0.Y", "H|H.XA1.A"], ["H|H.S1.Y", "H|H.XA1.B"], ["H|H.S0.Y", "H|H.AA1.A"], ["H|H.S1.Y", "H|H.AA1.B"], ["H|H.XA1.Y", "H|H.L0.A"]]) { await tap(pin(a)); await tap(pin(b)); }

@@ -136,7 +136,7 @@
  "help.privacy": "Simuleringen körs i den här webbläsaren med referenssimulatorn modsim.py på Pyodide. Inga data skickas till servern.",
  "help.removeWire": "<b>Ta bort en tråd:</b> tryck på tråden, sedan ”Ta bort tråd” eller Delete-tangenten.",
  "help.save": "<b>Sparpunkter:</b> under ”Testa” försätter de numrerade knapparna kretsen i tillståndet efter det steget; därifrån fortsätter du för hand, med klockan eller med ”Nästa steg”. ”+ Spara tillstånd” behåller det nuvarande tillståndet inklusive minnesinnehåll; sparade tillstånd lagras med bänken och exportfilen.",
- "help.start1": "Öppna en färdig krets under <b>Exempel</b> eller koppla ihop två stift på huvudkortet: tryck på det ena och sedan på det andra.",
+ "help.start1": "Öppna en färdig krets under <b>Exempel</b> eller koppla ihop två stift: tryck på det ena och sedan på det andra.",
  "help.start2": "Starta klockan med knappen ▶ uppe till höger. Samma knapp stoppar den.",
  "help.start3": "Tryck på brytare och tryckknappar på kortet och titta på lysdioderna.",
  "help.start4": "<b>Testa</b> på fliken <b>Körning</b> kontrollerar om kretsen gör det den ska.",

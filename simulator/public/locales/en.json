@@ -136,7 +136,7 @@
  "help.privacy": "The simulation runs in this browser with the reference simulator modsim.py on Pyodide. No data is sent to the server.",
  "help.removeWire": "<b>Remove a wire:</b> tap the wire, then “Remove wire” or the Delete key.",
  "help.save": "<b>Savepoints:</b> in “Test” the numbered buttons put the circuit into the state after that step, and you carry on from there by hand, with the clock or with “Next step”. “+ Save state” keeps the present state, memory contents included; saved states are stored with the bench and its export file.",
- "help.start1": "Load a ready-made circuit under <b>Examples</b>, or connect two pins of the main board: tap one, then the other.",
+ "help.start1": "Load a ready-made circuit under <b>Examples</b>, or connect two pins: tap one, then the other.",
  "help.start2": "Start the clock with the ▶ button at the top right. The same button stops it.",
  "help.start3": "Tap switches and push buttons on the board and watch the LEDs.",
  "help.start4": "<b>Test</b> in the tab <b>Run</b> checks whether the circuit does what it should.",

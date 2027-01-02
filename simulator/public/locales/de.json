@@ -136,7 +136,7 @@
  "help.privacy": "Gerechnet wird in diesem Browser mit dem Referenz-Simulator modsim.py über Pyodide. Es werden keine Daten an den Server geschickt.",
  "help.removeWire": "<b>Kabel entfernen:</b> Kabel antippen, dann „Kabel entfernen“ oder die Entf-Taste.",
  "help.save": "<b>Speicherpunkte:</b> Unter „Prüfen“ versetzen die nummerierten Knöpfe die Schaltung in den Zustand nach dem jeweiligen Schritt. Von dort geht es von Hand, mit dem Takt oder mit „Nächster Schritt“ weiter. „+ Zustand speichern“ merkt sich den jetzigen Zustand samt Speicherinhalt; gespeicherte Zustände werden mit dem Tisch und der Exportdatei aufbewahrt.",
- "help.start1": "Lade unter <b>Beispiele</b> eine fertige Schaltung oder verbinde zwei Stifte der Hauptplatine: erst den einen antippen, dann den anderen.",
+ "help.start1": "Lade unter <b>Beispiele</b> eine fertige Schaltung oder verbinde zwei Stifte: erst den einen antippen, dann den anderen.",
  "help.start2": "Starte den Takt mit dem Knopf ▶ oben rechts. Derselbe Knopf hält ihn an.",
  "help.start3": "Tippe Schalter und Taster auf der Platine an und beobachte die LEDs.",
  "help.start4": "<b>Prüfen</b> im Reiter <b>Ablauf</b> zeigt, ob die Schaltung tut, was sie soll.",

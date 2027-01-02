@@ -1,0 +1,21 @@
+{
+  "name": "61-mini-counter",
+  "title": "Mini-Platine: Zwei Flipflops zählen von 0 bis 3",
+  "folder": "Mini-Platinen",
+  "boards": [{"ref": "P", "module": "mini"}],
+  "wires": [
+    ["P.CLK.Y", "P.FF1.CLK"],
+    ["P.FF1.nQ", "P.FF1.D", "P.FF2.CLK"],
+    ["P.FF2.nQ", "P.FF2.D"],
+    ["P.RST.nY", "P.FF1.nCLR", "P.FF2.nCLR"],
+    ["P.FF1.Q", "P.L0.A", "P.Z.D0"],
+    ["P.FF2.Q", "P.L1.A", "P.Z.D1"]
+  ],
+  "steps": [
+    {"press": "P.RST", "expect": {"P.Z": 0}},
+    {"clock": 1, "source": "P.CLK", "expect": {"P.Z": 1}},
+    {"clock": 1, "source": "P.CLK", "expect": {"P.Z": 2}},
+    {"clock": 1, "source": "P.CLK", "expect": {"P.Z": 3}},
+    {"clock": 1, "source": "P.CLK", "expect": {"P.Z": 0}}
+  ]
+}

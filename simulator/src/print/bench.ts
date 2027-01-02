@@ -3,7 +3,7 @@
  * Made for typesetting: no filters, no embedded HTML, text stays text, and the same input gives the same output.
  * With `crop`, every board shows only the groups that carry a wire; the font size stays the same.
  */
-import { BUS_PITCH, GAP, GROUP_PAD, GROUP_TITLE, GROUP_W, HEADER, PITCH, UNIT_HEAD, UNIT_W, computeLayout, pinLabel } from "../layout.ts";
+import { BUS_PITCH, GAP, GROUP_PAD, GROUP_TITLE, GROUP_W, HEADER, PITCH, UNIT_HEAD, UNIT_W, computeLayout, moduleTitle, pinLabel } from "../layout.ts";
 import { expand } from "../names.ts";
 import type { Group, ModuleDef, Setup, Unit } from "../types.ts";
 
@@ -32,7 +32,6 @@ const NOT_A_CHIP = ["SWITCH", "BUTTON", "CLOCK", "LED", "CONSTANT", "DIGIT", "BU
 /** Models that get no small chip picture between their pins. */
 const NO_PICTURE = [...NOT_A_CHIP, "HEX_DISPLAY", "DECIMAL_DISPLAY", "DAC_COMPARATOR", "SENSOR", "ROTARY_ENCODER"];
 const FONT = 'font-family="DejaVu Sans, Verdana, sans-serif"';
-const MAINBOARD = "mainboard";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** A number with at most two decimals. */
@@ -224,7 +223,7 @@ export function drawBench(setup: Setup, defs: Record<string, ModuleDef>, options
     let labels = "";
     s += `<g transform="translate(${num(p.x)},${num(p.y)})">`;
     s += `<rect width="${num(p.w)}" height="${num(p.h)}" rx="12" fill="#eef1f5" stroke="#222" stroke-width="1.6"/>`;
-    s += text(14, 25, (p.def.id === MAINBOARD ? "" : p.def.id + " · ") + p.def.name + "   [" + p.ref + "]", 15, ' font-weight="700"');
+    s += text(14, 25, moduleTitle(p.def) + "   [" + p.ref + "]", 15, ' font-weight="700"');
     for (const g of p.groups) {
       s += `<rect x="${num(g.x)}" y="${num(g.y)}" width="${GROUP_W}" height="${num(g.h)}" rx="6" fill="#f8f9fb" stroke="#555" stroke-width="0.9"/>`;
       labels += label(g.x + GROUP_PAD, g.y + 15, g.title, 12, ' font-weight="700"');
@@ -424,7 +423,7 @@ function drawRouted(setup: Setup, defs: Record<string, ModuleDef>, options: Opti
   for (const p of plates) {
     let labels = "";
     s += `<rect x="${num(p.x)}" width="${num(p.w)}" height="${num(height)}" rx="12" fill="#eef1f5" stroke="#222" stroke-width="1.6"/>`;
-    s += text(p.x + 14, 25, (p.def.id === MAINBOARD ? "" : p.def.id + " · ") + p.def.name + "   [" + p.ref + "]", 15, ' font-weight="700"');
+    s += text(p.x + 14, 25, moduleTitle(p.def) + "   [" + p.ref + "]", 15, ' font-weight="700"');
     p.columns.forEach((column, index) => {
       const gx = p.x + p.channelX[index] + p.channelW[index];
       for (const g of column) {

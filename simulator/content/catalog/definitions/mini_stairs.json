@@ -1,0 +1,34 @@
+{
+  "id": "mini_stairs",
+  "name": "Mini-Platine: Wechselschaltung",
+  "level": "basic",
+  "purpose": "Licht im Treppenhaus: Jeder der beiden Schalter schaltet die Lampe um, gleich wie der andere steht. Ein XOR-Gatter genügt dafür.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "Schalter",
+      "units": [
+        {"ref": "S0", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S1", "model": "SWITCH", "outputs": ["Y"]}
+      ]
+    },
+    {
+      "title": "1 × XOR",
+      "chip": "7486",
+      "units": [
+        {"ref": "X", "model": "XOR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 1}
+      ]
+    },
+    {
+      "title": "Ausgänge",
+      "units": [
+        {"ref": "L0", "model": "LED", "inputs": {"A": 0}}
+      ]
+    }
+  ],
+  "wires": [
+    ["S0.Y", "X1.A"],
+    ["S1.Y", "X1.B"],
+    ["X1.Y", "L0.A"]
+  ]
+}

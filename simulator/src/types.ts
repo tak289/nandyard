@@ -31,6 +31,8 @@ export interface ModuleDef {
   id: string; name: string; level: string; purpose?: string; simulation?: string; groups: GroupDef[];
   /** Fixed traces between units of the board. */
   nets?: string[][];
+  /** Wires that are plugged when the board is put on the bench. They are ordinary wires and can be pulled out. */
+  wires?: string[][];
   /** Fixed connections to the bus cable: pin of the board -> bus line. */
   bus?: Record<string, string>;
   /** Drawing of a finished board, see content/panels. Without it the units stand in groups with header pins. */

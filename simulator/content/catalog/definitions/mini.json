@@ -1,0 +1,45 @@
+{
+  "id": "mini",
+  "name": "Mini-Platine: Zähler bis 3",
+  "level": "basic",
+  "purpose": "Der Einstieg: ein Taktgeber lässt eine Lampe blinken, zwei Flipflops zählen von 0 bis 3. Alles ist schon verkabelt, der Takt genügt. Die Kabel lassen sich umstecken.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "Takt und Taster",
+      "units": [
+        {"ref": "CLK", "model": "CLOCK", "outputs": ["Y"]},
+        {"ref": "RST", "model": "BUTTON", "outputs": ["nY"]}
+      ]
+    },
+    {
+      "title": "2 × D-Flipflop",
+      "chip": "7474",
+      "units": [
+        {"ref": "FF", "model": "DFF", "inputs": {"D": 0, "CLK": 0, "nPRE": 1, "nCLR": 1}, "outputs": ["Q", "nQ"], "count": 2}
+      ]
+    },
+    {
+      "title": "Ausgänge",
+      "units": [
+        {"ref": "L0", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L1", "model": "LED", "inputs": {"A": 0}}
+      ]
+    },
+    {
+      "title": "Ziffernanzeige",
+      "chip": "744511",
+      "units": [
+        {"ref": "Z", "model": "DIGIT", "inputs": {"D[0:3]": 0}, "params": {"order": ["D0", "D1", "D2", "D3"]}, "labels": {"D0": "1", "D1": "2", "D2": "4", "D3": "8"}}
+      ]
+    }
+  ],
+  "wires": [
+    ["CLK.Y", "FF1.CLK"],
+    ["FF1.nQ", "FF1.D", "FF2.CLK"],
+    ["FF2.nQ", "FF2.D"],
+    ["RST.nY", "FF1.nCLR", "FF2.nCLR"],
+    ["FF1.Q", "L0.A", "Z.D0"],
+    ["FF2.Q", "L1.A", "Z.D1"]
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "mini_light",
+  "name": "Mini-Platine: Lauflicht",
+  "level": "basic",
+  "purpose": "Ein Licht läuft über sechs Lampen und beginnt von vorn. Der Zählerbaustein 4017 hat für jeden Schritt einen eigenen Ausgang, der siebte setzt ihn zurück.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "Takt",
+      "units": [
+        {"ref": "CLK", "model": "CLOCK", "outputs": ["Y"]}
+      ]
+    },
+    {
+      "title": "Dezimalzähler 1 aus 10",
+      "chip": "4017",
+      "units": [
+        {"ref": "DZ", "model": "4017", "inputs": {"CLK": 0, "CKEN": 0, "RST": 0}, "outputs": ["Q[0:9]", "CO"]}
+      ]
+    },
+    {
+      "title": "Ausgänge",
+      "units": [
+        {"ref": "L0", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L1", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L2", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L3", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L4", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L5", "model": "LED", "inputs": {"A": 0}}
+      ]
+    }
+  ],
+  "wires": [
+    ["CLK.Y", "DZ.CLK"],
+    ["DZ.Q[0:5]", "L[0:5].A"],
+    ["DZ.Q6", "DZ.RST"]
+  ]
+}

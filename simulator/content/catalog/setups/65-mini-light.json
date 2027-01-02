@@ -1,0 +1,19 @@
+{
+  "name": "65-mini-light",
+  "title": "Mini-Platine: Ein Licht läuft über sechs Lampen",
+  "folder": "Mini-Platinen",
+  "boards": [{"ref": "P", "module": "mini_light"}],
+  "wires": [
+    ["P.CLK.Y", "P.DZ.CLK"],
+    ["P.DZ.Q[0:5]", "P.L[0:5].A"],
+    ["P.DZ.Q6", "P.DZ.RST"]
+  ],
+  "steps": [
+    {"clock": 1, "source": "P.CLK", "expect": {"P.L0": 0, "P.L1": 1}},
+    {"clock": 1, "source": "P.CLK", "expect": {"P.L1": 0, "P.L2": 1}},
+    {"clock": 1, "source": "P.CLK", "expect": {"P.L2": 0, "P.L3": 1}},
+    {"clock": 1, "source": "P.CLK", "expect": {"P.L3": 0, "P.L4": 1}},
+    {"clock": 1, "source": "P.CLK", "expect": {"P.L4": 0, "P.L5": 1}},
+    {"clock": 1, "source": "P.CLK", "expect": {"P.L5": 0, "P.L0": 1}}
+  ]
+}

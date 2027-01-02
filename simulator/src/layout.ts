@@ -30,6 +30,9 @@ export function pinLabel(pin: string, labels?: Record<string, string>): string {
   return pin.replace(/^n(?=[A-Z0-9])/, "¬").replace(/^(\d)n(?=[A-Z])/, "$1¬");
 }
 
+/** Title of a module. The boards with a word as their id, such as the main board, are known by their name alone. */
+export const moduleTitle = (module: { id: string; name: string }): string => (/^[a-z]/.test(module.id) ? "" : module.id + " · ") + module.name;
+
 /** Number of pin rows a unit needs; displays need room for their picture even with few pins. */
 function rows(unit: Unit): number {
   let n = Math.max(unit.inputs.length, unit.outputs.length, 1);

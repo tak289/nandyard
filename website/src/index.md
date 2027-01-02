@@ -7,11 +7,11 @@ description: Put boards on a bench, plug in the wires, and watch what the gates 
 headline: Digital logic you can plug together
 open: Open Nandyard
 note: Runs in the browser. No account, no installation.
-shot: The Nandyard bench with the main board and the counter module, wired up as electronic dice. Opens this example.
+shot: Two Nandyard boards joined by colourful wires. A register stores the number set with three switches, and the digit shows 7. Opens this example.
 other: { url: /de/, lang: de, name: Deutsch }
 points:
   - title: Wire it
-    text: A main board and nine modules, from NAND gates and flip-flops to counters, shift registers and adders.
+    text: Six mini boards to start with, a main board and nine modules, from NAND gates and flip-flops to counters, shift registers and adders.
   - title: Check it
     text: Single steps, truth table, timing diagram and test steps show whether your circuit does what it should.
   - title: Build it

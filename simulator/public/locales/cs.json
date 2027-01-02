@@ -136,7 +136,7 @@
  "help.privacy": "Simulace běží v tomto prohlížeči s referenčním simulátorem modsim.py na Pyodide. Na server se neodesílají žádná data.",
  "help.removeWire": "<b>Odebrání vodiče:</b> klepněte na vodič, potom na „Odebrat vodič“ nebo klávesu Delete.",
  "help.save": "<b>Body uložení:</b> v části „Test“ uvedou číslovaná tlačítka obvod do stavu po daném kroku; odtud pokračujete ručně, hodinami nebo tlačítkem „Další krok“. „+ Uložit stav“ si zapamatuje současný stav včetně obsahu paměti; uložené stavy se uchovávají se stolem a exportním souborem.",
- "help.start1": "V <b>Příklady</b> načtěte hotový obvod, nebo propojte dva vývody hlavní desky: klepněte na jeden a pak na druhý.",
+ "help.start1": "V <b>Příklady</b> načtěte hotový obvod, nebo propojte dva vývody: klepněte na jeden a pak na druhý.",
  "help.start2": "Spusťte hodiny tlačítkem ▶ vpravo nahoře. Stejné tlačítko je zastaví.",
  "help.start3": "Klepejte na přepínače a tlačítka na desce a sledujte LED.",
  "help.start4": "<b>Test</b> na kartě <b>Průběh</b> ověří, zda obvod dělá, co má.",

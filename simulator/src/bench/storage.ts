@@ -59,6 +59,11 @@ export function keepIfOwn(before: Setup): boolean {
   try { mark = localStorage.getItem(LOADED_STORE); } catch { /* storage blocked */ }
   const own = fingerprint(before) !== mark && hasWork(before);
   if (own) keepBench(before);
-  try { localStorage.setItem(LOADED_STORE, fingerprint(exportBench())); } catch { /* storage full or blocked */ }
+  markLoaded();
   return own;
+}
+
+/** Marks the bench as it is now as loaded: until it is changed, it is not work of the user. */
+export function markLoaded(): void {
+  try { localStorage.setItem(LOADED_STORE, fingerprint(exportBench())); } catch { /* storage full or blocked */ }
 }

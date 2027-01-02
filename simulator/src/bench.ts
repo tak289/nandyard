@@ -6,7 +6,8 @@
  */
 import { engine, sendLogLevel } from "./bench/connection";
 import { updateHistoryButtons } from "./bench/loading";
-import { MAINBOARD } from "./setup";
+import { loadModules, moduleDef } from "./bench/modules";
+import { MAINBOARD, MINIBOARD, baseRef, suppliedWires } from "./setup";
 import type { Setup } from "./types";
 import "./bench/pointer";
 
@@ -24,9 +25,15 @@ export {
   setAllWires, setAngled, setDisabledWires, setHidden, setInputKey, showHint, toggleWire,
 } from "./bench/editing";
 export { createLink, exportFile, importBench, importFile, loadFresh, recoverBench, redo, remember, replaceBench, undo } from "./bench/loading";
-export { exportBench, keepBench, keptBench, save, savedBench } from "./bench/storage";
+export { exportBench, keepBench, keptBench, markLoaded, save, savedBench } from "./bench/storage";
 
 export const EMPTY_BENCH: Setup = { boards: [{ ref: "H", module: MAINBOARD }] };
+/** What a first visit finds: the mini board, whose circuit only waits for the clock. */
+export async function firstBench(): Promise<Setup> {
+  await loadModules([MINIBOARD]);
+  const ref = baseRef(MINIBOARD);
+  return { boards: [{ ref, module: MINIBOARD }], wires: suppliedWires(moduleDef(MINIBOARD), ref) };
+}
 /** True once the engine has started. */
 export const isReady = (): boolean => engine.ready;
 /** True while several commands are unanswered; periodic commands such as the clock then skip a beat. */

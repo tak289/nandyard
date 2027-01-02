@@ -1,0 +1,26 @@
+{
+  "name": "63-mini-adder",
+  "title": "Mini-Platine: Drei Bits addieren",
+  "folder": "Mini-Platinen",
+  "boards": [{"ref": "P", "module": "mini_adder"}],
+  "wires": [
+    ["P.S0.Y", "P.X1.A", "P.A1.A"],
+    ["P.S1.Y", "P.X1.B", "P.A1.B"],
+    ["P.X1.Y", "P.X2.A", "P.A2.A"],
+    ["P.S2.Y", "P.X2.B", "P.A2.B"],
+    ["P.A1.Y", "P.O1.A"],
+    ["P.A2.Y", "P.O1.B"],
+    ["P.X2.Y", "P.L0.A", "P.Z.D0"],
+    ["P.O1.Y", "P.L1.A", "P.Z.D1"]
+  ],
+  "steps": [
+    {"set": {"P.S0": 0, "P.S1": 0, "P.S2": 0}, "expect": {"P.Z": 0}},
+    {"set": {"P.S0": 1, "P.S1": 0, "P.S2": 0}, "expect": {"P.Z": 1}},
+    {"set": {"P.S0": 0, "P.S1": 1, "P.S2": 0}, "expect": {"P.Z": 1}},
+    {"set": {"P.S0": 1, "P.S1": 1, "P.S2": 0}, "expect": {"P.Z": 2}},
+    {"set": {"P.S0": 0, "P.S1": 0, "P.S2": 1}, "expect": {"P.Z": 1}},
+    {"set": {"P.S0": 1, "P.S1": 0, "P.S2": 1}, "expect": {"P.Z": 2}},
+    {"set": {"P.S0": 0, "P.S1": 1, "P.S2": 1}, "expect": {"P.Z": 2}},
+    {"set": {"P.S0": 1, "P.S1": 1, "P.S2": 1}, "expect": {"P.Z": 3}}
+  ]
+}

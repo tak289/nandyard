@@ -136,7 +136,7 @@
  "help.privacy": "A szimuláció ebben a böngészőben fut a modsim.py referenciaszimulátorral, Pyodide-on. A kiszolgálóra nem kerül adat.",
  "help.removeWire": "<b>Vezeték eltávolítása:</b> koppintson a vezetékre, majd a „Vezeték törlése” gombra vagy a Delete billentyűre.",
  "help.save": "<b>Mentési pontok:</b> a „Teszt” alatt a számozott gombok az áramkört az adott lépés utáni állapotba állítják; onnan kézzel, az órajellel vagy a „Következő lépés” gombbal lehet folytatni. Az „+ Állapot mentése” megjegyzi a jelenlegi állapotot a memória tartalmával együtt; a mentett állapotok az asztallal és az exportfájllal együtt megmaradnak.",
- "help.start1": "Töltsön be egy kész áramkört itt: <b>Példák</b>, vagy kösse össze a főpanel két lábát: koppintson az egyikre, majd a másikra.",
+ "help.start1": "Töltsön be egy kész áramkört itt: <b>Példák</b>, vagy kösse össze két lábat: koppintson az egyikre, majd a másikra.",
  "help.start2": "Indítsa el az órajelet a jobb felső ▶ gombbal. Ugyanez a gomb állítja le.",
  "help.start3": "Koppintson a panel kapcsolóira és nyomógombjaira, és figyelje a LED-eket.",
  "help.start4": "A <b>Futtatás</b> lapon a <b>Teszt</b> gomb ellenőrzi, hogy az áramkör azt teszi-e, amit kell.",

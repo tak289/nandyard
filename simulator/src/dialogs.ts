@@ -12,6 +12,7 @@ import { benchShortcuts } from "./bench-keys";
 import { $, copyText, errorText, html } from "./dom";
 import { flag } from "./flags";
 import { LANGUAGES, isolate, language, setLanguage, tr } from "./i18n";
+import { moduleTitle } from "./layout";
 import { logger } from "./log";
 import { drawShortcuts } from "./shortcuts";
 import { tests, ui as testsUi } from "./tests";
@@ -20,7 +21,7 @@ import type { ExampleInfo, Savepoint } from "./types";
 import * as vector from "./vector";
 
 const log = logger("dialogs");
-export const VERSION = "1.9.0";
+export const VERSION = "1.10.0";
 const dialog = (id: string) => $<HTMLDialogElement>(id);
 
 // ---------------------------------------------------------------- lists
@@ -74,7 +75,7 @@ async function showModules(): Promise<void> {
     let level = "";
     for (const m of await api.modules()) {
       if (m.level !== level) { level = m.level; html("div", { class: "level-heading" }, box, tr("level." + level)); }
-      addEntry(box, { text: (m.id === "mainboard" ? "" : m.id + " · ") + m.name, small: m.purpose, action: () => { addBoard(m.id).catch((e) => notify(errorText(e))); } });
+      addEntry(box, { text: moduleTitle(m), small: m.purpose, action: () => { addBoard(m.id).catch((e) => notify(errorText(e))); } });
     }
   } catch (e) { html("p", { class: "error" }, box, tr("status.catalogFailed", errorText(e))); }
 }
@@ -220,7 +221,7 @@ function showInfo(ref: string): void {
   const b = board(ref);
   if (!b) return;
   const def = moduleDef(b.module), box = $("d-info-content");
-  $("d-info-title").textContent = (def.id === "mainboard" ? "" : def.id + " · ") + def.name;
+  $("d-info-title").textContent = moduleTitle(def);
   box.replaceChildren();
   html("p", {}, box, def.purpose || "");
   if (def.simulation) html("p", {}, box, tr("info.simulation", def.simulation));

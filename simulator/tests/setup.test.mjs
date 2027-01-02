@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { computeLayout, wirePairs } from "../src/layout.ts";
-import { SetupError, benchOf, circuitOf, fingerprint, hasWork, hiddenIn, inputPositions, linkSetup, readSetup, setupOf, viewOf, wireColor } from "../src/setup.ts";
+import { SetupError, benchOf, circuitOf, fingerprint, hasWork, hiddenIn, inputPositions, linkSetup, readSetup, setupOf, suppliedWires, viewOf, wireColor } from "../src/setup.ts";
 import { readLink, writeLink } from "../src/link.ts";
 import { History } from "../src/history.ts";
 
@@ -24,6 +24,17 @@ const store = (bench, inputs = {}) => copy(setupOf(bench, inputs, view));
     assert.equal(fingerprint(stored), fingerprint(store(load(stored))), name);
   }
   console.log("examples opened and stored:", names.length);
+}
+
+{ // a board that brings its wires along is the same circuit as the example made of it
+  const supplied = readdirSync(new URL("definitions/", catalog)).map((f) => json("definitions/" + f)).filter((def) => def.wires);
+  const examples = readdirSync(new URL("setups/", catalog)).map((f) => json("setups/" + f));
+  for (const def of supplied) {
+    const example = examples.find((e) => e.boards.length === 1 && e.boards[0].module === def.id);
+    assert.ok(example, def.id + " has an example");
+    assert.deepEqual(suppliedWires(def, example.boards[0].ref), example.wires.flatMap(wirePairs), def.id);
+  }
+  assert.ok(supplied.length >= 6);
 }
 
 const main = { boards: [{ ref: "H", module: "mainboard" }, { ref: "M", module: "M06" }], wires: [["H.S[0:1].Y", "BUS.B[0:1]"], ["H.S2.Y", "H.L0.A"], ["BUS.B3", "BUS.B4"]] };

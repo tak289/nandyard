@@ -1,0 +1,45 @@
+{
+  "id": "mini_decade",
+  "name": "Mini-Platine: Zähler bis 9",
+  "level": "basic",
+  "purpose": "Ein Zählerbaustein zählt die Takte. Sobald er 9 zeigt, sorgt das NAND-Gatter dafür, dass er mit dem nächsten Takt wieder 0 lädt.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "Takt und Taster",
+      "units": [
+        {"ref": "CLK", "model": "CLOCK", "outputs": ["Y"]},
+        {"ref": "RST", "model": "BUTTON", "outputs": ["nY"]}
+      ]
+    },
+    {
+      "title": "4-Bit-Zähler, ladbar",
+      "chip": "74161",
+      "units": [
+        {"ref": "C", "model": "74161", "inputs": {"CLK": 0, "nCLR": 1, "nLOAD": 1, "ENP": 1, "ENT": 1, "D[0:3]": 0}, "outputs": ["Q[0:3]", "RCO"]}
+      ]
+    },
+    {
+      "title": "1 × NAND",
+      "chip": "7400",
+      "units": [
+        {"ref": "N", "model": "NAND", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 1}
+      ]
+    },
+    {
+      "title": "Ziffernanzeige",
+      "chip": "744511",
+      "units": [
+        {"ref": "Z", "model": "DIGIT", "inputs": {"D[0:3]": 0}, "params": {"order": ["D0", "D1", "D2", "D3"]}, "labels": {"D0": "1", "D1": "2", "D2": "4", "D3": "8"}}
+      ]
+    }
+  ],
+  "wires": [
+    ["CLK.Y", "C.CLK"],
+    ["RST.nY", "C.nCLR"],
+    ["C.Q[0:3]", "Z.D[0:3]"],
+    ["C.Q0", "N1.A"],
+    ["C.Q3", "N1.B"],
+    ["N1.Y", "C.nLOAD"]
+  ]
+}

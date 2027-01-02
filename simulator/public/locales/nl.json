@@ -136,7 +136,7 @@
  "help.privacy": "De simulatie draait in deze browser met de referentiesimulator modsim.py op Pyodide. Er worden geen gegevens naar de server gestuurd.",
  "help.removeWire": "<b>Draad verwijderen:</b> tik op de draad, dan op ‘Draad verwijderen’ of de Delete-toets.",
  "help.save": "<b>Opslagpunten:</b> onder „Testen” brengen de genummerde knoppen de schakeling in de toestand na die stap; van daaruit ga je met de hand, met de klok of met „Volgende stap” verder. „+ Toestand opslaan” bewaart de huidige toestand, inclusief geheugeninhoud; opgeslagen toestanden worden met de werkbank en het exportbestand bewaard.",
- "help.start1": "Laad onder <b>Voorbeelden</b> een kant-en-klare schakeling of verbind twee pennen van de hoofdprint: tik eerst op de ene, dan op de andere.",
+ "help.start1": "Laad onder <b>Voorbeelden</b> een kant-en-klare schakeling of verbind twee pennen: tik eerst op de ene, dan op de andere.",
  "help.start2": "Start de klok met de knop ▶ rechtsboven. Dezelfde knop stopt hem.",
  "help.start3": "Tik op schakelaars en drukknoppen op de print en kijk naar de leds.",
  "help.start4": "<b>Testen</b> op het tabblad <b>Verloop</b> controleert of de schakeling doet wat ze moet doen.",

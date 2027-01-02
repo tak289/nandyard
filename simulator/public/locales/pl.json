@@ -136,7 +136,7 @@
  "help.privacy": "Symulacja działa w tej przeglądarce z użyciem wzorcowego symulatora modsim.py w Pyodide. Żadne dane nie są wysyłane na serwer.",
  "help.removeWire": "<b>Usuwanie przewodu:</b> dotknij przewodu, potem „Usuń przewód” lub klawisz Delete.",
  "help.save": "<b>Punkty zapisu:</b> w „Test” ponumerowane przyciski ustawiają układ w stanie po danym kroku; dalej można działać ręcznie, zegarem lub przyciskiem „Następny krok”. „+ Zapisz stan” zapamiętuje obecny stan wraz z zawartością pamięci; zapisane stany są przechowywane ze stołem i plikiem eksportu.",
- "help.start1": "Wczytaj gotowy układ w <b>Przykłady</b> albo połącz dwa piny płytki głównej: dotknij jednego, a potem drugiego.",
+ "help.start1": "Wczytaj gotowy układ w <b>Przykłady</b> albo połącz dwa piny: dotknij jednego, a potem drugiego.",
  "help.start2": "Uruchom zegar przyciskiem ▶ w prawym górnym rogu. Ten sam przycisk go zatrzymuje.",
  "help.start3": "Dotykaj przełączników i przycisków na płytce i obserwuj diody LED.",
  "help.start4": "<b>Test</b> na karcie <b>Przebieg</b> sprawdza, czy układ działa tak, jak powinien.",

@@ -136,7 +136,7 @@
  "help.privacy": "Simuleringen kører i denne browser med referencesimulatoren modsim.py på Pyodide. Der sendes ingen data til serveren.",
  "help.removeWire": "<b>Fjern en ledning:</b> tryk på ledningen, derefter »Fjern ledning« eller Delete-tasten.",
  "help.save": "<b>Gemmepunkter:</b> under „Test“ sætter de nummererede knapper kredsløbet i tilstanden efter det pågældende trin; derfra fortsætter du i hånden, med uret eller med „Næste trin“. „+ Gem tilstand“ husker den nuværende tilstand inklusive hukommelsens indhold; gemte tilstande opbevares med bordet og eksportfilen.",
- "help.start1": "Hent et færdigt kredsløb under <b>Eksempler</b>, eller forbind to ben på hovedprintet: Tryk på det ene og så på det andet.",
+ "help.start1": "Hent et færdigt kredsløb under <b>Eksempler</b>, eller forbind to ben: Tryk på det ene og så på det andet.",
  "help.start2": "Start takten med knappen ▶ øverst til højre. Den samme knap stopper den.",
  "help.start3": "Tryk på kontakter og trykknapper på printet, og hold øje med lysdioderne.",
  "help.start4": "<b>Test</b> på fanen <b>Forløb</b> kontrollerer, om kredsløbet gør, hvad det skal.",

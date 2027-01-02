@@ -136,7 +136,7 @@
  "help.privacy": "La simulation tourne dans ce navigateur avec le simulateur de référence modsim.py sur Pyodide. Aucune donnée n’est envoyée au serveur.",
  "help.removeWire": "<b>Retirer un fil :</b> touchez le fil, puis « Retirer le fil » ou la touche Suppr.",
  "help.save": "<b>Points de sauvegarde :</b> dans « Tester », les boutons numérotés mettent le circuit dans l’état qui suit l’étape correspondante ; on continue ensuite à la main, avec l’horloge ou avec « Étape suivante ». « + Enregistrer l’état » conserve l’état actuel, contenu de la mémoire compris ; les états enregistrés sont conservés avec l’établi et son fichier d’export.",
- "help.start1": "Chargez un circuit tout prêt sous <b>Exemples</b>, ou reliez deux broches de la carte principale : touchez l’une, puis l’autre.",
+ "help.start1": "Chargez un circuit tout prêt sous <b>Exemples</b>, ou reliez deux broches : touchez l’une, puis l’autre.",
  "help.start2": "Démarrez l’horloge avec le bouton ▶ en haut à droite. Le même bouton l’arrête.",
  "help.start3": "Touchez les interrupteurs et les boutons-poussoirs de la carte et observez les LED.",
  "help.start4": "<b>Tester</b> dans l’onglet <b>Exécution</b> vérifie si le circuit fait ce qu’il doit.",

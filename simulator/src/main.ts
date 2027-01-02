@@ -43,7 +43,7 @@ function updateClock(): void {
   // A beat is skipped while the engine is busy, so that commands never pile up.
   if (clockRunning) clockTimer = window.setInterval(() => { if (!bench.engineBusy()) bench.send({ t: "clock" }); }, 500 / Number($<HTMLSelectElement>("s-speed").value));
 }
-function setClock(running: boolean): void { clockRunning = running; updateClock(); }
+function setClock(running: boolean): void { clockRunning = running; $("b-play").classList.remove("invite"); updateClock(); }
 $("b-clock").onclick = $("b-play").onclick = () => setClock(!clockRunning);
 $("s-speed").onchange = updateClock;
 $("b-step").onclick = () => { bench.send({ t: "clock" }); bench.send({ t: "clock" }); };
@@ -131,8 +131,8 @@ onLanguageChange(() => {
 
 /**
  * Starts the application: language, catalog, then the bench. The bench comes from the address if it carries
- * one, otherwise from the last visit, otherwise it starts with the mainboard alone. A link that cannot be used
- * changes nothing. The address "#new" starts without the bench of the last visit, in case that one does not load.
+ * one, otherwise from the last visit, otherwise it is the mini board with its finished circuit.
+ * A link that cannot be used changes nothing. The address "#new" starts without the bench of the last visit, in case that one does not load.
  */
 async function start(): Promise<void> {
   let openAddress = async (): Promise<void> => {};
@@ -155,8 +155,11 @@ async function start(): Promise<void> {
       catch (e) { mainLog.warn("shared bench unusable", e); bench.notify(tr("import.failed", errorText(e))); linked = null; }
     }
     if (!linked) {
-      const fresh = hash === "#new";
-      try { await bench.importBench(usable && !fresh ? usable : bench.EMPTY_BENCH); }
+      const fresh = hash === "#new", first = !usable && !fresh;
+      try {
+        await bench.importBench(first ? await bench.firstBench() : usable && !fresh ? usable : bench.EMPTY_BENCH);
+        if (first) { bench.markLoaded(); $("b-play").classList.add("invite"); }
+      }
       catch (e) { mainLog.warn("stored bench unusable, starting empty", e); if (usable) bench.keepBench(usable); await bench.importBench(bench.EMPTY_BENCH); }
       if (usable && fresh) bench.keepBench(usable);
     }

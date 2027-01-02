@@ -2,7 +2,7 @@
 
 Nandyard is a workbench for digital logic in the browser: put boards and modules on a bench, connect them with jumper
 wires and watch the circuit work. The main board and nine basic modules, a breadboard view with export as PDF, SVG and KiCad netlist, truth table,
-timing diagram, test steps and six examples, in 20 languages.
+timing diagram, test steps and twelve examples, in 20 languages.
 
 Website: <https://nandyard.dev>
 

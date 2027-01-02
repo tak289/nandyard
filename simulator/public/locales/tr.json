@@ -136,7 +136,7 @@
  "help.privacy": "Simülasyon bu tarayıcıda, Pyodide üzerinde çalışan modsim.py referans simülatörüyle yapılır. Sunucuya hiçbir veri gönderilmez.",
  "help.removeWire": "<b>Kablo çıkarma:</b> kabloya dokunun, ardından “Kabloyu çıkar” düğmesine veya Delete tuşuna basın.",
  "help.save": "<b>Kayıt noktaları:</b> “Test” bölümünde numaralı düğmeler devreyi ilgili adımdan sonraki duruma getirir; oradan elle, saatle veya “Sonraki adım” ile devam edersiniz. “+ Durumu kaydet” şimdiki durumu bellek içeriğiyle birlikte saklar; kayıtlı durumlar tezgâh ve dışa aktarma dosyasıyla birlikte tutulur.",
- "help.start1": "<b>Örnekler</b> altından hazır bir devre yükleyin veya ana kartın iki pinini bağlayın: önce birine, sonra diğerine dokunun.",
+ "help.start1": "<b>Örnekler</b> altından hazır bir devre yükleyin veya iki pini bağlayın: önce birine, sonra diğerine dokunun.",
  "help.start2": "Saati sağ üstteki ▶ düğmesiyle başlatın. Aynı düğme onu durdurur.",
  "help.start3": "Karttaki anahtarlara ve düğmelere dokunun ve LED’leri izleyin.",
  "help.start4": "<b>Çalıştırma</b> sekmesindeki <b>Test</b>, devrenin gerekeni yapıp yapmadığını denetler.",

@@ -14,6 +14,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; font: 15px/1.3 system-ui
 #b-play svg { width: 16px; height: 16px; fill: #a6ff7a; }
 #b-play .pause, #b-play.on .play { display: none; }
 #b-play.on .pause { display: inline; fill: #fff; }
+/* On the first visit the button asks to be pressed. */
+#b-play.invite { animation: invite 1.6s ease-in-out infinite; }
+@keyframes invite { 50% { box-shadow: 0 0 0 5px #a6ff7a66; border-color: #a6ff7a; } }
+@media (prefers-reduced-motion: reduce) { #b-play.invite { animation: none; box-shadow: 0 0 0 3px #a6ff7a66; } }
 #b-hint { border-color: #35c9e8; }
 #id-box { display: inline-flex; margin-block-end: 4px; }
 #id-field { font: 14px ui-monospace, monospace; width: 11.5em; min-height: 30px; padding: 3px 8px; color: #fff; background: #0f1114; border: 1px solid #555; border-radius: 6px 0 0 6px; text-align: center; direction: ltr; }

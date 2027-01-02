@@ -1,7 +1,7 @@
 /** Changing the bench: boards, wires, their selection and courses, hidden boards, hints, keys of the inputs. */
 import { tr } from "../i18n";
 import { logger } from "../log";
-import { MAINBOARD, wireColor } from "../setup";
+import { baseRef, suppliedWires, wireColor } from "../setup";
 import type { Point, WireEnd } from "../types";
 import { sendSetup } from "./circuit";
 import * as courses from "./courses";
@@ -9,7 +9,7 @@ import { draw, showWires } from "./draw";
 import { completeKeys } from "./inputs";
 import { notify } from "./levels";
 import { remember } from "./loading";
-import { layout, loadModules } from "./modules";
+import { layout, loadModules, moduleDef } from "./modules";
 import { placeAutomatically, reveal } from "./placing";
 import { board, current, select, selectedPin, selectedWire, shown, wireEnd } from "./state";
 import { save } from "./storage";
@@ -20,21 +20,23 @@ const log = logger("bench");
 
 // ---------------------------------------------------------------- boards
 
-/** A free reference for a new board: the module id, with _2, _3, ... if it is taken. */
+/** A free reference for a new board: its usual name (see setup.ts), with _2, _3, ... if it is taken. */
 function newRef(module: string): string {
-  const base = module === MAINBOARD ? "H" : module;
+  const base = baseRef(module);
   let ref = base, n = 1;
   while (board(ref)) ref = base + "_" + ++n;
   return ref;
 }
 
-/** Puts a new board of the given module to the right of all others. */
+/** Puts a new board of the given module to the right of all others, with the wires it brings along. */
 export async function addBoard(module: string): Promise<void> {
   await loadModules([module]);
   remember();
   let x = 0;
   for (const b of shown()) x = Math.max(x, b.x + layout(b.module).w + 90);
-  current.boards.push({ ref: newRef(module), module, x, y: 0 });
+  const ref = newRef(module);
+  current.boards.push({ ref, module, x, y: 0 });
+  for (const [a, b] of suppliedWires(moduleDef(module), ref)) current.wires.push({ a: { board: ref, pin: a }, b: { board: ref, pin: b }, color: wireColor(current.wires.length) });
   log.info("board added", module);
   draw(); showAll(); sendSetup();
 }

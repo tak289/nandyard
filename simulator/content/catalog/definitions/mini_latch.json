@@ -1,0 +1,37 @@
+{
+  "id": "mini_latch",
+  "name": "Mini-Platine: Speicher für ein Bit",
+  "level": "basic",
+  "purpose": "Zwei NAND-Gatter merken sich, welcher Taster zuletzt gedrückt war: T1 schaltet die Lampe ein, T2 schaltet sie aus. So beginnt jeder Speicher.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "2 Taster",
+      "units": [
+        {"ref": "T1", "model": "BUTTON", "outputs": ["nY"]},
+        {"ref": "T2", "model": "BUTTON", "outputs": ["nY"]}
+      ]
+    },
+    {
+      "title": "2 × NAND",
+      "chip": "7400",
+      "units": [
+        {"ref": "N", "model": "NAND", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 2}
+      ]
+    },
+    {
+      "title": "Ausgänge",
+      "units": [
+        {"ref": "L0", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L1", "model": "LED", "inputs": {"A": 0}}
+      ]
+    }
+  ],
+  "wires": [
+    ["T1.nY", "N1.A"],
+    ["N2.Y", "N1.B"],
+    ["T2.nY", "N2.B"],
+    ["N1.Y", "N2.A", "L0.A"],
+    ["N2.Y", "L1.A"]
+  ]
+}

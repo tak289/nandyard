@@ -6,9 +6,11 @@ import { assignKeys, inputsOf, isKeyTable, usedInputs, type Input } from "./inpu
 import { wirePairs } from "./layout.ts";
 import { upgradeSetup } from "./legacy.ts";
 import { isPinName, setupProblem, withoutMalformed } from "./names.ts";
-import type { Bench, Board, EditorData, EngineState, Layout, Point, Savepoint, Setup, Unit, View, Wire } from "./types.ts";
+import type { Bench, Board, EditorData, EngineState, Layout, ModuleDef, Point, Savepoint, Setup, Unit, View, Wire } from "./types.ts";
 
 export const MAINBOARD = "mainboard";
+/** The small board with a finished circuit that greets a first visit. */
+export const MINIBOARD = "mini";
 /** Colours of the wires in the order in which they are plugged. */
 const COLORS = ["#ff9f1c", "#2ec4b6", "#f15bb5", "#fee440", "#00bbf9", "#9b5de5", "#f3f3f3", "#8ac926", "#ff595e", "#c9ada7"];
 /** Colour of the wire with this place in the list. */
@@ -56,6 +58,15 @@ export function hiddenIn(d: Setup): Set<string> {
   const pins = [...(d.wires || []), ...(d.solution || [])].flat();
   if (!pins.length) return new Set();
   return new Set(d.boards.filter((b) => b.module === MAINBOARD && !pins.some((pin) => String(pin).startsWith(b.ref + "."))).map((b) => b.ref));
+}
+
+/** What a board of this module is called on the bench: H for the main board, P for a mini board, otherwise the module. */
+export const baseRef = (module: string): string => (module === MAINBOARD ? "H" : module.startsWith(MINIBOARD) ? "P" : module);
+
+/** The wires that a board of this module brings along, with the names of the pins on the bench. */
+export function suppliedWires(def: ModuleDef, ref: string): [string, string][] {
+  const full = (pin: string): string => (pin.startsWith("BUS.") ? pin : ref + "." + pin);
+  return (def.wires || []).flatMap(wirePairs).map(([a, b]) => [full(a), full(b)]);
 }
 
 /** Accepts the inputs on boards that are shown: only these get a key without being in use. */

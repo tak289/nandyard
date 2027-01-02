@@ -1,0 +1,62 @@
+{
+  "id": "mini_adder",
+  "name": "Mini-Platine: Volladdierer",
+  "level": "basic",
+  "purpose": "Zählt zusammen, wie viele der drei Schalter an sind. Die Lampen zeigen das Ergebnis als Dualzahl, die Ziffer zeigt es dezimal. Aus solchen Stufen besteht jeder Addierer.",
+  "columns": 2,
+  "groups": [
+    {
+      "title": "Schalter",
+      "units": [
+        {"ref": "S0", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S1", "model": "SWITCH", "outputs": ["Y"]},
+        {"ref": "S2", "model": "SWITCH", "outputs": ["Y"]}
+      ]
+    },
+    {
+      "title": "2 × XOR",
+      "chip": "7486",
+      "units": [
+        {"ref": "X", "model": "XOR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 2}
+      ]
+    },
+    {
+      "title": "2 × AND",
+      "chip": "7408",
+      "units": [
+        {"ref": "A", "model": "AND", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 2}
+      ]
+    },
+    {
+      "title": "1 × OR",
+      "chip": "7432",
+      "units": [
+        {"ref": "O", "model": "OR", "inputs": {"A": 0, "B": 0}, "outputs": ["Y", "nY"], "count": 1}
+      ]
+    },
+    {
+      "title": "Ausgänge",
+      "units": [
+        {"ref": "L0", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L1", "model": "LED", "inputs": {"A": 0}}
+      ]
+    },
+    {
+      "title": "Ziffernanzeige",
+      "chip": "744511",
+      "units": [
+        {"ref": "Z", "model": "DIGIT", "inputs": {"D[0:3]": 0}, "params": {"order": ["D0", "D1", "D2", "D3"]}, "labels": {"D0": "1", "D1": "2", "D2": "4", "D3": "8"}}
+      ]
+    }
+  ],
+  "wires": [
+    ["S0.Y", "X1.A", "A1.A"],
+    ["S1.Y", "X1.B", "A1.B"],
+    ["X1.Y", "X2.A", "A2.A"],
+    ["S2.Y", "X2.B", "A2.B"],
+    ["A1.Y", "O1.A"],
+    ["A2.Y", "O1.B"],
+    ["X2.Y", "L0.A", "Z.D0"],
+    ["O1.Y", "L1.A", "Z.D1"]
+  ]
+}
