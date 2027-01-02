@@ -133,8 +133,8 @@ export function benchPrint(crop = false): string {
   setup.boards = setup.boards.filter((b) => !hidden.has(b.ref));
   if (seen && setup.editor) { setup.wires = setup.wires?.filter((_, i) => seen[i]); setup.editor.wires = setup.editor.wires?.filter((_, i) => seen[i]); }
   for (const b of setup.boards) defs[b.module] = bench.moduleDef(b.module);
-  if (bench.state) for (const ref of bench.unitInfo.keys()) {
-    const unit = bench.state.units[ref];
+  for (const ref of bench.unitInfo.keys()) {
+    const unit = bench.state?.units[ref];
     if (unit) state[ref] = unit.display ?? unit.Y ?? 0;
   }
   return '<?xml version="1.0" encoding="UTF-8"?>\n' + drawBench(setup, defs, { crop, state });

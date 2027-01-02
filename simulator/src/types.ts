@@ -242,12 +242,13 @@ export interface BusActivity { units: Record<string, BusRole>; lines: Record<str
 /** One comparison of a test step. */
 export interface Check { target: string; actual: number | boolean; expected: number | boolean; ok: boolean }
 export interface StepResult { checks: Check[]; error?: string }
-/** Messages from the engine worker; seq repeats the number of the command that caused the message. */
+/** Messages from the engine worker; seq repeats the number of the command that caused the message. "done" answers modules and logLevel. */
 export type EngineMessage =
   | { t: "ready" }
   | { t: "state"; state: EngineState; seq?: number; kind: string; step?: StepResult; steps?: StepResult[] }
   | { t: "snapshot"; data: string; seq?: number }
   | { t: "verified"; seq?: number; result: { error?: string; steps: StepResult[] } }
+  | { t: "done"; seq?: number }
   | { t: "error"; text: string; seq?: number };
 /** Commands to the engine worker. */
 export type EngineCommand =

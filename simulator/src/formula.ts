@@ -116,12 +116,12 @@ export async function startHunt(): Promise<void> {
   if (candidates.length < 2) return bench.notify(tr("fault.needWires"));
   for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [candidates[i], candidates[j]] = [candidates[j], candidates[i]]; }
   await settled();
-  const before = JSON.stringify(bench.state ? bench.state.levels : {});
+  const before = JSON.stringify(bench.state?.levels ?? {});
   let chosen = candidates[0];
   for (const wire of candidates.slice(0, 12)) {
     bench.setBrokenWire(wire);
     await settled();
-    if (JSON.stringify(bench.state ? bench.state.levels : {}) !== before) { chosen = wire; break; }
+    if (JSON.stringify(bench.state?.levels ?? {}) !== before) { chosen = wire; break; }
   }
   bench.setBrokenWire(chosen);
   bench.selectWire(-1);

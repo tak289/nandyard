@@ -43,7 +43,7 @@ function findPins(): { inputs: string[]; outputs: string[] } {
 async function measure(inputs: string[], outputs: string[], row: number): Promise<number[]> {
   bench.send({ t: "inputs", values: Object.fromEntries(inputs.map((ref, i) => [ref, (row >> (inputs.length - 1 - i)) & 1])) });
   await bench.settled();
-  const levels = bench.state ? bench.state.levels : {};
+  const levels = bench.state?.levels ?? {};
   return outputs.map((pin) => (levels[pin] ? 1 : 0));
 }
 
@@ -61,7 +61,7 @@ export const truth = {
     if (inputs.length > MAX_INPUTS) return this.draw(tr("truth.tooMany", MAX_INPUTS, inputs.length));
     running = true;
     try {
-      const before = inputs.map((ref) => (bench.state && bench.state.units[ref] && bench.state.units[ref].Y ? 1 : 0));
+      const before = inputs.map((ref) => (bench.state?.units[ref]?.Y ? 1 : 0));
       const count = 1 << inputs.length, rows: number[][] = [];
       for (let row = 0; row < count; row++) rows.push(await measure(inputs, outputs, row));
       // A circuit that remembers something answers differently when a combination follows another one. So

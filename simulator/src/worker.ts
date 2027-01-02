@@ -70,12 +70,12 @@ async function start(): Promise<void> {
 /** Runs one command and answers with the new state, a verification result or an error. */
 function run(m: Command): void {
   if (!py || !session) { queue.push(m); return; }
-  // Module definitions are files for the engine. Their folder exists once the session does.
-  if (m.t === "modules") { for (const id in m.defs) py.FS.writeFile(`/sim/definitions/${id}.json`, JSON.stringify(m.defs[id])); return; }
   try {
     let state: string;
     let step, steps;
-    if (m.t === "logLevel") return session.set_log_level(m.level);
+    // Module definitions are files for the engine. Their folder exists once the session does.
+    if (m.t === "modules") { for (const id in m.defs) py.FS.writeFile(`/sim/definitions/${id}.json`, JSON.stringify(m.defs[id])); return reply({ t: "done", seq: m.seq }); }
+    else if (m.t === "logLevel") { session.set_log_level(m.level); return reply({ t: "done", seq: m.seq }); }
     else if (m.t === "load") state = session.load(JSON.stringify(m.setup));
     else if (m.t === "clear") state = session.clear();
     else if (m.t === "set") state = session.set(m.ref, m.value);

@@ -5,6 +5,7 @@ import * as bench from "./bench";
 import * as dom from "./dom";
 import { $, errorText } from "./dom";
 import { flag } from "./flags";
+import { readLink } from "./link";
 import { formatNumber, initLanguage, language, onLanguageChange, tr } from "./i18n";
 import * as log from "./log";
 import { tests } from "./tests";
@@ -144,7 +145,7 @@ async function start(): Promise<void> {
     await api.init();
     let linked = null;
     const hash = location.hash;
-    try { linked = await bench.readLink(); }
+    try { linked = await readLink(location.hash); }
     catch (e) { mainLog.warn("share link unreadable", e); bench.notify(tr("share.unreadable")); }
     // Remove the data from the address, so that a reload does not load the shared bench over later changes.
     if (hash) history.replaceState(null, "", location.pathname + location.search);
@@ -175,7 +176,7 @@ window.addEventListener("hashchange", () => {
   const hash = location.hash;
   void (async () => {
     try {
-      const setup = await bench.readLink();
+      const setup = await readLink(location.hash);
       history.replaceState(null, "", location.pathname + location.search);
       if (setup) {
         try { if (await bench.replaceBench(setup, bench.exportBench())) bench.notify(tr("file.kept", tr("file.recover"))); }
@@ -192,6 +193,6 @@ window.addEventListener("hashchange", () => {
 declare global { interface Window { nandyard: unknown; bitbench: unknown } }
 window.nandyard = window.bitbench = {
   bench, tests, timing, api, panes, breadboard, vector, log, setClock, hint, truth, showTab, formula, states, dom,
-  get current() { return bench.current; }, get state() { return bench.state; }, get ready() { return bench.ready; },
+  get current() { return bench.current; }, get state() { return bench.state; }, get ready() { return bench.isReady(); },
   get pending() { return bench.pendingCommands(); },
 };

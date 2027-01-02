@@ -3,7 +3,7 @@ import * as bench from "./bench";
 import { tr } from "./i18n";
 import type { Tip } from "./tips";
 
-const level = (pin: string): string => (bench.state && pin in bench.state.levels ? " = " + bench.state.levels[pin] : "");
+const level = (pin: string): string => { const levels = bench.state?.levels; return levels && pin in levels ? " = " + levels[pin] : ""; };
 
 /** The key of an input, as a list for the tooltip. */
 const keysOf = (id: string): string[] => [bench.current.keys[id]].filter(Boolean);
