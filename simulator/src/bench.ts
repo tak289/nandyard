@@ -4,10 +4,10 @@
  * (circuit.ts), operation (pointer.ts, operating.ts, inputs.ts), changes (editing.ts) and loading and storing
  * (loading.ts, storage.ts).
  */
+import { example } from "./api";
 import { engine, sendLogLevel } from "./bench/connection";
 import { updateHistoryButtons } from "./bench/loading";
-import { loadModules, moduleDef } from "./bench/modules";
-import { MAINBOARD, MINIBOARD, baseRef, suppliedWires } from "./setup";
+import { MAINBOARD, START_EXAMPLE } from "./setup";
 import type { Setup } from "./types";
 import "./bench/pointer";
 
@@ -28,12 +28,8 @@ export { createLink, exportFile, importBench, importFile, loadFresh, recoverBenc
 export { exportBench, keepBench, keptBench, markLoaded, save, savedBench } from "./bench/storage";
 
 export const EMPTY_BENCH: Setup = { boards: [{ ref: "H", module: MAINBOARD }] };
-/** What a first visit finds: the mini board, whose circuit only waits for the clock. */
-export async function firstBench(): Promise<Setup> {
-  await loadModules([MINIBOARD]);
-  const ref = baseRef(MINIBOARD);
-  return { boards: [{ ref, module: MINIBOARD }], wires: suppliedWires(moduleDef(MINIBOARD), ref) };
-}
+/** What a first visit finds: an example whose circuit only waits for the clock. */
+export const firstBench = (): Promise<Setup> => example(START_EXAMPLE);
 /** True once the engine has started. */
 export const isReady = (): boolean => engine.ready;
 /** True while several commands are unanswered; periodic commands such as the clock then skip a beat. */

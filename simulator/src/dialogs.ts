@@ -5,7 +5,7 @@ import { onTab } from "./ribbon";
 import * as api from "./api";
 import {
   EMPTY_BENCH, addBoard, board, createLink, current, exportFile, importFile, keptBench, loadFresh, moduleDef, notify, recoverBench, remember,
-  sendSetup, setHidden, ui as benchUi, unitInfo,
+  sendSetup, setHidden, showAll, ui as benchUi, unitInfo,
 } from "./bench";
 import { addMine, myBoards } from "./creator";
 import { showLinks } from "./about";
@@ -22,7 +22,7 @@ import type { ExampleInfo, Savepoint } from "./types";
 import * as vector from "./vector";
 
 const log = logger("dialogs");
-export const VERSION = "1.12.0";
+export const VERSION = "1.13.0";
 const dialog = (id: string) => $<HTMLDialogElement>(id);
 
 // ---------------------------------------------------------------- lists
@@ -103,8 +103,11 @@ function showBoards(): void {
 /** Loads an example onto the bench and opens its test steps. */
 async function loadExample(id: string): Promise<void> {
   try {
-    await loadFresh(await api.example(id));
+    const setup = await api.example(id);
+    await loadFresh(setup);
     tests.show(true);
+    // The pane has taken room from the boards.
+    if (!setup.editor?.view) showAll();
   } catch (e) { log.warn("example failed", id, e); notify(tr("import.failed", errorText(e))); }
 }
 

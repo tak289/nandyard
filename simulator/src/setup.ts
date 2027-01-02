@@ -10,8 +10,10 @@ import { cleanModules, isOwn } from "./own.ts";
 import type { Bench, Board, EditorData, EngineState, Layout, ModuleDef, Point, Savepoint, Setup, Unit, View, Wire } from "./types.ts";
 
 export const MAINBOARD = "mainboard";
-/** The small board with a finished circuit that greets a first visit. */
+/** What the names of all mini boards begin with. */
 export const MINIBOARD = "mini";
+/** The example with a finished circuit that greets a first visit: it runs as soon as the clock does. */
+export const START_EXAMPLE = "60-mini-start";
 /** Colours of the wires in the order in which they are plugged. */
 const COLORS = ["#ff9f1c", "#2ec4b6", "#f15bb5", "#fee440", "#00bbf9", "#9b5de5", "#f3f3f3", "#8ac926", "#ff595e", "#c9ada7"];
 /** Colour of the wire with this place in the list. */
@@ -132,13 +134,13 @@ export function benchOf(d: Setup, layout: (module: string) => Layout): Bench {
     boards.push({ ref: b.ref, module: b.module, x: Number(at[0]) || 0, y: Number(at[1]) || 0, ...(hidden.has(b.ref) ? { hidden: true } : {}) });
     x += layout(b.module).w + GAP;
   }
-  const { name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, target, breadboard, modules, author, description } = d;
+  const { name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, cables, target, breadboard, modules, author, description } = d;
   const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
   // Keys of the inputs: the stored ones, and for the others those that suit what the setup works with.
   const all = inputsOf(boards, layout), stored = d.editor?.keys;
   return {
     boards, wires: readWires(d, boards), params: copy(d.params || {}),
-    meta: copy({ name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, target, breadboard, modules, author, description }),
+    meta: copy({ name, title, folder, sources, programs, steps, clock, code, task, solution, checkpoints, savepoints, layout: grid, cables, target, breadboard, modules, author, description }),
     keys: assignKeys(all, isKeyTable(stored) ? stored as Record<string, string> : {}, usedInputs(d, all), isShown(boards)),
   };
 }

@@ -98,5 +98,10 @@
  "Mini-Platine: Zähler bis 9": "Mini board: counter to 9",
  "Ein Zählerbaustein zählt die Takte. Sobald er 9 zeigt, sorgt das NAND-Gatter dafür, dass er mit dem nächsten Takt wieder 0 lädt.": "A counter chip counts the clock pulses. As soon as it shows 9, the NAND gate makes it load 0 again with the next pulse.",
  "Mini-Platine: Zähler von 0 bis 9": "Mini board: counter from 0 to 9",
+ "Mini-Platine: Takt und Zähler": "Mini board: clock and counter",
+ "Ein Taktgeber und ein Zählerbaustein. Mit jedem Takt zählt er um eins weiter, seine Ausgänge Q0 bis Q3 sind die Zahl im Zweiersystem.": "A clock and a counter chip. It counts on by one with every clock pulse, and its outputs Q0 to Q3 are the number in binary.",
+ "Mini-Platine: Lampen und Ziffer": "Mini board: lamps and digit",
+ "Drei Lampen und eine Ziffer, die eine Zahl im Zweiersystem als gewöhnliche Ziffer zeigt.": "Three lamps and a digit, which shows a binary number as an ordinary figure.",
+ "Mini-Platinen: Ein Zähler zählt auf Lampen und Ziffer von 0 bis 7": "Mini boards: a counter counts from 0 to 7 on lamps and digit",
  "Nutzer-Bibliothek": "User library"
 }

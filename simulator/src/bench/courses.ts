@@ -29,11 +29,16 @@ export function pinKind(end: WireEnd): Pin["kind"] {
 }
 
 const CABLES = "bitbench.cables";
-/** True: cables run along right angles; false: they hang in curves. A choice of the reader, not of the circuit. */
-export let angled = ((): boolean => { try { return localStorage.getItem(CABLES) !== "curved"; } catch { return true; } })();
-/** Remembers the choice between right-angled and hanging cables. */
+/** The reader's choice for every circuit that does not ask for one kind of cables itself. */
+const chosen = (): boolean => { try { return localStorage.getItem(CABLES) !== "curved"; } catch { return true; } };
+/** True: cables run along right angles; false: they hang in curves. */
+export let angled = chosen();
+/** Lays the cables of a bench that was just loaded as it asks for, otherwise as the reader has chosen. */
+export function followBench(): void { const { cables } = current.meta; angled = cables ? cables === "angled" : chosen(); }
+/** Remembers the choice between right-angled and hanging cables, also for a circuit that asked for one of them. */
 export function setAngled(on: boolean): void {
   angled = on;
+  if (current.meta.cables) current.meta.cables = on ? "angled" : "hanging";
   try { localStorage.setItem(CABLES, on ? "angled" : "curved"); } catch { /* storage blocked */ }
 }
 /** Courses chosen by Nandyard, for the wires in the order of the list, and what they were computed for. */

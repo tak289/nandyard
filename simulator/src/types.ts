@@ -39,7 +39,7 @@ export interface ModuleDef {
   wires?: string[][];
   /** Fixed connections to the bus cable: pin of the board -> bus line. */
   bus?: Record<string, string>;
-  /** false: the board has no bus strip; only on boards built by users. */
+  /** false: the board has no bus strip. */
   strip?: false;
   /** Drawing of a finished board, see content/panels. Without it the units stand in groups with header pins. */
   panel?: Panel;
@@ -107,6 +107,8 @@ export interface EditorData {
   timingOpen?: boolean;
 }
 /** A setup: boards, wires and test steps. Examples of the catalog and exported benches share this format. */
+/** Courses of the cables: right-angled, or hanging in curves. */
+export type Cables = "angled" | "hanging";
 export interface Setup {
   format?: string;
   version?: number;
@@ -129,6 +131,8 @@ export interface Setup {
   savepoints?: Savepoint[];
   /** Arrangement of the boards: rows of board references from top to bottom, null for an empty place. */
   layout?: (string | null)[][];
+  /** How the cables of this circuit run, whatever the reader has chosen for the others. */
+  cables?: Cables;
   target?: TruthTarget;
   /** Arrangement of the breadboards and support points of their wires. */
   breadboard?: Arrangement;
@@ -186,6 +190,8 @@ export interface WireEnd { board: string; pin: string }
 export interface Wire { a: WireEnd; b: WireEnd; color: string; disabled?: boolean; via?: Point[] }
 /** Everything a setup carries besides boards, wires and parameters. */
 export interface Meta {
+  /** Courses of the cables that this circuit asks for. */
+  cables?: Cables;
   modules?: ModuleDef[]; author?: string; description?: string;
   name?: string; title?: string; folder?: string; sources?: Source[]; programs?: Program[]; steps?: Step[]; clock?: unknown; code?: string; task?: boolean; solution?: string[][];
   /** Numbers of the test steps (counted from 1) whose resulting states are offered as savepoints; without it Nandyard chooses. */

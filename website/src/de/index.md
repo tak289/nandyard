@@ -7,11 +7,11 @@ description: Stell Platinen auf die Werkbank, steck die Kabel und sieh zu, was d
 headline: Digitaltechnik zum Zusammenstecken
 open: Nandyard öffnen
 note: Läuft im Browser. Ohne Konto, ohne Installation.
-shot: Zwei Platinen von Nandyard, mit bunten Kabeln verbunden. Ein Register speichert die Zahl, die an drei Schaltern eingestellt ist, und die Ziffer zeigt 7. Öffnet dieses Beispiel.
+shot: Zwei kleine Platinen von Nandyard, mit bunten hängenden Kabeln verbunden. Ein Zähler zählt die Takte, drei Lampen und eine Ziffer zeigen die Zahl. Öffnet diese Schaltung, startbereit.
 other: { url: /, lang: en, name: English }
 points:
   - title: Verdrahten
-    text: Sechs Mini-Platinen für den Einstieg, eine Hauptplatine und neun Module, von NAND-Gattern und Flipflops bis zu Zählern, Schieberegistern und Addierern.
+    text: Kleine, fertig verkabelte Mini-Platinen für den Einstieg, eine Hauptplatine und neun Module, von NAND-Gattern und Flipflops bis zu Zählern, Schieberegistern und Addierern.
   - title: Selbst entwerfen
     text: Mit dem Nandyard Creator baust du eigene Platinen, nur mit den Teilen, die du brauchst, und teilst sie als Link.
   - title: Prüfen

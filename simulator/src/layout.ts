@@ -126,9 +126,10 @@ export function computeLayout(def: ModuleDef): Layout {
     y += group.h + GAP;
     maxH = Math.max(maxH, y);
   }
-  const w = Math.max((column + 1) * (GROUP_W + GAP) + GAP, 13 * BUS_PITCH + 60);
-  const h = HEADER + GAP + maxH + BUS_H;
-  return { def, groups, w, h, pins: headerPins(groups), bus: busStrip(w, h) };
+  const strip = def.strip !== false;
+  const w = Math.max((column + 1) * (GROUP_W + GAP) + GAP, strip ? 13 * BUS_PITCH + 60 : 2 * (GROUP_W + GAP) + GAP);
+  const h = HEADER + GAP + maxH + (strip ? BUS_H : 0);
+  return { def, groups, w, h, pins: headerPins(groups), bus: strip ? busStrip(w, h) : {} };
 }
 
 /** Header pins: inputs on the left edge of a unit, outputs on the right edge. Also gives the units their places. */

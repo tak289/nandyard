@@ -45,6 +45,12 @@
     {"id": "CPTP", "step": 8, "print": "5f2ad40d7d"},
     {"id": "KHWW", "step": 9, "print": "23c9f5970c"}
   ],
+  "60-mini-start": [
+    {"id": "W5EP", "step": 1, "print": "7d48958649"},
+    {"id": "JZ4R", "step": 2, "print": "a0ec354968"},
+    {"id": "63WC", "step": 3, "print": "029ceb7acf"},
+    {"id": "FSNZ", "step": 4, "print": "c834967fb0"}
+  ],
   "61-mini-counter": [
     {"id": "6E79", "step": 1, "print": "1e257229c1"},
     {"id": "D8G7", "step": 2, "print": "f3a7e17474"},

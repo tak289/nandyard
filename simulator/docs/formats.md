@@ -59,6 +59,7 @@ A setup describes a circuit: the examples in `content/catalog/setups/`, and the 
 | `target` | truth table the circuit is meant to have: `inputs` (switches and buttons), `outputs` (LED pins) and `rows`, the output levels for every input combination counted up, first input as the highest bit |
 | `solution` | only in the link of a shared exercise: the wires of the solution, written like `wires`. The hints compare the bench with it |
 | `layout` | arrangement of the boards as rows of board references from top to bottom, `null` for an empty place; without it Nandyard arranges the boards itself. With three columns the bus runs straight between the first and the last one |
+| `cables` | `hanging` or `angled`: how the cables run when this circuit is opened; without it they run as the reader has chosen |
 | `programs` | list of `{ name, text, params, steps }`: alternative memory contents with their own steps |
 | `sources` | list of `{ text, url }` |
 | `description`, `author`, `listed`, `code` | only in the user library (`content/library/`): what the circuit is about, who made it, `false` to leave it out of the menu, and its fixed code |

@@ -1,0 +1,25 @@
+{
+  "id": "mini_show",
+  "name": "Mini-Platine: Lampen und Ziffer",
+  "level": "basic",
+  "purpose": "Drei Lampen und eine Ziffer, die eine Zahl im Zweiersystem als gewöhnliche Ziffer zeigt.",
+  "columns": 2,
+  "strip": false,
+  "groups": [
+    {
+      "title": "Ausgänge",
+      "units": [
+        {"ref": "L0", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L1", "model": "LED", "inputs": {"A": 0}},
+        {"ref": "L2", "model": "LED", "inputs": {"A": 0}}
+      ]
+    },
+    {
+      "title": "Ziffernanzeige",
+      "chip": "744511",
+      "units": [
+        {"ref": "Z", "model": "DIGIT", "inputs": {"D[0:3]": 0}, "params": {"order": ["D0", "D1", "D2", "D3"]}, "labels": {"D0": "1", "D1": "2", "D2": "4", "D3": "8"}}
+      ]
+    }
+  ]
+}

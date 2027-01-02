@@ -49,22 +49,32 @@ const t0 = Date.now();
 await page.waitForFunction(READY + " && Object.keys(bitbench.state.levels).length > 10", { timeout: 90000 });
 console.log("        engine ready after " + (Date.now() - t0) + " ms");
 
-// The first visit: the mini board with a finished circuit, for which the play button is enough
+// The first visit: two mini boards with a finished circuit, for which the play button is enough
 {
-  const count = () => js("state.units['P.Z'].display");
-  check("first visit shows the mini board, wired", await js("[current.boards.map((b) => b.module), current.wires.length]"), [["mini"], 10]);
+  const count = () => js("state.units['D.Z'].display");
+  check("first visit shows two mini boards, wired", await js("[current.boards.map((b) => b.module), current.wires.length]"), [["mini_count", "mini_show"], 7]);
+  check("with hanging cables", await js("bench.angled"), false);
   check("its title has no id in front", (await js("document.querySelector('#l-boards .title').textContent")).includes("·"), false);
   check("the play button asks to be pressed", await js("document.getElementById('b-play').classList.contains('invite')"), true);
   await js("document.getElementById('s-speed').value = '20'; document.getElementById('b-play').click()");
   const seen = new Set();
-  for (let i = 0; i < 40 && seen.size < 4; i++) { await sleep(25); seen.add(await count()); }
+  for (let i = 0; i < 80 && seen.size < 8; i++) { await sleep(25); seen.add(await count()); }
   await js("document.getElementById('b-play').click(); document.getElementById('s-speed').value = '1'"); await idle();
-  check("play makes it count from 0 to 3", [...seen].sort(), [0, 1, 2, 3]);
+  check("play makes it count from 0 to 7", [...seen].sort(), [0, 1, 2, 3, 4, 5, 6, 7]);
   check("and the invitation is gone", await js("document.getElementById('b-play').classList.contains('invite')"), false);
   await js("bench.addBoard('mini')"); await idle();
-  check("another mini board brings its wires along", await js("[current.boards.map((b) => b.ref), current.wires.length]"), [["P", "P_2"], 20]);
+  check("another mini board brings its wires along", await js("[current.boards.map((b) => b.ref), current.wires.length]"), [["C", "D", "P"], 17]);
   await js("bench.undo()"); await idle();
-  check("undo takes board and wires away", await js("[current.boards.length, current.wires.length]"), [1, 10]);
+  check("undo takes board and wires away", await js("[current.boards.length, current.wires.length]"), [2, 7]);
+  await js("bench.setAngled(true)");
+  check("the button lays its cables at right angles", await js("[bench.angled, bench.exportBench().cables]"), [true, "angled"]);
+  await js("localStorage.removeItem('bitbench.cables'); bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
+  check("other benches have right-angled cables", await js("bench.angled"), true);
+  await js("bench.addWires([['H.S0.Y', 'H.L0.A']])"); await idle();
+  await page.evaluate(() => { location.hash = "#start"; }); await page.waitForFunction("bitbench.current.boards.length === 2"); await idle();
+  check("the address #start opens the start example, with the play button asking", await js("[current.meta.name, bench.angled, document.getElementById('b-play').classList.contains('invite')]"), ["60-mini-start", false, true]);
+  await js("bench.undo()"); await idle();
+  check("undo brings the former bench back", await js("[current.boards[0].ref, current.wires.length, bench.angled]"), ["H", 1, true]);
   await js("bench.loadFresh(bench.EMPTY_BENCH)"); await idle();
 }
 

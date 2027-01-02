@@ -5,9 +5,9 @@ offers. The same explanations, in short, are behind the **?** button in the appl
 
 ## The bench
 
-On the first visit the bench holds the mini board: a clock, two flip-flops, two LEDs and a digit, already wired. Press **▶**
-at the top right and it counts from 0 to 3, over and over. Its wires are ordinary ones, pull them out and plug them
-elsewhere. Five more mini boards are under *Examples*, folder *Mini boards*. *+ Module* brings the main board, which has far more parts, and every other board.
+On the first visit the bench holds two mini boards, already wired: a clock with a counter, and three lamps with a digit. Press **▶**
+at the top right and they count from 0 to 7, over and over. The wires are ordinary ones, pull them out and plug them
+elsewhere. The address `#start` opens this circuit again. More mini boards are under *Examples*, folder *Mini boards*. *+ Module* brings the main board, which has far more parts, and every other board.
 
 The bench shows the main board and any modules you add, side by side, joined by the bus cable.
 

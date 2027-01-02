@@ -1,0 +1,20 @@
+{
+  "name": "60-mini-start",
+  "title": "Mini-Platinen: Ein Zähler zählt auf Lampen und Ziffer von 0 bis 7",
+  "folder": "Mini-Platinen",
+  "cables": "hanging",
+  "boards": [{"ref": "C", "module": "mini_count"}, {"ref": "D", "module": "mini_show"}],
+  "layout": [["C", "D"]],
+  "wires": [
+    ["C.CLK.Y", "C.C.CLK"],
+    ["C.C.Q0", "D.L0.A", "D.Z.D0"],
+    ["C.C.Q1", "D.L1.A", "D.Z.D1"],
+    ["C.C.Q2", "D.L2.A", "D.Z.D2"]
+  ],
+  "steps": [
+    {"clock": 1, "source": "C.CLK", "expect": {"D.Z": 1, "D.L[0:2].A": 1}},
+    {"clock": 1, "source": "C.CLK", "expect": {"D.Z": 2, "D.L[0:2].A": 2}},
+    {"clock": 5, "source": "C.CLK", "expect": {"D.Z": 7, "D.L[0:2].A": 7}},
+    {"clock": 1, "source": "C.CLK", "expect": {"D.Z": 0, "D.L[0:2].A": 0}}
+  ]
+}

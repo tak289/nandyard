@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.13.0
+
+- New start example: a clock and a counter on one mini board, three lamps and a digit on another. The play button makes it
+  count from 0 to 7. It greets the first visit, and the picture on the website opens it
+- The address `#start` opens this example at any time; work on the bench is kept and can be brought back
+- An example can ask for hanging cables (`cables` in its setup); the start example does. The button for right-angled
+  cables still changes them
+- Opening an example fits its boards beside the pane with the test steps instead of leaving them partly behind it
+
 ## 1.12.0
 
 - Wokwi export: boards made in the Creator are exported with their hex displays, which stand beside the breadboards as

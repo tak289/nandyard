@@ -1,5 +1,6 @@
 /** Nandyard: start of the application and the buttons of the toolbar. */
 import "./style.css";
+import type { Setup } from "./types";
 import * as api from "./api";
 import * as bench from "./bench";
 import * as dom from "./dom";
@@ -131,9 +132,21 @@ onLanguageChange(() => {
 
 // ---------------------------------------------------------------- start
 
+/** Draws attention to the play button, until it is pressed. */
+const invite = (): void => $("b-play").classList.add("invite");
+/**
+ * Opens the example of the first visit in place of another bench, with its clock at rest. Work of the user is kept.
+ * @param before the bench that it replaces
+ */
+async function openStart(before: Setup): Promise<void> {
+  setClock(false);
+  try { if (await bench.replaceBench(await bench.firstBench(), before)) bench.notify(tr("file.kept", tr("file.recover"))); invite(); }
+  catch (e) { mainLog.warn("start example unusable", e); bench.notify(tr("import.failed", errorText(e))); await bench.importBench(before); }
+}
+
 /**
  * Starts the application: language, catalog, then the bench. The bench comes from the address if it carries
- * one, otherwise from the last visit, otherwise it is the mini board with its finished circuit.
+ * one, otherwise from the last visit, otherwise it is the example that only waits for the clock. "#start" always opens that one.
  * A link that cannot be used changes nothing. The address "#new" starts without the bench of the last visit, in case that one does not load.
  */
 async function start(): Promise<void> {
@@ -156,18 +169,19 @@ async function start(): Promise<void> {
       try { if (await bench.replaceBench(linked, usable ?? bench.EMPTY_BENCH)) bench.notify(tr("file.kept", tr("file.recover"))); }
       catch (e) { mainLog.warn("shared bench unusable", e); bench.notify(tr("import.failed", errorText(e))); linked = null; }
     }
-    if (!linked) {
+    if (hash === "#start" && usable) await openStart(usable);
+    else if (!linked) {
       const fresh = hash === "#new", first = !usable && !fresh;
       try {
         await bench.importBench(first ? await bench.firstBench() : usable && !fresh ? usable : bench.EMPTY_BENCH);
-        if (first) { bench.markLoaded(); $("b-play").classList.add("invite"); }
+        if (first) { bench.markLoaded(); invite(); }
       }
       catch (e) { mainLog.warn("stored bench unusable, starting empty", e); if (usable) bench.keepBench(usable); await bench.importBench(bench.EMPTY_BENCH); }
       if (usable && fresh) bench.keepBench(usable);
     }
     const setup = linked;
     // Going to a state needs the running engine, which starts below.
-    openAddress = async () => { if (setup?.atSavepoint) states.openLinked(setup); else if (hash !== "#new") await openCode(hash); };
+    openAddress = async () => { if (setup?.atSavepoint) states.openLinked(setup); else if (hash !== "#new" && hash !== "#start") await openCode(hash); };
   } catch (e) { mainLog.error("catalog not available", e); bench.notify(tr("status.catalogFailed", errorText(e))); }
   bench.start();
   started = true;
@@ -188,6 +202,7 @@ window.addEventListener("hashchange", () => {
         catch (e) { mainLog.warn("shared bench unusable", e); bench.notify(tr("import.failed", errorText(e))); return; }
         if (setup.atSavepoint) states.openLinked(setup);
       } else if (hash === "#new") await bench.loadFresh(bench.EMPTY_BENCH);
+      else if (hash === "#start") await openStart(bench.exportBench());
       else await openCode(hash);
     } catch (e) { mainLog.warn("share link unreadable", e); bench.notify(tr("share.unreadable")); }
   })();

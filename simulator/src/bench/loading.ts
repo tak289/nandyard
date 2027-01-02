@@ -7,6 +7,7 @@ import { logger } from "../log";
 import { SetupError, benchOf, linkSetup, readSetup, viewOf } from "../setup";
 import type { Bench, Savepoint, Setup } from "../types";
 import { bringInputs, send, sendSetup } from "./circuit";
+import { followBench } from "./courses";
 import { draw } from "./draw";
 import { notify } from "./levels";
 import { layout, loadModules, useOwn } from "./modules";
@@ -36,14 +37,17 @@ export async function importBench(data: Setup, options: LoadOptions = {}): Promi
 
   // Everything was readable: make it the current bench.
   const previous = current;
+  // Undo and redo leave the cables as the reader has laid them meanwhile.
+  if (options.keep && next.meta.cables && previous.meta.cables) next.meta.cables = previous.meta.cables;
   setCurrent(next);
+  followBench();
   // A setup without stored positions, such as an example, is placed as its layout says, otherwise automatically.
   if (!d.editor?.positions && !placeByLayout(d.layout) && shown().length > 2) placeAutomatically();
   select(null);
   if (!options.keep) { bringInputs(d.editor?.inputs || null); setState(null); }
   // Only a bench that can be drawn is stored. Otherwise a broken one would come back with every visit.
   try { draw(); }
-  catch (error) { setCurrent(previous); useOwn(previous.meta.modules || []); draw(); throw error; }
+  catch (error) { setCurrent(previous); followBench(); useOwn(previous.meta.modules || []); draw(); throw error; }
   setLoaded();
   const view = viewOf(d);
   if (options.keep) { /* the view stays */ }

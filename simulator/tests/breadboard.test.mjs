@@ -181,7 +181,8 @@ for (const f of fs.readdirSync(path.join(content, "catalog", "setups")).sort()) 
   assert.ok(routed.startsWith("<svg") && !/NaN|undefined|Infinity/.test(routed), f + ": routed drawing");
   assert.equal((routed.match(/data-net=/g) || []).length, countNets(wirePairs(a)), f + ": every net must be routed");
   assert.equal(drawBench(a, defs, { crop: true, units: true, wires: "ortho" }), routed, f + ": routed drawing must be deterministic");
-  assert.ok(cropped.length <= whole.length, f + ": the cropped drawing must not be larger");
+  const [wide, high] = [cropped, whole].map((svg) => /viewBox="([^"]+)"/.exec(svg)[1].split(" ").map(Number)).reduce((c, w) => [c[2] <= w[2], c[3] <= w[3]]);
+  assert.ok(wide && high, f + ": the cropped drawing must not be larger");
   assert.equal(drawBench(a, defs, { crop: true }), cropped, f + ": print drawing must be deterministic");
 }
 const lit = drawBench(HALF_ADDER, defs, { crop: true, state: { "H.L0": 1 } });

@@ -26,13 +26,15 @@ const store = (bench, inputs = {}) => copy(setupOf(bench, inputs, view));
   console.log("examples opened and stored:", names.length);
 }
 
-{ // a board that brings its wires along is the same circuit as the example made of it
+{ // a board that brings its wires along is the same circuit as the example made of it, or a part of one with several boards
   const supplied = readdirSync(new URL("definitions/", catalog)).map((f) => json("definitions/" + f)).filter((def) => def.wires);
   const examples = readdirSync(new URL("setups/", catalog)).map((f) => json("setups/" + f));
   for (const def of supplied) {
-    const example = examples.find((e) => e.boards.length === 1 && e.boards[0].module === def.id);
+    const example = examples.find((e) => e.boards.length === 1 && e.boards[0].module === def.id) || examples.find((e) => e.boards.some((b) => b.module === def.id));
     assert.ok(example, def.id + " has an example");
-    assert.deepEqual(suppliedWires(def, example.boards[0].ref), example.wires.flatMap(wirePairs), def.id);
+    const { ref } = example.boards.find((b) => b.module === def.id), others = example.boards.filter((b) => b.ref !== ref).map((b) => b.ref + ".");
+    const inside = example.wires.flatMap(wirePairs).filter((pair) => !pair.some((pin) => others.some((other) => pin.startsWith(other))));
+    assert.deepEqual(suppliedWires(def, ref), inside, def.id);
   }
   assert.ok(supplied.length >= 6);
 }

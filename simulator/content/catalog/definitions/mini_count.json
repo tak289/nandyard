@@ -1,0 +1,26 @@
+{
+  "id": "mini_count",
+  "name": "Mini-Platine: Takt und Zähler",
+  "level": "basic",
+  "purpose": "Ein Taktgeber und ein Zählerbaustein. Mit jedem Takt zählt er um eins weiter, seine Ausgänge Q0 bis Q3 sind die Zahl im Zweiersystem.",
+  "columns": 2,
+  "strip": false,
+  "groups": [
+    {
+      "title": "Takt",
+      "units": [
+        {"ref": "CLK", "model": "CLOCK", "outputs": ["Y"]}
+      ]
+    },
+    {
+      "title": "4-Bit-Zähler, ladbar",
+      "chip": "74161",
+      "units": [
+        {"ref": "C", "model": "74161", "inputs": {"CLK": 0, "nCLR": 1, "nLOAD": 1, "ENP": 1, "ENT": 1, "D[0:3]": 0}, "outputs": ["Q[0:3]", "RCO"]}
+      ]
+    }
+  ],
+  "wires": [
+    ["CLK.Y", "C.CLK"]
+  ]
+}

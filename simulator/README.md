@@ -13,15 +13,15 @@ host it without asking; see [Licence](#licence).
 
 ## Features
 
-- Six mini boards, small circuits that are wired already: counter to 3 (it greets the first visit), two-way switch, full
-  adder, memory for one bit, running light and counter to 9
+- Mini boards, small circuits that are wired already: a counter to 7 on two boards (it greets the first visit), counter to 3,
+  two-way switch, full adder, memory for one bit, running light and counter to 9
 - Nandyard Creator: boards of your own out of switches, clock, LEDs, digits, bus and chips, placed on a grid, with their
   wires in exports and links
 - A user library for circuits that others have built, with test steps recorded on the bench
 - The main board with switches, buttons, clock, gates, flip-flops and displays, and nine modules: NAND and NOR,
   basic gates, gates with many inputs, flip-flops, switches and displays, counters, decoders and multiplexers,
   shift registers, adding and comparing
-- Twelve examples to start with, each with test steps that verify the circuit: the six mini boards, equality checker,
+- Thirteen examples to start with, each with test steps that verify the circuit: seven with mini boards, equality checker,
   NAND with eight inputs, 4-bit register, majority circuit, counter from 00 to 99, electronic dice
 - Breadboard view: the same circuit as a build of individual chips on breadboards, with parts list and
   wiring list, as PDF through the print dialog, as SVG, as a netlist in the KiCad format, and as a project

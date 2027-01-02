@@ -98,5 +98,10 @@
  "Mini-Platine: Zähler bis 9": "Mini-carte : compteur jusqu’à 9",
  "Ein Zählerbaustein zählt die Takte. Sobald er 9 zeigt, sorgt das NAND-Gatter dafür, dass er mit dem nächsten Takt wieder 0 lädt.": "Un compteur compte les impulsions d’horloge. Dès qu’il affiche 9, la porte NAND lui fait recharger 0 à l’impulsion suivante.",
  "Mini-Platine: Zähler von 0 bis 9": "Mini-carte : compteur de 0 à 9",
+ "Mini-Platine: Takt und Zähler": "Mini-carte : horloge et compteur",
+ "Ein Taktgeber und ein Zählerbaustein. Mit jedem Takt zählt er um eins weiter, seine Ausgänge Q0 bis Q3 sind die Zahl im Zweiersystem.": "Une horloge et un circuit compteur. À chaque impulsion, il avance de un, et ses sorties Q0 à Q3 donnent le nombre en binaire.",
+ "Mini-Platine: Lampen und Ziffer": "Mini-carte : lampes et chiffre",
+ "Drei Lampen und eine Ziffer, die eine Zahl im Zweiersystem als gewöhnliche Ziffer zeigt.": "Trois lampes et un afficheur, qui montre un nombre binaire sous forme de chiffre ordinaire.",
+ "Mini-Platinen: Ein Zähler zählt auf Lampen und Ziffer von 0 bis 7": "Mini-cartes : un compteur compte de 0 à 7 sur les lampes et le chiffre",
  "Nutzer-Bibliothek": "Bibliothèque des utilisateurs"
 }

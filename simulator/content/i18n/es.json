@@ -98,5 +98,10 @@
  "Mini-Platine: Zähler bis 9": "Placa mini: contador hasta 9",
  "Ein Zählerbaustein zählt die Takte. Sobald er 9 zeigt, sorgt das NAND-Gatter dafür, dass er mit dem nächsten Takt wieder 0 lädt.": "Un contador cuenta los pulsos de reloj. En cuanto muestra 9, la puerta NAND hace que vuelva a cargar 0 con el siguiente pulso.",
  "Mini-Platine: Zähler von 0 bis 9": "Placa mini: contador de 0 a 9",
+ "Mini-Platine: Takt und Zähler": "Placa mini: reloj y contador",
+ "Ein Taktgeber und ein Zählerbaustein. Mit jedem Takt zählt er um eins weiter, seine Ausgänge Q0 bis Q3 sind die Zahl im Zweiersystem.": "Un reloj y un chip contador. Con cada pulso cuenta uno más, y sus salidas Q0 a Q3 son el número en binario.",
+ "Mini-Platine: Lampen und Ziffer": "Placa mini: lámparas y dígito",
+ "Drei Lampen und eine Ziffer, die eine Zahl im Zweiersystem als gewöhnliche Ziffer zeigt.": "Tres lámparas y un dígito que muestra un número binario como cifra corriente.",
+ "Mini-Platinen: Ein Zähler zählt auf Lampen und Ziffer von 0 bis 7": "Placas mini: un contador cuenta de 0 a 7 en lámparas y dígito",
  "Nutzer-Bibliothek": "Biblioteca de usuarios"
 }
